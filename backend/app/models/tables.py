@@ -1,0 +1,216 @@
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.models.base import Base, TimestampMixin, UUIDPKMixin
+from app.models.enums import JobStatus, UserRole
+
+
+class User(UUIDPKMixin, TimestampMixin, Base):
+    __tablename__ = "users"
+
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    full_name: Mapped[str | None] = mapped_column(String(255))
+    hashed_password: Mapped[str | None] = mapped_column(String(255))
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole, name="user_role", values_callable=lambda enum_cls: [e.value for e in enum_cls]),
+        nullable=False,
+        default=UserRole.MEMBER,
+    )
+    is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+
+
+class ModelEntry(UUIDPKMixin, TimestampMixin, Base):
+    __tablename__ = "models"
+    __table_args__ = (UniqueConstraint("name", "provider", name="uq_models_name_provider"),)
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    provider: Mapped[str] = mapped_column(String(100), nullable=False)
+    family: Mapped[str | None] = mapped_column(String(100))
+    parameters_billion: Mapped[float | None] = mapped_column(Float)
+    context_length: Mapped[int | None] = mapped_column(Integer)
+    description: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="model")
+
+
+class InferenceEngine(UUIDPKMixin, TimestampMixin, Base):
+    __tablename__ = "inference_engines"
+
+    name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    version: Mapped[str | None] = mapped_column(String(50))
+    description: Mapped[str | None] = mapped_column(Text)
+
+    jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="inference_engine")
+
+
+class GpuDevice(UUIDPKMixin, TimestampMixin, Base):
+    __tablename__ = "gpu_devices"
+    __table_args__ = (
+        UniqueConstraint("name", "device_index", name="uq_gpu_devices_name_device_index"),
+    )
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    vendor: Mapped[str] = mapped_column(String(50), nullable=False)
+    memory_gb: Mapped[float | None] = mapped_column(Float)
+    compute_capability: Mapped[str | None] = mapped_column(String(50))
+    device_index: Mapped[int | None] = mapped_column(Integer)
+    is_available: Mapped[bool] = mapped_column(default=True, nullable=False)
+
+    jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="gpu_device")
+
+
+class BenchmarkConfiguration(UUIDPKMixin, TimestampMixin, Base):
+    __tablename__ = "benchmark_configurations"
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    quantization: Mapped[str | None] = mapped_column(String(50))
+    batch_size: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    concurrency: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    extra_params: Mapped[dict | None] = mapped_column(JSONB)
+
+    jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="configuration")
+
+
+class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
+    __tablename__ = "benchmark_jobs"
+    __table_args__ = (
+        Index("ix_benchmark_jobs_status_created_at", "status", "created_at"),
+    )
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("models.id", ondelete="CASCADE"), nullable=False
+    )
+    inference_engine_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("inference_engines.id", ondelete="RESTRICT"), nullable=False
+    )
+    configuration_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("benchmark_configurations.id", ondelete="SET NULL")
+    )
+    gpu_device_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("gpu_devices.id", ondelete="SET NULL")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    hardware_configuration: Mapped[str | None] = mapped_column(String(255))
+    quantization: Mapped[str | None] = mapped_column(String(50))
+    batch_size: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    concurrency: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    status: Mapped[JobStatus] = mapped_column(
+        Enum(JobStatus, name="job_status", values_callable=lambda enum_cls: [e.value for e in enum_cls]),
+        nullable=False,
+        default=JobStatus.PENDING,
+        index=True,
+    )
+    celery_task_id: Mapped[str | None] = mapped_column(String(255), index=True)
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+    started_at: Mapped[datetime | None] = mapped_column()
+    completed_at: Mapped[datetime | None] = mapped_column()
+
+    model: Mapped["ModelEntry"] = relationship(back_populates="jobs")
+    inference_engine: Mapped["InferenceEngine"] = relationship(back_populates="jobs")
+    configuration: Mapped["BenchmarkConfiguration | None"] = relationship(back_populates="jobs")
+    gpu_device: Mapped["GpuDevice | None"] = relationship(back_populates="jobs")
+    result: Mapped["BenchmarkResult | None"] = relationship(
+        back_populates="job", uselist=False, cascade="all, delete-orphan"
+    )
+    metrics: Mapped[list["BenchmarkMetric"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
+    evaluation_results: Mapped[list["EvaluationResult"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
+
+
+class BenchmarkResult(UUIDPKMixin, Base):
+    __tablename__ = "benchmark_results"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("benchmark_jobs.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    total_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    successful_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failed_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_tokens_generated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duration_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    throughput_tokens_per_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    latency_avg_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    latency_p50_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    latency_p95_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    latency_p99_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    raw_samples: Mapped[list | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+
+    job: Mapped["BenchmarkJob"] = relationship(back_populates="result")
+
+
+class BenchmarkMetric(UUIDPKMixin, Base):
+    __tablename__ = "benchmark_metrics"
+    __table_args__ = (Index("ix_benchmark_metrics_job_id_metric_name", "job_id", "metric_name"),)
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("benchmark_jobs.id", ondelete="CASCADE"), nullable=False
+    )
+    metric_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    metric_value: Mapped[float] = mapped_column(Float, nullable=False)
+    unit: Mapped[str | None] = mapped_column(String(50))
+    recorded_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), nullable=False, index=True
+    )
+
+    job: Mapped["BenchmarkJob"] = relationship(back_populates="metrics")
+
+
+class EvaluationResult(UUIDPKMixin, Base):
+    __tablename__ = "evaluation_results"
+    __table_args__ = (Index("ix_evaluation_results_job_id_metric_name", "job_id", "metric_name"),)
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("benchmark_jobs.id", ondelete="CASCADE"), nullable=False
+    )
+    metric_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    score: Mapped[float] = mapped_column(Float, nullable=False)
+    details: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+
+    job: Mapped["BenchmarkJob"] = relationship(back_populates="evaluation_results")
+
+
+class BenchmarkReport(UUIDPKMixin, Base):
+    __tablename__ = "benchmark_reports"
+
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("benchmark_jobs.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text)
+    format: Mapped[str] = mapped_column(String(20), nullable=False, default="json")
+    content: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

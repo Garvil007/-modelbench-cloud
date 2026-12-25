@@ -18,14 +18,18 @@ documenting its own variables; copy it and fill in real values.
 | `DEBUG` | Enables SQL echo + FastAPI debug mode | `true` |
 | `LOG_LEVEL` | Python logging level | `INFO` |
 | `CORS_ORIGINS` | JSON array of allowed origins | `["http://localhost:3000"]` |
-| `DATABASE_URL` | Async SQLAlchemy URL (asyncpg driver) | `postgresql+asyncpg://modelbench:modelbench@localhost:5432/modelbench` |
+| `DATABASE_URL` | Async SQLAlchemy URL (asyncpg driver) | `postgresql+asyncpg://modelbench:modelbench@localhost:15432/modelbench` |
 | `REDIS_URL` | Redis connection URL | `redis://localhost:6379/0` |
+
+Local Postgres is mapped to host port `15432` (not the default `5432`) in
+`docker-compose.yml` to avoid colliding with another local Postgres install.
 
 ## Workers (`workers/.env.example` → `.env`)
 
 | Variable | Description | Local default |
 |---|---|---|
 | `REDIS_URL` | Celery broker + result backend | `redis://localhost:6379/0` |
+| `DATABASE_URL` | Sync SQLAlchemy URL (psycopg2 driver) used by benchmark tasks | `postgresql+psycopg2://modelbench:modelbench@localhost:15432/modelbench` |
 | `LOG_LEVEL` | Python logging level | `INFO` |
 
 ## Root (`.env.example` → `.env`, optional)
@@ -38,6 +42,9 @@ Only used by `docker-compose.yml` to set Postgres credentials for the
 | `POSTGRES_USER` | Postgres superuser | `modelbench` |
 | `POSTGRES_PASSWORD` | Postgres password | `modelbench` |
 | `POSTGRES_DB` | Database name | `modelbench` |
+
+Postgres is exposed on host port `15432` (see note above); Redis stays on
+the default `6379`.
 
 In production, replace every local default with a real managed Postgres /
 Redis URL and a locked-down `CORS_ORIGINS` list — never widen CORS with

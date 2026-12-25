@@ -30,29 +30,36 @@ See the root [README](../README.md#monorepo-layout).
 
 ```
 app/
-├── main.py            # create_app() factory, CORS, router mounting
+├── main.py            # create_app() factory, CORS, router mounting, error handlers
 ├── core/
 │   ├── config.py       # Pydantic settings (env-driven)
-│   └── logging.py
+│   ├── logging.py
+│   ├── exceptions.py    # NotFoundError/ConflictError -> ApiEnvelope handlers
+│   └── celery_client.py # thin Celery producer (send_task / revoke)
 ├── db/
 │   ├── session.py       # async SQLAlchemy engine/session + health check
 │   └── redis.py         # Redis client + health check
 ├── api/v1/
 │   ├── router.py        # aggregates sub-routers under /api/v1
-│   └── health.py
+│   ├── health.py
+│   ├── models.py         # GET/POST /models
+│   ├── benchmarks.py     # GET/POST /benchmarks, /{id}, /{id}/cancel, /{id}/results
+│   └── gpu.py             # GET /gpu/devices
+├── crud/crud.py          # async DB operations used by the routers
 ├── schemas/              # Pydantic request/response models
-└── models/               # SQLAlchemy ORM models (added Day 2)
+└── models/               # SQLAlchemy ORM models (tables.py, enums.py, base.py)
 ```
 
 ## Worker structure (`workers/app`)
 
 ```
 app/
-├── celery_app.py     # Celery instance, Redis broker/backend
-├── core/config.py
-├── tasks/
-│   └── health.py      # ping task
-└── healthcheck.py      # python -m app.healthcheck — broker-level liveness check
+├── celery_app.py     # Celery instance, Redis broker/backend, task registry
+├── core/config.py     # includes DATABASE_URL (sync, psycopg2) for the worker
+├── db.py              # sync SQLAlchemy engine used by benchmark tasks
+└── tasks/
+    ├── health.py        # ping task
+    └── benchmarks.py     # benchmarks.run — the real benchmark execution task
 ```
 
 ## API contract
@@ -63,20 +70,32 @@ Every response uses a consistent envelope:
 { "success": true, "data": { ... }, "error": null }
 ```
 
-Day 1 endpoints:
+Implemented endpoints:
 
-- `GET /api/v1/health` → `{ status: "ok"|"degraded", database: bool, redis: bool }`
+- `GET /api/v1/health` → `{ status, database: bool, redis: bool }`
+- `GET /api/v1/models`, `POST /api/v1/models`
+- `GET /api/v1/benchmarks`, `POST /api/v1/benchmarks`
+- `GET /api/v1/benchmarks/{job_id}`
+- `POST /api/v1/benchmarks/{job_id}/cancel`
+- `GET /api/v1/benchmarks/{job_id}/results`
+- `GET /api/v1/gpu/devices`
 
-Full planned API surface (models, benchmark configs, jobs, analytics,
-reports) is implemented across later milestones — see Roadmap below.
+Full interactive docs: `GET /docs` (Swagger UI) and `GET /openapi.json`.
 
 ## Database design
 
-Core tables (`models`, `benchmark_configs`, `benchmark_jobs`,
-`benchmark_results`, `gpu_telemetry`, `quality_evaluations`, `reports`) are
-introduced in Day 2 with Alembic migrations. Every `benchmark_jobs` row
-carries a `data_mode` (`real` / `demo` / `unavailable`) so the UI never
-presents fabricated numbers as real measurements.
+All 10 tables (`users`, `models`, `inference_engines`, `benchmark_jobs`,
+`benchmark_configurations`, `benchmark_results`, `benchmark_metrics`,
+`gpu_devices`, `evaluation_results`, `benchmark_reports`) are defined in
+`backend/app/models/tables.py` and managed via Alembic (`backend/migrations`).
+`benchmark_jobs.status` is a native Postgres enum (`job_status`) with the 7
+values from the spec (`pending`…`cancelled`).
+
+There is no GPU-backed inference engine available in this environment, so
+`benchmarks.run` executes a real CPU floating-point workload (matrix
+multiplies sized by the job's token counts) and records genuinely measured
+wall-clock latency/throughput — it never fabricates results. Metrics that
+cannot be honestly measured here (e.g. GPU utilization) are simply omitted.
 
 ## Inference adapter pattern
 

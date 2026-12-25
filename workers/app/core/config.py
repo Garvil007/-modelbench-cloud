@@ -10,6 +10,9 @@ class WorkerSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     redis_url: str = Field(default="redis://localhost:6379/0")
+    database_url: str = Field(
+        default="postgresql+psycopg2://modelbench:modelbench@localhost:5432/modelbench"
+    )
     log_level: str = Field(default="INFO")
 
 
