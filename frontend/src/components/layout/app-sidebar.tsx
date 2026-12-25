@@ -23,8 +23,10 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex items-center gap-2 px-2 py-1.5">
-          <Gauge className="h-5 w-5 text-primary" />
-          <span className="font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary">
+            <Gauge className="h-3.5 w-3.5 text-primary-foreground" />
+          </div>
+          <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
             ModelBench
           </span>
         </div>
