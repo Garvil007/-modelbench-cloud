@@ -1,0 +1,44 @@
+# Environment variables
+
+Never commit `.env` / `.env.local` files. Each service has a `.env.example`
+documenting its own variables; copy it and fill in real values.
+
+## Frontend (`frontend/.env.example` → `.env.local`)
+
+| Variable | Description | Local default |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Base URL of the FastAPI backend | `http://localhost:8000` |
+| `NEXT_PUBLIC_WS_URL` | WebSocket URL for live job status | `ws://localhost:8000` |
+
+## Backend (`backend/.env.example` → `.env`)
+
+| Variable | Description | Local default |
+|---|---|---|
+| `ENVIRONMENT` | `development` / `production` | `development` |
+| `DEBUG` | Enables SQL echo + FastAPI debug mode | `true` |
+| `LOG_LEVEL` | Python logging level | `INFO` |
+| `CORS_ORIGINS` | JSON array of allowed origins | `["http://localhost:3000"]` |
+| `DATABASE_URL` | Async SQLAlchemy URL (asyncpg driver) | `postgresql+asyncpg://modelbench:modelbench@localhost:5432/modelbench` |
+| `REDIS_URL` | Redis connection URL | `redis://localhost:6379/0` |
+
+## Workers (`workers/.env.example` → `.env`)
+
+| Variable | Description | Local default |
+|---|---|---|
+| `REDIS_URL` | Celery broker + result backend | `redis://localhost:6379/0` |
+| `LOG_LEVEL` | Python logging level | `INFO` |
+
+## Root (`.env.example` → `.env`, optional)
+
+Only used by `docker-compose.yml` to set Postgres credentials for the
+`postgres` service and to build the `api` container's `DATABASE_URL`.
+
+| Variable | Description | Local default |
+|---|---|---|
+| `POSTGRES_USER` | Postgres superuser | `modelbench` |
+| `POSTGRES_PASSWORD` | Postgres password | `modelbench` |
+| `POSTGRES_DB` | Database name | `modelbench` |
+
+In production, replace every local default with a real managed Postgres /
+Redis URL and a locked-down `CORS_ORIGINS` list — never widen CORS with
+credentials enabled.
