@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.enums import TERMINAL_STATUSES, JobStatus, ModelSource
-from app.models.tables import BenchmarkJob, GpuDevice, ModelEntry
+from app.models.tables import BenchmarkJob, GpuDevice, InferenceEngine, ModelEntry
 from app.schemas.benchmarks import BenchmarkJobCreate
 from app.schemas.huggingface import HFModelDetail
 from app.schemas.models import ModelCreate
@@ -80,6 +80,22 @@ async def register_model_from_hf(
     await db.commit()
     await db.refresh(model)
     return model
+
+
+async def list_inference_engines(db: AsyncSession) -> list[InferenceEngine]:
+    result = await db.execute(
+        select(InferenceEngine)
+        .where(InferenceEngine.is_active.is_(True))
+        .order_by(InferenceEngine.name)
+    )
+    return list(result.scalars().all())
+
+
+async def get_inference_engine(db: AsyncSession, engine_id: uuid.UUID) -> InferenceEngine:
+    engine = await db.get(InferenceEngine, engine_id)
+    if engine is None:
+        raise NotFoundError(f"Inference engine {engine_id} not found")
+    return engine
 
 
 async def list_gpu_devices(db: AsyncSession) -> list[GpuDevice]:

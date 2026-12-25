@@ -7,6 +7,7 @@ import {
   Sparkles,
   FileText,
   Settings,
+  Terminal,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,6 +36,12 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/benchmarks",
     icon: FlaskConical,
     description: "Configure and run benchmark jobs",
+  },
+  {
+    title: "Playground",
+    href: "/playground",
+    icon: Terminal,
+    description: "Try prompts against a registered model and engine",
   },
   {
     title: "Performance",

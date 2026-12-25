@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
-from app.models.enums import JobStatus, ModelSource, UserRole
+from app.models.enums import EngineType, JobStatus, ModelSource, UserRole
 
 
 class User(UUIDPKMixin, TimestampMixin, Base):
@@ -78,6 +78,23 @@ class InferenceEngine(UUIDPKMixin, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     version: Mapped[str | None] = mapped_column(String(50))
     description: Mapped[str | None] = mapped_column(Text)
+
+    # Engine configuration: which adapter to use and how to reach it.
+    # model_path is for the local Transformers engine (a HF repo id or
+    # local path); endpoint_url is for the remote vLLM/SGLang servers.
+    engine_type: Mapped[EngineType] = mapped_column(
+        Enum(EngineType, name="engine_type", values_callable=lambda e: [m.value for m in e]),
+        nullable=False,
+        index=True,
+    )
+    model_path: Mapped[str | None] = mapped_column(String(500))
+    endpoint_url: Mapped[str | None] = mapped_column(String(500))
+    api_key: Mapped[str | None] = mapped_column(String(500))
+    dtype: Mapped[str] = mapped_column(String(20), nullable=False, default="auto")
+    device: Mapped[str] = mapped_column(String(20), nullable=False, default="auto")
+    timeout_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
+    max_retries: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
 
     jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="inference_engine")
 

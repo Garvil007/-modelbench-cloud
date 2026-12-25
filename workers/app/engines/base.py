@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+
+from app.engines.types import (
+    EngineConfig,
+    GenerationRequest,
+    GenerationResult,
+    HealthStatus,
+    ModelInfo,
+    ResourceUsage,
+)
+
+
+class InferenceEngine(ABC):
+    """Common interface every inference engine adapter implements.
+
+    A single instance is constructed with its `EngineConfig`, then driven
+    through `initialize()` -> `load_model()` -> one or more `generate()` /
+    `generate_stream()` calls -> `shutdown()`.
+    """
+
+    def __init__(self, config: EngineConfig) -> None:
+        self.config = config
+
+    @abstractmethod
+    async def initialize(self) -> None:
+        """Set up connections/clients. Must not raise for missing optional
+        dependencies until actually needed — that belongs in load_model()."""
+
+    @abstractmethod
+    async def load_model(self) -> None:
+        """Load a local model (Transformers) or verify the configured
+        remote endpoint serves one (vLLM/SGLang)."""
+
+    @abstractmethod
+    async def generate(self, request: GenerationRequest) -> GenerationResult:
+        """Run one generation request to completion."""
+
+    @abstractmethod
+    def generate_stream(self, request: GenerationRequest) -> AsyncIterator[str]:
+        """Yield generated text incrementally, token-by-token or chunk-by-chunk."""
+
+    @abstractmethod
+    def get_model_info(self) -> ModelInfo:
+        """Return static info about the currently loaded/served model."""
+
+    @abstractmethod
+    async def get_health(self) -> HealthStatus:
+        """Check whether this engine is reachable and ready to serve requests."""
+
+    @abstractmethod
+    async def get_resource_usage(self) -> ResourceUsage:
+        """Best-effort resource usage snapshot. Fields that can't be
+        genuinely measured for this engine are left as None, never guessed."""
+
+    @abstractmethod
+    async def shutdown(self) -> None:
+        """Release any held resources (model memory, HTTP connections)."""

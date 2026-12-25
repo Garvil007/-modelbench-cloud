@@ -1,0 +1,97 @@
+import asyncio
+import time
+
+from sqlalchemy import text
+
+from app.celery_app import celery_app
+from app.db import engine
+from app.engines import (
+    EngineConfig,
+    EngineType,
+    GenerationRequest,
+    create_engine,
+)
+
+
+def _load_engine_row(engine_id: str) -> dict:
+    with engine.connect() as conn:
+        row = (
+            conn.execute(text("SELECT * FROM inference_engines WHERE id = :id"), {"id": engine_id})
+            .mappings()
+            .first()
+        )
+    if row is None:
+        raise ValueError(f"Inference engine {engine_id} not found")
+    return dict(row)
+
+
+def _build_config(row: dict) -> EngineConfig:
+    return EngineConfig(
+        engine_type=EngineType(row["engine_type"]),
+        name=row["name"],
+        model_path=row.get("model_path"),
+        endpoint_url=row.get("endpoint_url"),
+        api_key=row.get("api_key"),
+        dtype=row.get("dtype") or "auto",
+        device=row.get("device") or "auto",
+        timeout_seconds=float(row.get("timeout_seconds") or 30),
+        max_retries=int(row.get("max_retries") or 2),
+    )
+
+
+async def _run_generate(
+    config: EngineConfig, prompt: str, temperature: float, max_tokens: int
+) -> dict:
+    adapter = create_engine(config)
+    await adapter.initialize()
+    try:
+        await adapter.load_model()
+        start = time.perf_counter()
+        result = await adapter.generate(
+            GenerationRequest(prompt=prompt, temperature=temperature, max_tokens=max_tokens)
+        )
+        wall_ms = (time.perf_counter() - start) * 1000
+        model_info = adapter.get_model_info()
+        return {
+            "text": result.text,
+            "tokens_generated": result.tokens_generated,
+            "finish_reason": result.finish_reason,
+            "generation_time_ms": result.generation_time_ms,
+            "wall_time_ms": wall_ms,
+            "engine_type": model_info.engine_type.value,
+            "model_name": model_info.name,
+        }
+    finally:
+        await adapter.shutdown()
+
+
+async def _run_health_check(config: EngineConfig) -> dict:
+    adapter = create_engine(config)
+    await adapter.initialize()
+    try:
+        status = await adapter.get_health()
+        return {"healthy": status.healthy, "detail": status.detail}
+    finally:
+        await adapter.shutdown()
+
+
+@celery_app.task(name="inference.generate", bind=True)
+def generate(
+    self, engine_id: str, prompt: str, temperature: float = 0.7, max_tokens: int = 256
+) -> dict:
+    """Runs one real generation request against the configured engine.
+
+    Never fabricates a response: a missing dependency, unreachable endpoint,
+    or malformed server reply all surface as a genuine task failure rather
+    than a hardcoded "success".
+    """
+    row = _load_engine_row(engine_id)
+    config = _build_config(row)
+    return asyncio.run(_run_generate(config, prompt, temperature, max_tokens))
+
+
+@celery_app.task(name="inference.health_check", bind=True)
+def health_check(self, engine_id: str) -> dict:
+    row = _load_engine_row(engine_id)
+    config = _build_config(row)
+    return asyncio.run(_run_health_check(config))

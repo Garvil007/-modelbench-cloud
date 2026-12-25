@@ -22,3 +22,9 @@ class UserRole(str, enum.Enum):
 class ModelSource(str, enum.Enum):
     MANUAL = "manual"
     HUGGINGFACE = "huggingface"
+
+
+class EngineType(str, enum.Enum):
+    TRANSFORMERS = "transformers"
+    VLLM = "vllm"
+    SGLANG = "sglang"

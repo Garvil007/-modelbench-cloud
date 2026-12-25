@@ -8,7 +8,7 @@ celery_app = Celery(
     "modelbench_worker",
     broker=settings.redis_url,
     backend=settings.redis_url,
-    include=["app.tasks.health", "app.tasks.benchmarks"],
+    include=["app.tasks.health", "app.tasks.benchmarks", "app.tasks.inference"],
 )
 
 celery_app.conf.update(

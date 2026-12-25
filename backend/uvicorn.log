@@ -1,0 +1,209 @@
+INFO:     Started server process [46508]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-12-25 15:49:34,084 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-12-25 15:49:34,084 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-12-25 15:49:34,084 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-25 15:49:34,084 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-25 15:49:34,095 INFO sqlalchemy.engine.Engine select current_schema()
+2026-12-25 15:49:34,095 INFO sqlalchemy.engine.Engine select current_schema()
+2026-12-25 15:49:34,095 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-25 15:49:34,095 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-25 15:49:34,106 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-12-25 15:49:34,106 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-12-25 15:49:34,106 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-25 15:49:34,106 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-25 15:49:34,113 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:49:34,113 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:49:34,244 INFO sqlalchemy.engine.Engine SELECT inference_engines.name, inference_engines.version, inference_engines.description, inference_engines.engine_type, inference_engines.model_path, inference_engines.endpoint_url, inference_engines.api_key, inference_engines.dtype, inference_engines.device, inference_engines.timeout_seconds, inference_engines.max_retries, inference_engines.is_active, inference_engines.id, inference_engines.created_at, inference_engines.updated_at 
+FROM inference_engines 
+WHERE inference_engines.is_active IS true ORDER BY inference_engines.name
+2026-12-25 15:49:34,244 INFO sqlalchemy.engine.Engine SELECT inference_engines.name, inference_engines.version, inference_engines.description, inference_engines.engine_type, inference_engines.model_path, inference_engines.endpoint_url, inference_engines.api_key, inference_engines.dtype, inference_engines.device, inference_engines.timeout_seconds, inference_engines.max_retries, inference_engines.is_active, inference_engines.id, inference_engines.created_at, inference_engines.updated_at 
+FROM inference_engines 
+WHERE inference_engines.is_active IS true ORDER BY inference_engines.name
+2026-12-25 15:49:34,244 INFO sqlalchemy.engine.Engine [generated in 0.00045s] ()
+2026-12-25 15:49:34,244 INFO sqlalchemy.engine.Engine [generated in 0.00045s] ()
+INFO:     127.0.0.1:52415 - "GET /api/v1/engines HTTP/1.1" 200 OK
+2026-12-25 15:49:34,340 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:49:34,340 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:49:50,589 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:49:50,589 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:49:50,590 INFO sqlalchemy.engine.Engine SELECT inference_engines.name, inference_engines.version, inference_engines.description, inference_engines.engine_type, inference_engines.model_path, inference_engines.endpoint_url, inference_engines.api_key, inference_engines.dtype, inference_engines.device, inference_engines.timeout_seconds, inference_engines.max_retries, inference_engines.is_active, inference_engines.id, inference_engines.created_at, inference_engines.updated_at 
+FROM inference_engines 
+WHERE inference_engines.is_active IS true ORDER BY inference_engines.name
+2026-12-25 15:49:50,590 INFO sqlalchemy.engine.Engine SELECT inference_engines.name, inference_engines.version, inference_engines.description, inference_engines.engine_type, inference_engines.model_path, inference_engines.endpoint_url, inference_engines.api_key, inference_engines.dtype, inference_engines.device, inference_engines.timeout_seconds, inference_engines.max_retries, inference_engines.is_active, inference_engines.id, inference_engines.created_at, inference_engines.updated_at 
+FROM inference_engines 
+WHERE inference_engines.is_active IS true ORDER BY inference_engines.name
+2026-12-25 15:49:50,590 INFO sqlalchemy.engine.Engine [cached since 16.35s ago] ()
+2026-12-25 15:49:50,590 INFO sqlalchemy.engine.Engine [cached since 16.35s ago] ()
+INFO:     127.0.0.1:52430 - "GET /api/v1/engines HTTP/1.1" 200 OK
+2026-12-25 15:49:50,600 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:49:50,600 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:52431 - "GET /api/v1/engines//health HTTP/1.1" 404 Not Found
+2026-12-25 15:49:58,257 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:49:58,257 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:49:58,261 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:49:58,261 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:49:58,262 INFO sqlalchemy.engine.Engine [generated in 0.00102s] (UUID('91508d46-ad1e-4725-8740-4a7836d25ef2'),)
+2026-12-25 15:49:58,262 INFO sqlalchemy.engine.Engine [generated in 0.00102s] (UUID('91508d46-ad1e-4725-8740-4a7836d25ef2'),)
+2026-12-25 15:51:37,843 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:51:37,843 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:52434 - "GET /api/v1/engines/91508d46-ad1e-4725-8740-4a7836d25ef2/health HTTP/1.1" 504 Gateway Timeout
+2026-12-25 15:51:37,931 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:51:37,931 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:51:37,931 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:51:37,931 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:51:37,931 INFO sqlalchemy.engine.Engine [cached since 99.67s ago] (UUID('18041e5d-2ad7-40a9-aa0f-ca48408953a7'),)
+2026-12-25 15:51:37,931 INFO sqlalchemy.engine.Engine [cached since 99.67s ago] (UUID('18041e5d-2ad7-40a9-aa0f-ca48408953a7'),)
+2026-12-25 15:51:53,117 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:51:53,117 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:54738 - "GET /api/v1/engines/18041e5d-2ad7-40a9-aa0f-ca48408953a7/health HTTP/1.1" 504 Gateway Timeout
+2026-12-25 15:51:53,203 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:51:53,203 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:51:53,204 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:51:53,204 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:51:53,204 INFO sqlalchemy.engine.Engine [cached since 114.9s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+2026-12-25 15:51:53,204 INFO sqlalchemy.engine.Engine [cached since 114.9s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+2026-12-25 15:52:08,353 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:52:08,353 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:54744 - "GET /api/v1/engines/b1f7d38e-d57f-46cf-9d95-371d1ebe1b78/health HTTP/1.1" 504 Gateway Timeout
+2026-12-25 15:52:25,585 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:52:25,585 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:52:25,585 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:52:25,585 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:52:25,585 INFO sqlalchemy.engine.Engine [cached since 147.3s ago] (UUID('18041e5d-2ad7-40a9-aa0f-ca48408953a7'),)
+2026-12-25 15:52:25,585 INFO sqlalchemy.engine.Engine [cached since 147.3s ago] (UUID('18041e5d-2ad7-40a9-aa0f-ca48408953a7'),)
+2026-12-25 15:52:26,568 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:52:26,568 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:52:26,569 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:52:26,569 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:52:26,569 INFO sqlalchemy.engine.Engine [cached since 148.3s ago] (UUID('91508d46-ad1e-4725-8740-4a7836d25ef2'),)
+2026-12-25 15:52:26,569 INFO sqlalchemy.engine.Engine [cached since 148.3s ago] (UUID('91508d46-ad1e-4725-8740-4a7836d25ef2'),)
+2026-12-25 15:52:40,726 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:52:40,726 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:57990 - "GET /api/v1/engines/18041e5d-2ad7-40a9-aa0f-ca48408953a7/health HTTP/1.1" 504 Gateway Timeout
+2026-12-25 15:52:40,791 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:52:40,791 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:52:40,792 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:52:40,792 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:52:40,792 INFO sqlalchemy.engine.Engine [cached since 162.5s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+2026-12-25 15:52:40,792 INFO sqlalchemy.engine.Engine [cached since 162.5s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+2026-12-25 15:52:41,805 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:52:41,805 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:52:55,949 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:52:55,949 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:55904 - "GET /api/v1/engines/b1f7d38e-d57f-46cf-9d95-371d1ebe1b78/health HTTP/1.1" 504 Gateway Timeout
+2026-12-25 15:56:03,249 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:56:03,249 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:56:03,251 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:56:03,251 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:56:03,251 INFO sqlalchemy.engine.Engine [cached since 365s ago] (UUID('18041e5d-2ad7-40a9-aa0f-ca48408953a7'),)
+2026-12-25 15:56:03,251 INFO sqlalchemy.engine.Engine [cached since 365s ago] (UUID('18041e5d-2ad7-40a9-aa0f-ca48408953a7'),)
+INFO:     127.0.0.1:61737 - "GET /api/v1/engines/18041e5d-2ad7-40a9-aa0f-ca48408953a7/health HTTP/1.1" 200 OK
+2026-12-25 15:56:06,438 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:56:06,438 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:56:06,541 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:56:06,541 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:56:06,541 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:56:06,541 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:56:06,541 INFO sqlalchemy.engine.Engine [cached since 368.3s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+2026-12-25 15:56:06,541 INFO sqlalchemy.engine.Engine [cached since 368.3s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+INFO:     127.0.0.1:59702 - "GET /api/v1/engines/b1f7d38e-d57f-46cf-9d95-371d1ebe1b78/health HTTP/1.1" 200 OK
+2026-12-25 15:56:09,449 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:56:09,449 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:56:09,535 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:56:09,535 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 15:56:09,537 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:56:09,537 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 15:56:09,537 INFO sqlalchemy.engine.Engine [cached since 371.3s ago] (UUID('91508d46-ad1e-4725-8740-4a7836d25ef2'),)
+2026-12-25 15:56:09,537 INFO sqlalchemy.engine.Engine [cached since 371.3s ago] (UUID('91508d46-ad1e-4725-8740-4a7836d25ef2'),)
+INFO:     127.0.0.1:59708 - "GET /api/v1/engines/91508d46-ad1e-4725-8740-4a7836d25ef2/health HTTP/1.1" 200 OK
+2026-12-25 15:56:09,656 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 15:56:09,656 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:58913 - "OPTIONS /api/v1/models?limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "OPTIONS /api/v1/engines HTTP/1.1" 200 OK
+2026-12-25 16:06:15,753 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 16:06:15,753 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 16:06:15,757 INFO sqlalchemy.engine.Engine SELECT inference_engines.name, inference_engines.version, inference_engines.description, inference_engines.engine_type, inference_engines.model_path, inference_engines.endpoint_url, inference_engines.api_key, inference_engines.dtype, inference_engines.device, inference_engines.timeout_seconds, inference_engines.max_retries, inference_engines.is_active, inference_engines.id, inference_engines.created_at, inference_engines.updated_at 
+FROM inference_engines 
+WHERE inference_engines.is_active IS true ORDER BY inference_engines.name
+2026-12-25 16:06:15,757 INFO sqlalchemy.engine.Engine SELECT inference_engines.name, inference_engines.version, inference_engines.description, inference_engines.engine_type, inference_engines.model_path, inference_engines.endpoint_url, inference_engines.api_key, inference_engines.dtype, inference_engines.device, inference_engines.timeout_seconds, inference_engines.max_retries, inference_engines.is_active, inference_engines.id, inference_engines.created_at, inference_engines.updated_at 
+FROM inference_engines 
+WHERE inference_engines.is_active IS true ORDER BY inference_engines.name
+2026-12-25 16:06:15,757 INFO sqlalchemy.engine.Engine [cached since 1002s ago] ()
+2026-12-25 16:06:15,757 INFO sqlalchemy.engine.Engine [cached since 1002s ago] ()
+INFO:     127.0.0.1:50456 - "GET /api/v1/engines HTTP/1.1" 200 OK
+2026-12-25 16:06:15,775 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 16:06:15,775 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 16:06:15,776 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 16:06:15,776 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 16:06:15,793 INFO sqlalchemy.engine.Engine SELECT models.name, models.provider, models.family, models.parameters_billion, models.context_length, models.description, models.created_by, models.source, models.hf_model_id, models.author, models.architecture, models.task, models.license, models.downloads, models.tags, models.model_format, models.quantization_formats, models.selected_quantization, models.model_url, models.estimated_memory_gb, models.id, models.created_at, models.updated_at 
+FROM models ORDER BY models.created_at DESC 
+ LIMIT $1::INTEGER OFFSET $2::INTEGER
+2026-12-25 16:06:15,793 INFO sqlalchemy.engine.Engine SELECT models.name, models.provider, models.family, models.parameters_billion, models.context_length, models.description, models.created_by, models.source, models.hf_model_id, models.author, models.architecture, models.task, models.license, models.downloads, models.tags, models.model_format, models.quantization_formats, models.selected_quantization, models.model_url, models.estimated_memory_gb, models.id, models.created_at, models.updated_at 
+FROM models ORDER BY models.created_at DESC 
+ LIMIT $1::INTEGER OFFSET $2::INTEGER
+2026-12-25 16:06:15,793 INFO sqlalchemy.engine.Engine [generated in 0.00082s] (200, 0)
+2026-12-25 16:06:15,793 INFO sqlalchemy.engine.Engine [generated in 0.00082s] (200, 0)
+INFO:     127.0.0.1:58913 - "GET /api/v1/models?limit=200 HTTP/1.1" 200 OK
+2026-12-25 16:06:15,883 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 16:06:15,883 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:59118 - "OPTIONS /api/v1/inference/generate HTTP/1.1" 200 OK
+2026-12-25 16:06:31,944 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 16:06:31,944 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-25 16:06:31,948 INFO sqlalchemy.engine.Engine SELECT models.name AS models_name, models.provider AS models_provider, models.family AS models_family, models.parameters_billion AS models_parameters_billion, models.context_length AS models_context_length, models.description AS models_description, models.created_by AS models_created_by, models.source AS models_source, models.hf_model_id AS models_hf_model_id, models.author AS models_author, models.architecture AS models_architecture, models.task AS models_task, models.license AS models_license, models.downloads AS models_downloads, models.tags AS models_tags, models.model_format AS models_model_format, models.quantization_formats AS models_quantization_formats, models.selected_quantization AS models_selected_quantization, models.model_url AS models_model_url, models.estimated_memory_gb AS models_estimated_memory_gb, models.id AS models_id, models.created_at AS models_created_at, models.updated_at AS models_updated_at 
+FROM models 
+WHERE models.id = $1::UUID
+2026-12-25 16:06:31,948 INFO sqlalchemy.engine.Engine SELECT models.name AS models_name, models.provider AS models_provider, models.family AS models_family, models.parameters_billion AS models_parameters_billion, models.context_length AS models_context_length, models.description AS models_description, models.created_by AS models_created_by, models.source AS models_source, models.hf_model_id AS models_hf_model_id, models.author AS models_author, models.architecture AS models_architecture, models.task AS models_task, models.license AS models_license, models.downloads AS models_downloads, models.tags AS models_tags, models.model_format AS models_model_format, models.quantization_formats AS models_quantization_formats, models.selected_quantization AS models_selected_quantization, models.model_url AS models_model_url, models.estimated_memory_gb AS models_estimated_memory_gb, models.id AS models_id, models.created_at AS models_created_at, models.updated_at AS models_updated_at 
+FROM models 
+WHERE models.id = $1::UUID
+2026-12-25 16:06:31,948 INFO sqlalchemy.engine.Engine [generated in 0.00060s] (UUID('69329f7b-14a8-4ed0-a659-8b271c9ecad6'),)
+2026-12-25 16:06:31,948 INFO sqlalchemy.engine.Engine [generated in 0.00060s] (UUID('69329f7b-14a8-4ed0-a659-8b271c9ecad6'),)
+2026-12-25 16:06:31,993 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 16:06:31,993 INFO sqlalchemy.engine.Engine SELECT inference_engines.name AS inference_engines_name, inference_engines.version AS inference_engines_version, inference_engines.description AS inference_engines_description, inference_engines.engine_type AS inference_engines_engine_type, inference_engines.model_path AS inference_engines_model_path, inference_engines.endpoint_url AS inference_engines_endpoint_url, inference_engines.api_key AS inference_engines_api_key, inference_engines.dtype AS inference_engines_dtype, inference_engines.device AS inference_engines_device, inference_engines.timeout_seconds AS inference_engines_timeout_seconds, inference_engines.max_retries AS inference_engines_max_retries, inference_engines.is_active AS inference_engines_is_active, inference_engines.id AS inference_engines_id, inference_engines.created_at AS inference_engines_created_at, inference_engines.updated_at AS inference_engines_updated_at 
+FROM inference_engines 
+WHERE inference_engines.id = $1::UUID
+2026-12-25 16:06:31,993 INFO sqlalchemy.engine.Engine [cached since 993.7s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+2026-12-25 16:06:31,993 INFO sqlalchemy.engine.Engine [cached since 993.7s ago] (UUID('b1f7d38e-d57f-46cf-9d95-371d1ebe1b78'),)
+2026-12-25 16:06:41,401 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-12-25 16:06:41,401 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:59118 - "POST /api/v1/inference/generate HTTP/1.1" 502 Bad Gateway
