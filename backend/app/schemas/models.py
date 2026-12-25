@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.enums import ModelSource
+
 
 class ModelCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -23,5 +25,18 @@ class ModelRead(BaseModel):
     parameters_billion: float | None
     context_length: int | None
     description: str | None
+    source: ModelSource
+    hf_model_id: str | None
+    author: str | None
+    architecture: str | None
+    task: str | None
+    license: str | None
+    downloads: int | None
+    tags: list[str] | None
+    model_format: str | None
+    quantization_formats: list[str] | None
+    selected_quantization: str | None
+    model_url: str | None
+    estimated_memory_gb: float | None
     created_at: datetime
     updated_at: datetime

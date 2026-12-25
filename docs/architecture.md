@@ -42,9 +42,12 @@ app/
 ├── api/v1/
 │   ├── router.py        # aggregates sub-routers under /api/v1
 │   ├── health.py
-│   ├── models.py         # GET/POST /models
+│   ├── models.py         # GET/POST /models, GET /models/{id}, POST /models/from-huggingface
 │   ├── benchmarks.py     # GET/POST /benchmarks, /{id}, /{id}/cancel, /{id}/results
-│   └── gpu.py             # GET /gpu/devices
+│   ├── gpu.py             # GET /gpu/devices
+│   └── huggingface.py     # GET /huggingface/models (search), /huggingface/models/{id} (detail)
+├── services/
+│   └── huggingface_client.py # Hugging Face Hub API client (search, detail, Redis cache)
 ├── crud/crud.py          # async DB operations used by the routers
 ├── schemas/              # Pydantic request/response models
 └── models/               # SQLAlchemy ORM models (tables.py, enums.py, base.py)
@@ -73,7 +76,10 @@ Every response uses a consistent envelope:
 Implemented endpoints:
 
 - `GET /api/v1/health` → `{ status, database: bool, redis: bool }`
-- `GET /api/v1/models`, `POST /api/v1/models`
+- `GET /api/v1/models`, `POST /api/v1/models`, `GET /api/v1/models/{id}`
+- `POST /api/v1/models/from-huggingface` — registers a model from the Hugging Face Hub
+- `GET /api/v1/huggingface/models` — search the Hub (filters: `q`, `task`, `architecture`, `min_params`, `max_params`; paginated)
+- `GET /api/v1/huggingface/models/{hf_model_id}` — full metadata for one Hub model
 - `GET /api/v1/benchmarks`, `POST /api/v1/benchmarks`
 - `GET /api/v1/benchmarks/{job_id}`
 - `POST /api/v1/benchmarks/{job_id}/cancel`
@@ -90,6 +96,16 @@ All 10 tables (`users`, `models`, `inference_engines`, `benchmark_jobs`,
 `backend/app/models/tables.py` and managed via Alembic (`backend/migrations`).
 `benchmark_jobs.status` is a native Postgres enum (`job_status`) with the 7
 values from the spec (`pending`…`cancelled`).
+
+`models.source` is a native Postgres enum (`model_source`: `manual` |
+`huggingface`) that cleanly separates models the user typed in by hand from
+ones registered out of the Hugging Face Hub catalog. HF-sourced rows also
+carry `hf_model_id` (unique), `author`, `architecture`, `task`, `license`,
+`downloads`, `tags`, `model_format`, `quantization_formats`, `model_url` and
+`estimated_memory_gb` — metadata fetched live from the Hub and cached in
+Redis, never fabricated. Only models the user explicitly registers are
+written to Postgres; a Hub search result stays ephemeral (Redis-cached)
+until it's registered.
 
 There is no GPU-backed inference engine available in this environment, so
 `benchmarks.run` executes a real CPU floating-point workload (matrix

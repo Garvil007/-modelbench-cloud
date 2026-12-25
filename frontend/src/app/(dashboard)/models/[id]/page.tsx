@@ -1,0 +1,141 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { apiFetch, ApiError } from "@/lib/api-client";
+import type { RegisteredModel } from "@/lib/huggingface-types";
+
+function Field({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-sm">{value ?? "—"}</span>
+    </div>
+  );
+}
+
+export default function RegisteredModelDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [model, setModel] = useState<RegisteredModel | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      try {
+        const data = await apiFetch<RegisteredModel>(`/api/v1/models/${id}`);
+        if (!cancelled) setModel(data);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof ApiError ? err.message : "Model not found");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loading) {
+    return <div className="px-6 pt-6 text-sm text-muted-foreground">Loading…</div>;
+  }
+
+  if (error || !model) {
+    return (
+      <div className="flex flex-col gap-4 px-6 pt-6">
+        <p className="text-sm text-destructive">{error ?? "Model not found"}</p>
+        <Button variant="outline" size="sm" onClick={() => router.push("/models")}>
+          <ArrowLeft className="h-4 w-4" />
+          Back to registry
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-6">
+      <PageHeader
+        title={model.name}
+        description={model.description ?? undefined}
+        action={
+          <Button variant="outline" size="sm" onClick={() => router.push("/models")}>
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+        }
+      />
+
+      <div className="flex flex-col gap-6 px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={model.source === "huggingface" ? "secondary" : "outline"}>
+            {model.source === "huggingface" ? "Hugging Face" : "Manually registered"}
+          </Badge>
+          {model.task ? <Badge variant="outline">{model.task}</Badge> : null}
+          {model.model_url ? (
+            <a
+              href={model.model_url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 text-xs text-primary hover:underline"
+            >
+              View on Hugging Face
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          ) : null}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
+          <Field label="Provider / Author" value={model.author ?? model.provider} />
+          <Field label="Architecture" value={model.architecture ?? model.family} />
+          <Field
+            label="Parameters"
+            value={model.parameters_billion ? `${model.parameters_billion}B` : null}
+          />
+          <Field label="License" value={model.license} />
+          <Field label="Model format" value={model.model_format} />
+          <Field
+            label="Quantization available"
+            value={
+              model.quantization_formats && model.quantization_formats.length > 0
+                ? model.quantization_formats.join(", ")
+                : "None detected"
+            }
+          />
+          <Field
+            label="Estimated memory"
+            value={model.estimated_memory_gb ? `~${model.estimated_memory_gb} GB (estimate)` : null}
+          />
+          <Field label="Context length" value={model.context_length} />
+          <Field
+            label="Downloads"
+            value={model.downloads ? model.downloads.toLocaleString() : null}
+          />
+          <Field label="Registered" value={new Date(model.created_at).toLocaleString()} />
+        </div>
+
+        {model.tags && model.tags.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <span className="text-xs text-muted-foreground">Tags</span>
+            <div className="flex flex-wrap gap-1.5">
+              {model.tags.map((t) => (
+                <Badge key={t} variant="outline">
+                  {t}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

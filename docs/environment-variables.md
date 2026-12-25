@@ -20,6 +20,7 @@ documenting its own variables; copy it and fill in real values.
 | `CORS_ORIGINS` | JSON array of allowed origins | `["http://localhost:3000"]` |
 | `DATABASE_URL` | Async SQLAlchemy URL (asyncpg driver) | `postgresql+asyncpg://modelbench:modelbench@localhost:15432/modelbench` |
 | `REDIS_URL` | Redis connection URL | `redis://localhost:6379/0` |
+| `HUGGINGFACE_TOKEN` | Optional access token; only needed to view gated/private Hugging Face models you have access to. Public search/detail works without it. | unset |
 
 Local Postgres is mapped to host port `15432` (not the default `5432`) in
 `docker-compose.yml` to avoid colliding with another local Postgres install.

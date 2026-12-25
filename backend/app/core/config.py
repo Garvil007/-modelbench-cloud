@@ -23,6 +23,11 @@ class Settings(BaseSettings):
 
     log_level: str = Field(default="INFO")
 
+    huggingface_api_base: str = Field(default="https://huggingface.co")
+    huggingface_token: str | None = Field(default=None)
+    huggingface_search_cache_ttl_seconds: int = Field(default=300)
+    huggingface_detail_cache_ttl_seconds: int = Field(default=3600)
+
 
 @lru_cache
 def get_settings() -> Settings:

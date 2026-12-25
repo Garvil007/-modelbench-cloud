@@ -19,6 +19,16 @@ class ConflictError(Exception):
         super().__init__(message)
 
 
+class UpstreamServiceError(Exception):
+    """Raised when an external service (e.g. the Hugging Face Hub API) fails,
+    rate-limits us, or denies access to a gated/private resource."""
+
+    def __init__(self, message: str, status_code: int = 502) -> None:
+        self.message = message
+        self.status_code = status_code
+        super().__init__(message)
+
+
 def _envelope(error: str) -> dict:
     return {"success": False, "data": None, "error": error}
 
@@ -31,6 +41,10 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ConflictError)
     async def conflict_handler(request: Request, exc: ConflictError) -> JSONResponse:
         return JSONResponse(status_code=status.HTTP_409_CONFLICT, content=_envelope(exc.message))
+
+    @app.exception_handler(UpstreamServiceError)
+    async def upstream_handler(request: Request, exc: UpstreamServiceError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content=_envelope(exc.message))
 
     @app.exception_handler(RequestValidationError)
     async def validation_handler(

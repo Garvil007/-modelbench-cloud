@@ -5,9 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
-from app.models.enums import TERMINAL_STATUSES, JobStatus
+from app.models.enums import TERMINAL_STATUSES, JobStatus, ModelSource
 from app.models.tables import BenchmarkJob, GpuDevice, ModelEntry
 from app.schemas.benchmarks import BenchmarkJobCreate
+from app.schemas.huggingface import HFModelDetail
 from app.schemas.models import ModelCreate
 
 
@@ -40,6 +41,44 @@ async def get_model(db: AsyncSession, model_id: uuid.UUID) -> ModelEntry:
     model = await db.get(ModelEntry, model_id)
     if model is None:
         raise NotFoundError(f"Model {model_id} not found")
+    return model
+
+
+async def get_model_by_hf_id(db: AsyncSession, hf_model_id: str) -> ModelEntry | None:
+    result = await db.execute(select(ModelEntry).where(ModelEntry.hf_model_id == hf_model_id))
+    return result.scalar_one_or_none()
+
+
+async def register_model_from_hf(
+    db: AsyncSession, detail: HFModelDetail, quantization: str | None
+) -> ModelEntry:
+    existing = await get_model_by_hf_id(db, detail.hf_model_id)
+    if existing is not None:
+        raise ConflictError(f"Model '{detail.hf_model_id}' is already registered")
+
+    model = ModelEntry(
+        name=detail.name,
+        provider=detail.author or detail.hf_model_id.split("/")[0],
+        family=detail.architecture,
+        architecture=detail.architecture,
+        parameters_billion=detail.parameters_billion,
+        description=detail.card_summary,
+        source=ModelSource.HUGGINGFACE,
+        hf_model_id=detail.hf_model_id,
+        author=detail.author,
+        task=detail.task,
+        license=detail.license,
+        downloads=detail.downloads,
+        tags=detail.tags,
+        model_format=detail.model_formats[0] if detail.model_formats else None,
+        quantization_formats=detail.quantization_formats,
+        selected_quantization=quantization,
+        model_url=detail.model_url,
+        estimated_memory_gb=detail.estimated_memory_gb,
+    )
+    db.add(model)
+    await db.commit()
+    await db.refresh(model)
     return model
 
 

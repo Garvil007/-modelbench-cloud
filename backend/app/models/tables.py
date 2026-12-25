@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
-from app.models.enums import JobStatus, UserRole
+from app.models.enums import JobStatus, ModelSource, UserRole
 
 
 class User(UUIDPKMixin, TimestampMixin, Base):
@@ -46,6 +46,28 @@ class ModelEntry(UUIDPKMixin, TimestampMixin, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+
+    # Hugging Face registry metadata. `source` distinguishes a manually
+    # entered model from one registered out of the Hugging Face catalog;
+    # the hf_* / registry fields below stay null for manual entries.
+    source: Mapped[ModelSource] = mapped_column(
+        Enum(ModelSource, name="model_source", values_callable=lambda e: [m.value for m in e]),
+        nullable=False,
+        default=ModelSource.MANUAL,
+        index=True,
+    )
+    hf_model_id: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
+    author: Mapped[str | None] = mapped_column(String(255))
+    architecture: Mapped[str | None] = mapped_column(String(255))
+    task: Mapped[str | None] = mapped_column(String(100))
+    license: Mapped[str | None] = mapped_column(String(100))
+    downloads: Mapped[int | None] = mapped_column(Integer)
+    tags: Mapped[list | None] = mapped_column(JSONB)
+    model_format: Mapped[str | None] = mapped_column(String(50))
+    quantization_formats: Mapped[list | None] = mapped_column(JSONB)
+    selected_quantization: Mapped[str | None] = mapped_column(String(50))
+    model_url: Mapped[str | None] = mapped_column(String(500))
+    estimated_memory_gb: Mapped[float | None] = mapped_column(Float)
 
     jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="model")
 

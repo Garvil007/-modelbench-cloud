@@ -17,3 +17,8 @@ TERMINAL_STATUSES = {JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED}
 class UserRole(str, enum.Enum):
     ADMIN = "admin"
     MEMBER = "member"
+
+
+class ModelSource(str, enum.Enum):
+    MANUAL = "manual"
+    HUGGINGFACE = "huggingface"
