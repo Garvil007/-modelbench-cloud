@@ -1,5 +1,5 @@
 from app.models.base import Base
-from app.models.enums import EngineType, JobStatus, ModelSource, TERMINAL_STATUSES, UserRole
+from app.models.enums import TERMINAL_STATUSES, EngineType, JobStatus, ModelSource, UserRole
 from app.models.tables import (
     BenchmarkConfiguration,
     BenchmarkJob,
@@ -9,6 +9,7 @@ from app.models.tables import (
     EvaluationResult,
     GpuDevice,
     InferenceEngine,
+    LoadTest,
     ModelEntry,
     User,
 )
@@ -30,4 +31,5 @@ __all__ = [
     "BenchmarkMetric",
     "EvaluationResult",
     "BenchmarkReport",
+    "LoadTest",
 ]

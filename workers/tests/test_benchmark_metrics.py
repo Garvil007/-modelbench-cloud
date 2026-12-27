@@ -9,6 +9,7 @@ def _obs(
     input_tokens: int = 50,
     output_tokens: int = 20,
     error: str | None = None,
+    queue_wait_ms: float = 0.0,
 ) -> RequestObservation:
     return RequestObservation(
         success=success,
@@ -17,6 +18,7 @@ def _obs(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         error=error,
+        queue_wait_ms=queue_wait_ms,
     )
 
 
@@ -118,3 +120,18 @@ def test_all_requests_failed_yields_full_error_rate_and_zero_token_counts() -> N
     assert metrics.successful_requests == 0
     assert metrics.input_token_count == 0
     assert metrics.output_token_count == 0
+
+
+def test_queue_wait_metrics_include_failed_requests() -> None:
+    # Queue wait happens before dispatch, so it's measured regardless of
+    # whether the request itself later succeeded or failed.
+    observations = [
+        _obs(queue_wait_ms=0.0),
+        _obs(queue_wait_ms=10.0),
+        _obs(success=False, ttft_ms=None, output_tokens=0, error="x", queue_wait_ms=20.0),
+    ]
+
+    metrics = aggregate_metrics(observations, duration_seconds=1.0)
+
+    assert metrics.queue_wait_avg_ms == 10.0
+    assert metrics.queue_wait_p95_ms == 20.0

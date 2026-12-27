@@ -87,6 +87,8 @@ class BenchmarkResultRead(BaseModel):
     ttft_p90_ms: float
     ttft_p95_ms: float
     ttft_p99_ms: float
+    queue_wait_avg_ms: float
+    queue_wait_p95_ms: float
     hardware_metadata: dict | None
     raw_samples: list[float] | None
     raw_ttft_samples: list[float] | None

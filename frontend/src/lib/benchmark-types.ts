@@ -74,6 +74,8 @@ export interface BenchmarkResult {
   ttft_p90_ms: number;
   ttft_p95_ms: number;
   ttft_p99_ms: number;
+  queue_wait_avg_ms: number;
+  queue_wait_p95_ms: number;
   hardware_metadata: Record<string, unknown> | null;
 }
 

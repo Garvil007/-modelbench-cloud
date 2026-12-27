@@ -6,9 +6,10 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.enums import TERMINAL_STATUSES, JobStatus, ModelSource
-from app.models.tables import BenchmarkJob, GpuDevice, InferenceEngine, ModelEntry
+from app.models.tables import BenchmarkJob, GpuDevice, InferenceEngine, LoadTest, ModelEntry
 from app.schemas.benchmarks import BenchmarkJobCreate
 from app.schemas.huggingface import HFModelDetail
+from app.schemas.load_tests import LoadTestCreate
 from app.schemas.models import ModelCreate
 
 
@@ -163,3 +164,65 @@ async def get_benchmark_job_detail(db: AsyncSession, job_id: uuid.UUID) -> Bench
     if job is None:
         raise NotFoundError(f"Benchmark job {job_id} not found")
     return job
+
+
+async def create_load_test(db: AsyncSession, payload: LoadTestCreate) -> LoadTest:
+    await get_model(db, payload.model_id)
+    await get_inference_engine(db, payload.inference_engine_id)
+
+    data = payload.model_dump(exclude={"max_output_tokens"})
+    load_test = LoadTest(
+        **data,
+        max_output_tokens=payload.resolved_max_output_tokens,
+        status=JobStatus.PENDING,
+    )
+    db.add(load_test)
+    await db.commit()
+    await db.refresh(load_test)
+    return load_test
+
+
+async def list_load_tests(db: AsyncSession, skip: int, limit: int) -> list[LoadTest]:
+    result = await db.execute(
+        select(LoadTest).order_by(LoadTest.created_at.desc()).offset(skip).limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def get_load_test(db: AsyncSession, load_test_id: uuid.UUID) -> LoadTest:
+    load_test = await db.get(LoadTest, load_test_id)
+    if load_test is None:
+        raise NotFoundError(f"Load test {load_test_id} not found")
+    return load_test
+
+
+async def get_load_test_detail(db: AsyncSession, load_test_id: uuid.UUID) -> LoadTest:
+    result = await db.execute(
+        select(LoadTest)
+        .where(LoadTest.id == load_test_id)
+        .options(selectinload(LoadTest.jobs).selectinload(BenchmarkJob.result))
+    )
+    load_test = result.scalar_one_or_none()
+    if load_test is None:
+        raise NotFoundError(f"Load test {load_test_id} not found")
+    return load_test
+
+
+async def mark_load_test_queued(db: AsyncSession, load_test: LoadTest) -> LoadTest:
+    load_test.status = JobStatus.QUEUED
+    await db.commit()
+    await db.refresh(load_test)
+    return load_test
+
+
+async def cancel_load_test(db: AsyncSession, load_test_id: uuid.UUID) -> LoadTest:
+    load_test = await get_load_test(db, load_test_id)
+    if load_test.status in TERMINAL_STATUSES:
+        raise ConflictError(
+            f"Load test {load_test_id} is already {load_test.status.value} and cannot be cancelled"
+        )
+
+    load_test.status = JobStatus.CANCELLED
+    await db.commit()
+    await db.refresh(load_test)
+    return load_test

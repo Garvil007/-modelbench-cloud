@@ -17,6 +17,7 @@ from app.engines import EngineConfig, EngineType
 
 class _MockStreamingVLLMHandler(BaseHTTPRequestHandler):
     call_count = 0
+    stall_forever = False
 
     def log_message(self, fmt, *args):  # noqa: A002
         pass
@@ -40,6 +41,9 @@ class _MockStreamingVLLMHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
+        if _MockStreamingVLLMHandler.stall_forever:
+            time.sleep(5)
+            return
         for word in ("mock ", "benchmark ", "reply"):
             chunk = {"choices": [{"delta": {"content": word}}]}
             self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
@@ -51,6 +55,7 @@ class _MockStreamingVLLMHandler(BaseHTTPRequestHandler):
 @pytest.fixture
 def mock_server_url():
     _MockStreamingVLLMHandler.call_count = 0
+    _MockStreamingVLLMHandler.stall_forever = False
     server = ThreadingHTTPServer(("127.0.0.1", 0), _MockStreamingVLLMHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -65,7 +70,7 @@ async def test_run_benchmark_against_mock_server_end_to_end(mock_server_url):
     )
     progress_calls: list[int] = []
 
-    observations, duration_seconds = await run_benchmark(
+    observations, duration_seconds, _resource_usage = await run_benchmark(
         config,
         prompt_dataset="general",
         input_tokens=16,
@@ -96,12 +101,66 @@ async def test_run_benchmark_against_mock_server_end_to_end(mock_server_url):
 
 
 @pytest.mark.asyncio
+async def test_run_benchmark_queue_wait_grows_when_oversubscribed(mock_server_url):
+    """With concurrency=1 and 3 requests, later requests must measurably
+    wait in queue behind earlier ones -- a real backpressure effect, not a
+    fabricated number."""
+    config = EngineConfig(
+        engine_type=EngineType.VLLM, name="mock-vllm", endpoint_url=mock_server_url
+    )
+
+    observations, _duration, _resource_usage = await run_benchmark(
+        config,
+        prompt_dataset="general",
+        input_tokens=16,
+        max_output_tokens=16,
+        temperature=0.7,
+        num_requests=3,
+        concurrency=1,
+    )
+
+    assert len(observations) == 3
+    # At concurrency=1, requests run strictly in sequence, so later ones
+    # necessarily queued behind earlier ones for a nonzero amount of time.
+    assert max(o.queue_wait_ms for o in observations) > 0
+
+
+@pytest.mark.asyncio
+async def test_run_benchmark_reports_timeout_without_hanging(mock_server_url):
+    """A server that never responds must surface as a real, reported
+    per-request timeout, never hang the workload generator forever."""
+    _MockStreamingVLLMHandler.stall_forever = True
+    config = EngineConfig(
+        engine_type=EngineType.VLLM,
+        name="mock-vllm",
+        endpoint_url=mock_server_url,
+        timeout_seconds=0.3,
+        max_retries=0,
+    )
+
+    observations, _duration, _resource_usage = await run_benchmark(
+        config,
+        prompt_dataset="general",
+        input_tokens=16,
+        max_output_tokens=16,
+        temperature=0.7,
+        num_requests=1,
+        concurrency=1,
+        warmup_requests=0,
+    )
+
+    assert len(observations) == 1
+    assert observations[0].success is False
+    assert observations[0].error == "RequestTimeout"
+
+
+@pytest.mark.asyncio
 async def test_run_benchmark_respects_cancellation(mock_server_url):
     config = EngineConfig(
         engine_type=EngineType.VLLM, name="mock-vllm", endpoint_url=mock_server_url
     )
 
-    observations, duration_seconds = await run_benchmark(
+    observations, duration_seconds, _resource_usage = await run_benchmark(
         config,
         prompt_dataset="general",
         input_tokens=16,

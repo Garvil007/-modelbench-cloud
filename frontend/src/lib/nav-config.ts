@@ -8,6 +8,7 @@ import {
   FileText,
   Settings,
   Terminal,
+  Gauge,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,6 +43,12 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/playground",
     icon: Terminal,
     description: "Try prompts against a registered model and engine",
+  },
+  {
+    title: "Load Testing",
+    href: "/load-testing",
+    icon: Gauge,
+    description: "Compare throughput and latency across concurrency levels",
   },
   {
     title: "Performance",

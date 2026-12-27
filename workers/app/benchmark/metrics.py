@@ -18,6 +18,7 @@ class RequestObservation:
     input_tokens: int
     output_tokens: int
     error: str | None = None
+    queue_wait_ms: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,8 @@ class AggregateMetrics:
     latency_p90_ms: float
     latency_p95_ms: float
     latency_p99_ms: float
+    queue_wait_avg_ms: float
+    queue_wait_p95_ms: float
 
 
 def _percentile(sorted_values: list[float], fraction: float) -> float:
@@ -76,6 +79,9 @@ def aggregate_metrics(
 
     latencies = sorted(o.total_latency_ms for o in successes)
     ttfts = sorted(o.ttft_ms for o in successes if o.ttft_ms is not None)
+    # Queue wait happens before a request even reaches the engine, so it is
+    # measured over every attempted request, successes and failures alike.
+    queue_waits = sorted(o.queue_wait_ms for o in observations)
 
     safe_duration = duration_seconds if duration_seconds > 0 else 0.0
     requests_per_sec = len(successes) / safe_duration if safe_duration > 0 else 0.0
@@ -105,4 +111,6 @@ def aggregate_metrics(
         latency_p90_ms=_percentile(latencies, 0.90),
         latency_p95_ms=_percentile(latencies, 0.95),
         latency_p99_ms=_percentile(latencies, 0.99),
+        queue_wait_avg_ms=_average(queue_waits),
+        queue_wait_p95_ms=_percentile(queue_waits, 0.95),
     )

@@ -7,8 +7,10 @@ from datetime import UTC, datetime
 from sqlalchemy import text
 
 from app.benchmark import aggregate_metrics, run_benchmark
+from app.benchmark.metrics import RequestObservation
 from app.celery_app import celery_app
 from app.db import engine
+from app.engines import EngineConfig, ResourceUsage
 from app.tasks.inference import build_engine_config
 
 
@@ -18,17 +20,21 @@ def _now() -> datetime:
 
 def _load_job_row(job_id: str) -> dict | None:
     with engine.connect() as conn:
-        row = conn.execute(
-            text("SELECT * FROM benchmark_jobs WHERE id = :id"), {"id": job_id}
-        ).mappings().first()
+        row = (
+            conn.execute(text("SELECT * FROM benchmark_jobs WHERE id = :id"), {"id": job_id})
+            .mappings()
+            .first()
+        )
     return dict(row) if row else None
 
 
 def _load_engine_row(engine_id: str) -> dict | None:
     with engine.connect() as conn:
-        row = conn.execute(
-            text("SELECT * FROM inference_engines WHERE id = :id"), {"id": engine_id}
-        ).mappings().first()
+        row = (
+            conn.execute(text("SELECT * FROM inference_engines WHERE id = :id"), {"id": engine_id})
+            .mappings()
+            .first()
+        )
     return dict(row) if row else None
 
 
@@ -39,7 +45,7 @@ def _current_status(job_id: str) -> str | None:
         ).scalar_one_or_none()
 
 
-def _set_status(job_id: str, status: str, **extra_cols: object) -> None:
+def set_job_status(job_id: str, status: str, **extra_cols: object) -> None:
     assignments = ", ".join([f"{col} = :{col}" for col in extra_cols])
     sep = ", " if assignments else ""
     with engine.begin() as conn:
@@ -49,7 +55,7 @@ def _set_status(job_id: str, status: str, **extra_cols: object) -> None:
         )
 
 
-def _set_progress(job_id: str, completed_requests: int) -> None:
+def set_job_progress(job_id: str, completed_requests: int) -> None:
     with engine.begin() as conn:
         conn.execute(
             text("UPDATE benchmark_jobs SET completed_requests = :n WHERE id = :id"),
@@ -57,9 +63,9 @@ def _set_progress(job_id: str, completed_requests: int) -> None:
         )
 
 
-def _hardware_metadata(engine_config) -> dict:
+def hardware_metadata(engine_config: EngineConfig, resource_usage: ResourceUsage) -> dict:
     """Records what actually ran this benchmark. Fields that can't be
-    genuinely known here are omitted rather than guessed."""
+    genuinely known/measured are omitted or left null rather than guessed."""
     import os
 
     return {
@@ -69,62 +75,28 @@ def _hardware_metadata(engine_config) -> dict:
         "engine_type": engine_config.engine_type.value,
         "device": engine_config.device,
         "dtype": engine_config.dtype,
+        "resource_usage": {
+            "cpu_percent": resource_usage.cpu_percent,
+            "memory_mb": resource_usage.memory_mb,
+            "gpu_memory_mb": resource_usage.gpu_memory_mb,
+            "gpu_utilization_percent": resource_usage.gpu_utilization_percent,
+        },
     }
 
 
-@celery_app.task(name="benchmarks.run", bind=True)
-def run_benchmark_job(self, job_id: str) -> None:
-    """Runs the real LLM-inference benchmark workflow: initializes the
-    configured engine once, runs warm-up requests (discarded), then the
-    measured workload at the configured concurrency, capturing per-request
-    TTFT and latency via actual streaming events. Metrics are aggregated
-    from those real observations only — nothing here is fabricated.
-    """
-    job = _load_job_row(job_id)
-    if job is None or job["status"] == "cancelled":
-        return
-
-    engine_row = _load_engine_row(str(job["inference_engine_id"]))
-    if engine_row is None:
-        _set_status(
-            job_id, "failed", error_message="Inference engine not found", completed_at=_now()
-        )
-        return
-
-    engine_config = build_engine_config(engine_row)
-
-    _set_status(job_id, "initializing", started_at=_now())
-    _set_status(job_id, "running")
-
-    def should_cancel() -> bool:
-        return _current_status(job_id) == "cancelled"
-
-    def on_progress(completed: int) -> None:
-        _set_progress(job_id, completed)
-
-    try:
-        observations, duration_seconds = asyncio.run(
-            run_benchmark(
-                engine_config,
-                prompt_dataset=job["prompt_dataset"],
-                input_tokens=job["input_tokens"],
-                max_output_tokens=job["max_output_tokens"],
-                temperature=job["temperature"],
-                num_requests=job["num_requests"],
-                concurrency=job["concurrency"],
-                on_progress=on_progress,
-                should_cancel=should_cancel,
-            )
-        )
-    except Exception as exc:
-        _set_status(job_id, "failed", error_message=str(exc)[:1000], completed_at=_now())
-        return
-
-    if should_cancel():
-        return
-
+def save_benchmark_result(
+    job_id: str,
+    observations: list[RequestObservation],
+    duration_seconds: float,
+    engine_config: EngineConfig,
+    resource_usage: ResourceUsage,
+) -> None:
+    """Aggregates real per-request observations and persists the result,
+    then marks the owning benchmark job completed. Shared by the single-job
+    task and the load-test sweep, which calls this once per concurrency
+    level. Never invents a result for a job that was cancelled mid-run."""
     metrics = aggregate_metrics(observations, duration_seconds)
-    hardware_metadata = _hardware_metadata(engine_config)
+    metadata = hardware_metadata(engine_config, resource_usage)
     latency_samples = sorted(o.total_latency_ms for o in observations if o.success)
     ttft_samples = sorted(o.ttft_ms for o in observations if o.success and o.ttft_ms is not None)
 
@@ -141,6 +113,7 @@ def run_benchmark_job(self, job_id: str) -> None:
                     throughput_tokens_per_sec, total_tokens_per_sec, requests_per_sec,
                     latency_avg_ms, latency_p50_ms, latency_p90_ms, latency_p95_ms, latency_p99_ms,
                     ttft_avg_ms, ttft_p50_ms, ttft_p90_ms, ttft_p95_ms, ttft_p99_ms,
+                    queue_wait_avg_ms, queue_wait_p95_ms,
                     hardware_metadata, raw_samples, raw_ttft_samples, created_at
                 ) VALUES (
                     :id, :job_id, :total, :ok, :failed,
@@ -148,6 +121,7 @@ def run_benchmark_job(self, job_id: str) -> None:
                     :output_tps, :total_tps, :rps,
                     :lat_avg, :lat_p50, :lat_p90, :lat_p95, :lat_p99,
                     :ttft_avg, :ttft_p50, :ttft_p90, :ttft_p95, :ttft_p99,
+                    :queue_avg, :queue_p95,
                     CAST(:hardware AS JSONB), CAST(:raw AS JSONB), CAST(:raw_ttft AS JSONB), :now
                 )
                 """
@@ -175,7 +149,9 @@ def run_benchmark_job(self, job_id: str) -> None:
                 "ttft_p90": metrics.ttft_p90_ms,
                 "ttft_p95": metrics.ttft_p95_ms,
                 "ttft_p99": metrics.ttft_p99_ms,
-                "hardware": json.dumps(hardware_metadata),
+                "queue_avg": metrics.queue_wait_avg_ms,
+                "queue_p95": metrics.queue_wait_p95_ms,
+                "hardware": json.dumps(metadata),
                 "raw": json.dumps(latency_samples),
                 "raw_ttft": json.dumps(ttft_samples),
                 "now": _now(),
@@ -187,3 +163,57 @@ def run_benchmark_job(self, job_id: str) -> None:
             ),
             {"now": _now(), "id": job_id},
         )
+
+
+@celery_app.task(name="benchmarks.run", bind=True)
+def run_benchmark_job(self, job_id: str) -> None:
+    """Runs the real LLM-inference benchmark workflow: initializes the
+    configured engine once, runs warm-up requests (discarded), then the
+    measured workload at the configured concurrency, capturing per-request
+    TTFT and latency via actual streaming events. Metrics are aggregated
+    from those real observations only — nothing here is fabricated.
+    """
+    job = _load_job_row(job_id)
+    if job is None or job["status"] == "cancelled":
+        return
+
+    engine_row = _load_engine_row(str(job["inference_engine_id"]))
+    if engine_row is None:
+        set_job_status(
+            job_id, "failed", error_message="Inference engine not found", completed_at=_now()
+        )
+        return
+
+    engine_config = build_engine_config(engine_row)
+
+    set_job_status(job_id, "initializing", started_at=_now())
+    set_job_status(job_id, "running")
+
+    def should_cancel() -> bool:
+        return _current_status(job_id) == "cancelled"
+
+    def on_progress(completed: int) -> None:
+        set_job_progress(job_id, completed)
+
+    try:
+        observations, duration_seconds, resource_usage = asyncio.run(
+            run_benchmark(
+                engine_config,
+                prompt_dataset=job["prompt_dataset"],
+                input_tokens=job["input_tokens"],
+                max_output_tokens=job["max_output_tokens"],
+                temperature=job["temperature"],
+                num_requests=job["num_requests"],
+                concurrency=job["concurrency"],
+                on_progress=on_progress,
+                should_cancel=should_cancel,
+            )
+        )
+    except Exception as exc:
+        set_job_status(job_id, "failed", error_message=str(exc)[:1000], completed_at=_now())
+        return
+
+    if should_cancel():
+        return
+
+    save_benchmark_result(job_id, observations, duration_seconds, engine_config, resource_usage)

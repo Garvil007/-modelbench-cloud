@@ -131,6 +131,48 @@ class BenchmarkConfiguration(UUIDPKMixin, TimestampMixin, Base):
     jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="configuration")
 
 
+class LoadTest(UUIDPKMixin, TimestampMixin, Base):
+    """A concurrency sweep: runs the same workload across several
+    concurrency levels (one child BenchmarkJob per level) so throughput,
+    latency and error rate can be compared across them."""
+
+    __tablename__ = "load_tests"
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("models.id", ondelete="CASCADE"), nullable=False
+    )
+    inference_engine_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("inference_engines.id", ondelete="RESTRICT"), nullable=False
+    )
+    name: Mapped[str | None] = mapped_column(String(255))
+    concurrency_levels: Mapped[list] = mapped_column(JSONB, nullable=False)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    num_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    max_output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=256)
+    temperature: Mapped[float] = mapped_column(Float, nullable=False, default=0.7)
+    prompt_dataset: Mapped[str] = mapped_column(String(50), nullable=False, default="general")
+    current_concurrency: Mapped[int | None] = mapped_column(Integer)
+
+    status: Mapped[JobStatus] = mapped_column(
+        Enum(
+            JobStatus,
+            name="job_status",
+            values_callable=lambda enum_cls: [e.value for e in enum_cls],
+        ),
+        nullable=False,
+        default=JobStatus.PENDING,
+        index=True,
+    )
+    error_message: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime | None] = mapped_column()
+    completed_at: Mapped[datetime | None] = mapped_column()
+
+    jobs: Mapped[list["BenchmarkJob"]] = relationship(
+        back_populates="load_test", order_by="BenchmarkJob.created_at"
+    )
+
+
 class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     __tablename__ = "benchmark_jobs"
     __table_args__ = (Index("ix_benchmark_jobs_status_created_at", "status", "created_at"),)
@@ -149,6 +191,9 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     )
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    load_test_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("load_tests.id", ondelete="CASCADE"), index=True
     )
 
     hardware_configuration: Mapped[str | None] = mapped_column(String(255))
@@ -183,6 +228,7 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     inference_engine: Mapped["InferenceEngine"] = relationship(back_populates="jobs")
     configuration: Mapped["BenchmarkConfiguration | None"] = relationship(back_populates="jobs")
     gpu_device: Mapped["GpuDevice | None"] = relationship(back_populates="jobs")
+    load_test: Mapped["LoadTest | None"] = relationship(back_populates="jobs")
     result: Mapped["BenchmarkResult | None"] = relationship(
         back_populates="job", uselist=False, cascade="all, delete-orphan"
     )
@@ -223,6 +269,8 @@ class BenchmarkResult(UUIDPKMixin, Base):
     total_tokens_per_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     input_token_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_rate: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    queue_wait_avg_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    queue_wait_p95_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     hardware_metadata: Mapped[dict | None] = mapped_column(JSONB)
     raw_ttft_samples: Mapped[list | None] = mapped_column(JSONB)
     raw_samples: Mapped[list | None] = mapped_column(JSONB)
