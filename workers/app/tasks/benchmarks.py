@@ -1,23 +1,42 @@
+import asyncio
 import json
-import time
+import platform
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-import numpy as np
 from sqlalchemy import text
 
+from app.benchmark import aggregate_metrics, run_benchmark
 from app.celery_app import celery_app
 from app.db import engine
+from app.tasks.inference import build_engine_config
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
-def _current_status(conn, job_id: str) -> str | None:
-    return conn.execute(
-        text("SELECT status FROM benchmark_jobs WHERE id = :id"), {"id": job_id}
-    ).scalar_one_or_none()
+def _load_job_row(job_id: str) -> dict | None:
+    with engine.connect() as conn:
+        row = conn.execute(
+            text("SELECT * FROM benchmark_jobs WHERE id = :id"), {"id": job_id}
+        ).mappings().first()
+    return dict(row) if row else None
+
+
+def _load_engine_row(engine_id: str) -> dict | None:
+    with engine.connect() as conn:
+        row = conn.execute(
+            text("SELECT * FROM inference_engines WHERE id = :id"), {"id": engine_id}
+        ).mappings().first()
+    return dict(row) if row else None
+
+
+def _current_status(job_id: str) -> str | None:
+    with engine.connect() as conn:
+        return conn.execute(
+            text("SELECT status FROM benchmark_jobs WHERE id = :id"), {"id": job_id}
+        ).scalar_one_or_none()
 
 
 def _set_status(job_id: str, status: str, **extra_cols: object) -> None:
@@ -30,77 +49,87 @@ def _set_status(job_id: str, status: str, **extra_cols: object) -> None:
         )
 
 
-def _percentile(sorted_values: list[float], fraction: float) -> float:
-    if not sorted_values:
-        return 0.0
-    index = min(len(sorted_values) - 1, int(len(sorted_values) * fraction))
-    return sorted_values[index]
+def _set_progress(job_id: str, completed_requests: int) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE benchmark_jobs SET completed_requests = :n WHERE id = :id"),
+            {"n": completed_requests, "id": job_id},
+        )
+
+
+def _hardware_metadata(engine_config) -> dict:
+    """Records what actually ran this benchmark. Fields that can't be
+    genuinely known here are omitted rather than guessed."""
+    import os
+
+    return {
+        "platform": platform.platform(),
+        "python_version": platform.python_version(),
+        "cpu_count": os.cpu_count(),
+        "engine_type": engine_config.engine_type.value,
+        "device": engine_config.device,
+        "dtype": engine_config.dtype,
+    }
 
 
 @celery_app.task(name="benchmarks.run", bind=True)
 def run_benchmark_job(self, job_id: str) -> None:
-    """Executes a real, measured compute workload for a benchmark job.
-
-    There is no GPU-backed inference engine available in this environment, so
-    this task runs an actual CPU floating-point workload (matrix multiplies)
-    sized by the job's requested token counts and measures real wall-clock
-    latency/throughput from it. Numbers are never fabricated; metrics that
-    cannot genuinely be measured here (e.g. GPU utilization) are simply not
-    recorded rather than invented.
+    """Runs the real LLM-inference benchmark workflow: initializes the
+    configured engine once, runs warm-up requests (discarded), then the
+    measured workload at the configured concurrency, capturing per-request
+    TTFT and latency via actual streaming events. Metrics are aggregated
+    from those real observations only — nothing here is fabricated.
     """
-    with engine.connect() as conn:
-        job = conn.execute(
-            text("SELECT * FROM benchmark_jobs WHERE id = :id"), {"id": job_id}
-        ).mappings().first()
-
+    job = _load_job_row(job_id)
     if job is None or job["status"] == "cancelled":
         return
 
+    engine_row = _load_engine_row(str(job["inference_engine_id"]))
+    if engine_row is None:
+        _set_status(
+            job_id, "failed", error_message="Inference engine not found", completed_at=_now()
+        )
+        return
+
+    engine_config = build_engine_config(engine_row)
+
     _set_status(job_id, "initializing", started_at=_now())
-
-    batch_size = max(1, job["batch_size"])
-    concurrency = max(1, job["concurrency"])
-    input_tokens = max(1, job["input_tokens"])
-    output_tokens = max(1, job["output_tokens"])
-
-    num_requests = batch_size * concurrency
-    # Workload size scales with requested token counts: real work, not a stall.
-    matrix_dim = max(32, min(512, input_tokens + output_tokens))
-    steps_per_request = max(1, output_tokens // 8)
-
     _set_status(job_id, "running")
 
-    latencies_ms: list[float] = []
-    total_tokens = 0
-    wall_start = time.perf_counter()
+    def should_cancel() -> bool:
+        return _current_status(job_id) == "cancelled"
 
-    for i in range(num_requests):
-        with engine.connect() as conn:
-            if _current_status(conn, job_id) == "cancelled":
-                return
+    def on_progress(completed: int) -> None:
+        _set_progress(job_id, completed)
 
-        try:
-            req_start = time.perf_counter()
-            rng_a = np.random.default_rng(i)
-            rng_b = np.random.default_rng(i + num_requests)
-            a = rng_a.standard_normal((matrix_dim, matrix_dim), dtype=np.float32)
-            b = rng_b.standard_normal((matrix_dim, matrix_dim), dtype=np.float32)
-            for _ in range(steps_per_request):
-                a = a @ b
-            req_elapsed_ms = (time.perf_counter() - req_start) * 1000
-            latencies_ms.append(req_elapsed_ms)
-            total_tokens += output_tokens
-        except Exception as exc:
-            _set_status(job_id, "failed", error_message=str(exc)[:1000], completed_at=_now())
-            return
+    try:
+        observations, duration_seconds = asyncio.run(
+            run_benchmark(
+                engine_config,
+                prompt_dataset=job["prompt_dataset"],
+                input_tokens=job["input_tokens"],
+                max_output_tokens=job["max_output_tokens"],
+                temperature=job["temperature"],
+                num_requests=job["num_requests"],
+                concurrency=job["concurrency"],
+                on_progress=on_progress,
+                should_cancel=should_cancel,
+            )
+        )
+    except Exception as exc:
+        _set_status(job_id, "failed", error_message=str(exc)[:1000], completed_at=_now())
+        return
 
-    duration_seconds = time.perf_counter() - wall_start
-    throughput = total_tokens / duration_seconds if duration_seconds > 0 else 0.0
-    sorted_lat = sorted(latencies_ms)
-    avg_latency = sum(sorted_lat) / len(sorted_lat) if sorted_lat else 0.0
+    if should_cancel():
+        return
+
+    metrics = aggregate_metrics(observations, duration_seconds)
+    hardware_metadata = _hardware_metadata(engine_config)
+    latency_samples = sorted(o.total_latency_ms for o in observations if o.success)
+    ttft_samples = sorted(o.ttft_ms for o in observations if o.success and o.ttft_ms is not None)
 
     with engine.begin() as conn:
-        if _current_status(conn, job_id) == "cancelled":
+        if _current_status(job_id) == "cancelled":
             return
 
         conn.execute(
@@ -108,29 +137,47 @@ def run_benchmark_job(self, job_id: str) -> None:
                 """
                 INSERT INTO benchmark_results (
                     id, job_id, total_requests, successful_requests, failed_requests,
-                    total_tokens_generated, duration_seconds, throughput_tokens_per_sec,
-                    latency_avg_ms, latency_p50_ms, latency_p95_ms, latency_p99_ms,
-                    raw_samples, created_at
+                    error_rate, total_tokens_generated, input_token_count, duration_seconds,
+                    throughput_tokens_per_sec, total_tokens_per_sec, requests_per_sec,
+                    latency_avg_ms, latency_p50_ms, latency_p90_ms, latency_p95_ms, latency_p99_ms,
+                    ttft_avg_ms, ttft_p50_ms, ttft_p90_ms, ttft_p95_ms, ttft_p99_ms,
+                    hardware_metadata, raw_samples, raw_ttft_samples, created_at
                 ) VALUES (
-                    :id, :job_id, :total, :ok, :failed, :tokens, :duration, :throughput,
-                    :avg, :p50, :p95, :p99, CAST(:raw AS JSONB), :now
+                    :id, :job_id, :total, :ok, :failed,
+                    :error_rate, :output_tokens, :input_tokens, :duration,
+                    :output_tps, :total_tps, :rps,
+                    :lat_avg, :lat_p50, :lat_p90, :lat_p95, :lat_p99,
+                    :ttft_avg, :ttft_p50, :ttft_p90, :ttft_p95, :ttft_p99,
+                    CAST(:hardware AS JSONB), CAST(:raw AS JSONB), CAST(:raw_ttft AS JSONB), :now
                 )
                 """
             ),
             {
                 "id": str(uuid.uuid4()),
                 "job_id": job_id,
-                "total": num_requests,
-                "ok": len(sorted_lat),
-                "failed": num_requests - len(sorted_lat),
-                "tokens": total_tokens,
-                "duration": duration_seconds,
-                "throughput": throughput,
-                "avg": avg_latency,
-                "p50": _percentile(sorted_lat, 0.50),
-                "p95": _percentile(sorted_lat, 0.95),
-                "p99": _percentile(sorted_lat, 0.99),
-                "raw": json.dumps(sorted_lat),
+                "total": metrics.total_requests,
+                "ok": metrics.successful_requests,
+                "failed": metrics.failed_requests,
+                "error_rate": metrics.error_rate,
+                "output_tokens": metrics.output_token_count,
+                "input_tokens": metrics.input_token_count,
+                "duration": metrics.duration_seconds,
+                "output_tps": metrics.output_tokens_per_sec,
+                "total_tps": metrics.total_tokens_per_sec,
+                "rps": metrics.requests_per_sec,
+                "lat_avg": metrics.latency_avg_ms,
+                "lat_p50": metrics.latency_p50_ms,
+                "lat_p90": metrics.latency_p90_ms,
+                "lat_p95": metrics.latency_p95_ms,
+                "lat_p99": metrics.latency_p99_ms,
+                "ttft_avg": metrics.ttft_avg_ms,
+                "ttft_p50": metrics.ttft_p50_ms,
+                "ttft_p90": metrics.ttft_p90_ms,
+                "ttft_p95": metrics.ttft_p95_ms,
+                "ttft_p99": metrics.ttft_p99_ms,
+                "hardware": json.dumps(hardware_metadata),
+                "raw": json.dumps(latency_samples),
+                "raw_ttft": json.dumps(ttft_samples),
                 "now": _now(),
             },
         )

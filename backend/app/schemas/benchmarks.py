@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import JobStatus
 
@@ -17,6 +17,16 @@ class BenchmarkJobCreate(BaseModel):
     concurrency: int = Field(default=1, gt=0, le=1024)
     input_tokens: int = Field(gt=0, le=1_000_000)
     output_tokens: int = Field(gt=0, le=1_000_000)
+    num_requests: int = Field(default=10, gt=0, le=10_000)
+    max_output_tokens: int | None = Field(default=None, gt=0, le=1_000_000)
+    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    prompt_dataset: str = Field(default="general", max_length=50)
+
+    @model_validator(mode="after")
+    def _default_max_output_tokens(self) -> "BenchmarkJobCreate":
+        if self.max_output_tokens is None:
+            self.max_output_tokens = self.output_tokens
+        return self
 
 
 class BenchmarkJobRead(BaseModel):
@@ -33,6 +43,11 @@ class BenchmarkJobRead(BaseModel):
     concurrency: int
     input_tokens: int
     output_tokens: int
+    num_requests: int
+    max_output_tokens: int
+    temperature: float
+    prompt_dataset: str
+    completed_requests: int
     status: JobStatus
     error_message: str | None
     created_at: datetime
@@ -55,14 +70,26 @@ class BenchmarkResultRead(BaseModel):
     total_requests: int
     successful_requests: int
     failed_requests: int
+    error_rate: float
     total_tokens_generated: int
+    input_token_count: int
     duration_seconds: float
     throughput_tokens_per_sec: float
+    total_tokens_per_sec: float
+    requests_per_sec: float
     latency_avg_ms: float
     latency_p50_ms: float
+    latency_p90_ms: float
     latency_p95_ms: float
     latency_p99_ms: float
+    ttft_avg_ms: float
+    ttft_p50_ms: float
+    ttft_p90_ms: float
+    ttft_p95_ms: float
+    ttft_p99_ms: float
+    hardware_metadata: dict | None
     raw_samples: list[float] | None
+    raw_ttft_samples: list[float] | None
     created_at: datetime
 
 

@@ -25,7 +25,7 @@ def _load_engine_row(engine_id: str) -> dict:
     return dict(row)
 
 
-def _build_config(row: dict) -> EngineConfig:
+def build_engine_config(row: dict) -> EngineConfig:
     return EngineConfig(
         engine_type=EngineType(row["engine_type"]),
         name=row["name"],
@@ -86,12 +86,12 @@ def generate(
     than a hardcoded "success".
     """
     row = _load_engine_row(engine_id)
-    config = _build_config(row)
+    config = build_engine_config(row)
     return asyncio.run(_run_generate(config, prompt, temperature, max_tokens))
 
 
 @celery_app.task(name="inference.health_check", bind=True)
 def health_check(self, engine_id: str) -> dict:
     row = _load_engine_row(engine_id)
-    config = _build_config(row)
+    config = build_engine_config(row)
     return asyncio.run(_run_health_check(config))

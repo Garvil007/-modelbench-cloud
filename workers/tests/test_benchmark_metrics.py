@@ -1,0 +1,120 @@
+from app.benchmark.metrics import RequestObservation, aggregate_metrics
+
+
+def _obs(
+    *,
+    success: bool = True,
+    ttft_ms: float | None = 10.0,
+    total_latency_ms: float = 100.0,
+    input_tokens: int = 50,
+    output_tokens: int = 20,
+    error: str | None = None,
+) -> RequestObservation:
+    return RequestObservation(
+        success=success,
+        ttft_ms=ttft_ms,
+        total_latency_ms=total_latency_ms,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        error=error,
+    )
+
+
+def test_counts_and_error_rate_with_mixed_outcomes() -> None:
+    observations = [
+        _obs(success=True),
+        _obs(success=True),
+        _obs(success=False, ttft_ms=None, total_latency_ms=5.0, output_tokens=0, error="boom"),
+    ]
+
+    metrics = aggregate_metrics(observations, duration_seconds=2.0)
+
+    assert metrics.total_requests == 3
+    assert metrics.successful_requests == 2
+    assert metrics.failed_requests == 1
+    assert metrics.error_rate == 1 / 3
+
+
+def test_token_counts_only_include_successful_requests() -> None:
+    observations = [
+        _obs(success=True, input_tokens=100, output_tokens=40),
+        _obs(success=False, ttft_ms=None, input_tokens=100, output_tokens=0, error="timeout"),
+    ]
+
+    metrics = aggregate_metrics(observations, duration_seconds=1.0)
+
+    assert metrics.input_token_count == 100
+    assert metrics.output_token_count == 40
+
+
+def test_throughput_metrics_divide_by_measured_duration() -> None:
+    observations = [
+        _obs(input_tokens=50, output_tokens=20),
+        _obs(input_tokens=50, output_tokens=20),
+    ]
+
+    metrics = aggregate_metrics(observations, duration_seconds=4.0)
+
+    assert metrics.requests_per_sec == 2 / 4.0
+    assert metrics.output_tokens_per_sec == 40 / 4.0
+    assert metrics.total_tokens_per_sec == 140 / 4.0
+
+
+def test_throughput_metrics_are_zero_for_zero_duration() -> None:
+    observations = [_obs()]
+
+    metrics = aggregate_metrics(observations, duration_seconds=0.0)
+
+    assert metrics.requests_per_sec == 0.0
+    assert metrics.output_tokens_per_sec == 0.0
+    assert metrics.total_tokens_per_sec == 0.0
+
+
+def test_latency_percentiles_match_nearest_rank_over_ten_samples() -> None:
+    # Ten successful requests with latencies 10, 20, ..., 100 ms.
+    observations = [_obs(total_latency_ms=float(ms)) for ms in range(10, 101, 10)]
+
+    metrics = aggregate_metrics(observations, duration_seconds=1.0)
+
+    assert metrics.latency_avg_ms == 55.0
+    assert metrics.latency_p50_ms == 60.0
+    assert metrics.latency_p90_ms == 100.0
+    assert metrics.latency_p95_ms == 100.0
+    assert metrics.latency_p99_ms == 100.0
+
+
+def test_ttft_metrics_exclude_failed_and_ttft_less_requests() -> None:
+    observations = [
+        _obs(ttft_ms=5.0),
+        _obs(ttft_ms=15.0),
+        _obs(success=False, ttft_ms=None, total_latency_ms=1.0, output_tokens=0, error="x"),
+    ]
+
+    metrics = aggregate_metrics(observations, duration_seconds=1.0)
+
+    assert metrics.ttft_avg_ms == 10.0
+    assert metrics.ttft_p50_ms in {5.0, 15.0}
+
+
+def test_empty_observations_report_zeroed_metrics_not_fabricated_values() -> None:
+    metrics = aggregate_metrics([], duration_seconds=0.0)
+
+    assert metrics.total_requests == 0
+    assert metrics.error_rate == 0.0
+    assert metrics.latency_avg_ms == 0.0
+    assert metrics.ttft_avg_ms == 0.0
+    assert metrics.requests_per_sec == 0.0
+
+
+def test_all_requests_failed_yields_full_error_rate_and_zero_token_counts() -> None:
+    observations = [
+        _obs(success=False, ttft_ms=None, total_latency_ms=1.0, output_tokens=0, error="a"),
+        _obs(success=False, ttft_ms=None, total_latency_ms=1.0, output_tokens=0, error="b"),
+    ]
+
+    metrics = aggregate_metrics(observations, duration_seconds=1.0)
+
+    assert metrics.error_rate == 1.0
+    assert metrics.successful_requests == 0
+    assert metrics.input_token_count == 0
+    assert metrics.output_token_count == 0

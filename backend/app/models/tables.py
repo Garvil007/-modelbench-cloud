@@ -26,7 +26,9 @@ class User(UUIDPKMixin, TimestampMixin, Base):
     full_name: Mapped[str | None] = mapped_column(String(255))
     hashed_password: Mapped[str | None] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(
-        Enum(UserRole, name="user_role", values_callable=lambda enum_cls: [e.value for e in enum_cls]),
+        Enum(
+            UserRole, name="user_role", values_callable=lambda enum_cls: [e.value for e in enum_cls]
+        ),
         nullable=False,
         default=UserRole.MEMBER,
     )
@@ -131,9 +133,7 @@ class BenchmarkConfiguration(UUIDPKMixin, TimestampMixin, Base):
 
 class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     __tablename__ = "benchmark_jobs"
-    __table_args__ = (
-        Index("ix_benchmark_jobs_status_created_at", "status", "created_at"),
-    )
+    __table_args__ = (Index("ix_benchmark_jobs_status_created_at", "status", "created_at"),)
 
     model_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("models.id", ondelete="CASCADE"), nullable=False
@@ -157,9 +157,18 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     concurrency: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    num_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    max_output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=256)
+    temperature: Mapped[float] = mapped_column(Float, nullable=False, default=0.7)
+    prompt_dataset: Mapped[str] = mapped_column(String(50), nullable=False, default="general")
+    completed_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     status: Mapped[JobStatus] = mapped_column(
-        Enum(JobStatus, name="job_status", values_callable=lambda enum_cls: [e.value for e in enum_cls]),
+        Enum(
+            JobStatus,
+            name="job_status",
+            values_callable=lambda enum_cls: [e.value for e in enum_cls],
+        ),
         nullable=False,
         default=JobStatus.PENDING,
         index=True,
@@ -202,8 +211,20 @@ class BenchmarkResult(UUIDPKMixin, Base):
     throughput_tokens_per_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     latency_avg_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     latency_p50_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    latency_p90_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     latency_p95_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     latency_p99_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    ttft_avg_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    ttft_p50_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    ttft_p90_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    ttft_p95_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    ttft_p99_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    requests_per_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_tokens_per_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    input_token_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_rate: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    hardware_metadata: Mapped[dict | None] = mapped_column(JSONB)
+    raw_ttft_samples: Mapped[list | None] = mapped_column(JSONB)
     raw_samples: Mapped[list | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
