@@ -79,6 +79,8 @@ class ResourceUsage:
     memory_mb: float | None = None
     gpu_memory_mb: float | None = None
     gpu_utilization_percent: float | None = None
+    gpu_name: str | None = None
+    recorded_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 @dataclass

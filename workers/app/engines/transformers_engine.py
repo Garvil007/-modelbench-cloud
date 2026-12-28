@@ -288,6 +288,7 @@ class TransformersEngine(InferenceEngine):
         if self._torch is not None and self._resolved_device == "cuda":
             try:
                 usage.gpu_memory_mb = self._torch.cuda.memory_allocated() / (1024 * 1024)
+                usage.gpu_name = self._torch.cuda.get_device_name()
             except Exception:
                 pass
 

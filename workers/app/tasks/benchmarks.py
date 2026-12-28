@@ -11,6 +11,7 @@ from app.benchmark.metrics import RequestObservation
 from app.celery_app import celery_app
 from app.db import engine
 from app.engines import EngineConfig, ResourceUsage
+from app.tasks.gpu_summary import load_gpu_summary
 from app.tasks.inference import build_engine_config
 
 
@@ -80,6 +81,7 @@ def hardware_metadata(engine_config: EngineConfig, resource_usage: ResourceUsage
             "memory_mb": resource_usage.memory_mb,
             "gpu_memory_mb": resource_usage.gpu_memory_mb,
             "gpu_utilization_percent": resource_usage.gpu_utilization_percent,
+            "gpu_name": resource_usage.gpu_name,
         },
     }
 
@@ -96,7 +98,10 @@ def save_benchmark_result(
     task and the load-test sweep, which calls this once per concurrency
     level. Never invents a result for a job that was cancelled mid-run."""
     metrics = aggregate_metrics(observations, duration_seconds)
-    metadata = hardware_metadata(engine_config, resource_usage)
+    metadata = {
+        **hardware_metadata(engine_config, resource_usage),
+        "gpu_summary": load_gpu_summary(job_id, engine_config, resource_usage, duration_seconds),
+    }
     latency_samples = sorted(o.total_latency_ms for o in observations if o.success)
     ttft_samples = sorted(o.ttft_ms for o in observations if o.success and o.ttft_ms is not None)
 

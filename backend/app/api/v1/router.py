@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    analytics,
     benchmarks,
     engines,
     evaluation_datasets,
@@ -16,6 +17,7 @@ from app.api.v1 import (
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(health.router)
+api_v1_router.include_router(analytics.router)
 api_v1_router.include_router(models.router)
 api_v1_router.include_router(benchmarks.router)
 api_v1_router.include_router(gpu.router)
