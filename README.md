@@ -103,6 +103,7 @@ venv\Scripts\python -m mypy app   # backend only
 
 - [Architecture](docs/architecture.md)
 - [Installation](docs/installation.md)
+- [Quality evaluation methodology](docs/quality-evaluation.md)
 - [Environment variables](docs/environment-variables.md)
 
 ## Roadmap

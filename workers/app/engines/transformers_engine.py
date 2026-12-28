@@ -40,6 +40,8 @@ class TransformersEngine(InferenceEngine):
     does not need those heavy, GPU-toolchain-dependent packages installed.
     """
 
+    supports_seed = True
+
     def __init__(self, config) -> None:
         super().__init__(config)
         if not config.model_path:
@@ -187,6 +189,8 @@ class TransformersEngine(InferenceEngine):
         def _run() -> tuple[str, int, str]:
             inputs = self._tokenizer(request.prompt, return_tensors="pt").to(self._resolved_device)
             input_len = inputs["input_ids"].shape[1]
+            if request.seed is not None:
+                self._torch.manual_seed(request.seed)
             with self._torch.no_grad():
                 output_ids = self._model.generate(
                     **inputs,
@@ -235,6 +239,8 @@ class TransformersEngine(InferenceEngine):
 
         def _run_generation() -> None:
             try:
+                if request.seed is not None:
+                    self._torch.manual_seed(request.seed)
                 with self._torch.no_grad():
                     self._model.generate(**generation_kwargs)
             finally:

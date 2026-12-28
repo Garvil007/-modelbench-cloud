@@ -1,0 +1,12 @@
+{"prompt": "What is the capital of France? Answer with one word.", "expected_output": "Paris", "metadata": {"category": "facts"}}
+{"prompt": "What is 17 + 25? Answer with only the number.", "expected_output": "42", "metadata": {"category": "arithmetic"}}
+{"prompt": "What is the chemical symbol for gold? Answer with only the symbol.", "expected_output": "Au", "metadata": {"category": "facts"}}
+{"prompt": "How many minutes are in two hours? Answer with only the number.", "expected_output": "120", "metadata": {"category": "arithmetic"}}
+{"prompt": "Is 51 a prime number? Answer yes or no.", "expected_output": "no", "metadata": {"category": "reasoning"}}
+{"prompt": "Which planet is closest to the Sun? Answer with one word.", "expected_output": "Mercury", "metadata": {"category": "facts"}}
+{"prompt": "In one or two sentences, explain why the sky looks blue.", "reference_answer": "Air molecules scatter short-wavelength blue light from the Sun much more than longer-wavelength red light, so scattered blue light reaches our eyes from every direction.", "metadata": {"category": "explanation"}}
+{"prompt": "In one sentence, explain what a hash table is.", "reference_answer": "A hash table is a data structure that stores key-value pairs and uses a hash function on the key to find the matching slot, giving fast average lookups.", "metadata": {"category": "explanation"}}
+{"prompt": "Summarize in one sentence: The library will close at 5 pm on Friday instead of 8 pm because of building maintenance. Normal hours resume on Saturday.", "reference_answer": "The library closes early at 5 pm on Friday for maintenance and returns to normal hours on Saturday.", "metadata": {"category": "summarization"}}
+{"prompt": "Return only a JSON object with the keys \"name\" and \"age\" for: Maria is 34 years old.", "expected_output": "{\"name\": \"Maria\", \"age\": 34}", "metadata": {"category": "extraction", "response_format": "json", "json_schema": {"type": "object", "required": ["name", "age"], "properties": {"name": {"type": "string"}, "age": {"type": "integer"}}, "additionalProperties": false}}}
+{"prompt": "Return only a JSON array containing the three primary colors of light, in lowercase.", "metadata": {"category": "extraction", "response_format": "json", "json_schema": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 3}}}
+{"prompt": "Write a two-line poem about autumn rain.", "metadata": {"category": "creative"}}

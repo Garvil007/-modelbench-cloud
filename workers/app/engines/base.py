@@ -22,6 +22,12 @@ class InferenceEngine(ABC):
     `generate_stream()` calls -> `shutdown()`.
     """
 
+    # Whether GenerationRequest.seed reaches the sampler.
+    supports_seed: bool = False
+    # Whether prompts are wrapped in the model's chat template. Engines that
+    # differ here send the model different text for the same prompt.
+    applies_chat_template: bool = False
+
     def __init__(self, config: EngineConfig) -> None:
         self.config = config
 

@@ -8,6 +8,12 @@ from app.models.enums import (
     QuantizationMethod,
     UserRole,
 )
+from app.models.evaluation_tables import (
+    EvaluationDataset,
+    EvaluationExample,
+    EvaluationResponse,
+    EvaluationRun,
+)
 from app.models.tables import (
     BenchmarkConfiguration,
     BenchmarkJob,
@@ -48,4 +54,8 @@ __all__ = [
     "QuantizationComparison",
     "QuantizationResult",
     "GpuMonitoringSample",
+    "EvaluationDataset",
+    "EvaluationExample",
+    "EvaluationRun",
+    "EvaluationResponse",
 ]

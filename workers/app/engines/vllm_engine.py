@@ -30,6 +30,9 @@ class VLLMEngine(InferenceEngine):
     FastAPI/Celery process that dispatches to this adapter.
     """
 
+    supports_seed = True
+    applies_chat_template = True
+
     def __init__(self, config) -> None:
         super().__init__(config)
         if not config.endpoint_url:
@@ -73,6 +76,8 @@ class VLLMEngine(InferenceEngine):
         }
         if request.stop:
             payload["stop"] = request.stop
+        if request.seed is not None:
+            payload["seed"] = request.seed
 
         async def _call() -> httpx.Response:
             resp = await self._client.post("/chat/completions", json=payload)
@@ -110,6 +115,8 @@ class VLLMEngine(InferenceEngine):
         }
         if request.stop:
             payload["stop"] = request.stop
+        if request.seed is not None:
+            payload["seed"] = request.seed
 
         try:
             async with self._client.stream("POST", "/chat/completions", json=payload) as response:

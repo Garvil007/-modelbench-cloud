@@ -19,6 +19,14 @@ class ConflictError(Exception):
         super().__init__(message)
 
 
+class InvalidInputError(Exception):
+    """Raised for input that is well-formed JSON but fails domain validation."""
+
+    def __init__(self, message: str) -> None:
+        self.message = message
+        super().__init__(message)
+
+
 class UpstreamServiceError(Exception):
     """Raised when an external service (e.g. the Hugging Face Hub API) fails,
     rate-limits us, or denies access to a gated/private resource."""
@@ -41,6 +49,12 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ConflictError)
     async def conflict_handler(request: Request, exc: ConflictError) -> JSONResponse:
         return JSONResponse(status_code=status.HTTP_409_CONFLICT, content=_envelope(exc.message))
+
+    @app.exception_handler(InvalidInputError)
+    async def invalid_input_handler(request: Request, exc: InvalidInputError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=_envelope(exc.message)
+        )
 
     @app.exception_handler(UpstreamServiceError)
     async def upstream_handler(request: Request, exc: UpstreamServiceError) -> JSONResponse:

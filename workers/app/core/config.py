@@ -16,6 +16,8 @@ class WorkerSettings(BaseSettings):
     log_level: str = Field(default="INFO")
     gpu_monitor_interval_seconds: float = Field(default=5.0)
     gpu_monitor_retention_hours: float = Field(default=24.0)
+    # Any model supported by fastembed. Runs record the one they used.
+    evaluation_embedding_model: str = Field(default="sentence-transformers/all-MiniLM-L6-v2")
 
 
 @lru_cache

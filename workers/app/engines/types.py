@@ -45,6 +45,8 @@ class GenerationRequest:
     temperature: float = 0.7
     top_p: float = 1.0
     stop: list[str] | None = None
+    # Only honored by adapters with `supports_seed`.
+    seed: int | None = None
 
 
 @dataclass

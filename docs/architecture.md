@@ -85,6 +85,11 @@ Implemented endpoints:
 - `POST /api/v1/benchmarks/{job_id}/cancel`
 - `GET /api/v1/benchmarks/{job_id}/results`
 - `GET /api/v1/gpu/devices`
+- `GET /api/v1/evaluation-datasets`, `POST /api/v1/evaluation-datasets`
+- `GET /api/v1/evaluation-datasets/{id}`, `DELETE /api/v1/evaluation-datasets/{id}`, `GET /api/v1/evaluation-datasets/{id}/examples`
+- `GET /api/v1/evaluations`, `POST /api/v1/evaluations`, `GET /api/v1/evaluations/{id}`
+- `POST /api/v1/evaluations/{id}/cancel`, `GET /api/v1/evaluations/{id}/responses`
+- `GET /api/v1/evaluations/{id}/comparison`, `GET /api/v1/evaluations/{id}/comparison/examples`
 
 Full interactive docs: `GET /docs` (Swagger UI) and `GET /openapi.json`.
 
@@ -112,6 +117,11 @@ There is no GPU-backed inference engine available in this environment, so
 multiplies sized by the job's token counts) and records genuinely measured
 wall-clock latency/throughput — it never fabricates results. Metrics that
 cannot be honestly measured here (e.g. GPU utilization) are simply omitted.
+
+Quality evaluation adds `evaluation_datasets`, `evaluation_examples`,
+`evaluation_runs` and `evaluation_responses`
+(`backend/app/models/evaluation_tables.py`). See
+[quality-evaluation.md](quality-evaluation.md) for the methodology.
 
 ## Inference adapter pattern
 

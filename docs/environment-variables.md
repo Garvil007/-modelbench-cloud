@@ -32,6 +32,8 @@ Local Postgres is mapped to host port `15432` (not the default `5432`) in
 | `REDIS_URL` | Celery broker + result backend | `redis://localhost:6379/0` |
 | `DATABASE_URL` | Sync SQLAlchemy URL (psycopg2 driver) used by benchmark tasks | `postgresql+psycopg2://modelbench:modelbench@localhost:15432/modelbench` |
 | `LOG_LEVEL` | Python logging level | `INFO` |
+| `EVALUATION_EMBEDDING_MODEL` | Any [fastembed](https://qdrant.github.io/fastembed/) text model, used for semantic similarity | `sentence-transformers/all-MiniLM-L6-v2` |
+| `FASTEMBED_CACHE_PATH` | Where the embedding model is stored. Must be a real environment variable (not only in `.env`). Point it at a persistent folder to avoid downloading again. | system temp folder |
 
 ## Root (`.env.example` → `.env`, optional)
 

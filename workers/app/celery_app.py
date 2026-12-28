@@ -14,6 +14,7 @@ celery_app = Celery(
         "app.tasks.inference",
         "app.tasks.load_tests",
         "app.tasks.quantization",
+        "app.tasks.evaluations",
         "app.tasks.monitoring",
     ],
 )
