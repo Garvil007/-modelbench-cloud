@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -18,7 +18,11 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function HuggingFaceModelDetailPage() {
+function Loading() {
+  return <div className="px-6 pt-6 text-sm text-muted-foreground">Loading…</div>;
+}
+
+function HuggingFaceModelDetail() {
   const { slug } = useParams<{ slug: string[] }>();
   const router = useRouter();
   const hfModelId = (slug ?? []).join("/");
@@ -67,7 +71,7 @@ export default function HuggingFaceModelDetailPage() {
   }
 
   if (loading) {
-    return <div className="px-6 pt-6 text-sm text-muted-foreground">Loading…</div>;
+    return <Loading />;
   }
 
   if (error || !model) {
@@ -180,5 +184,14 @@ export default function HuggingFaceModelDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The URL is only known per request, so the part that reads it needs a boundary. */
+export default function HuggingFaceModelDetailPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <HuggingFaceModelDetail />
+    </Suspense>
   );
 }

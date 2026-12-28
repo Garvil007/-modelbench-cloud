@@ -222,7 +222,9 @@ class TransformersEngine(InferenceEngine):
 
         from transformers import TextIteratorStreamer
 
-        streamer = TextIteratorStreamer(self._tokenizer, skip_special_tokens=True)
+        # Without skip_prompt the prompt is the first chunk, which would be timed
+        # as the first token and counted as output.
+        streamer = TextIteratorStreamer(self._tokenizer, skip_prompt=True, skip_special_tokens=True)
         inputs = self._tokenizer(request.prompt, return_tensors="pt").to(self._resolved_device)
         generation_kwargs = dict(
             **inputs,

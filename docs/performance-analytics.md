@@ -36,6 +36,10 @@ For vLLM and SGLang, GPU numbers are saved only when the endpoint is on the
 worker's own machine (`localhost`, `127.0.0.1`, `::1` or `host.docker.internal`).
 The worker can't see the GPU of any other server.
 
+Runs on the local Transformers engine from before 2026-12-28 counted the prompt as
+output: their TTFT is far too low, and their throughput and token counts are too
+high. Rerun them instead of comparing them with newer runs.
+
 GPU samples are linked to whichever benchmark was running at the time, so
 running several benchmarks at once makes those numbers unreliable.
 

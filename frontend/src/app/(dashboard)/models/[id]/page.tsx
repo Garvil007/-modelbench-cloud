@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -18,7 +18,11 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function RegisteredModelDetailPage() {
+function Loading() {
+  return <div className="px-6 pt-6 text-sm text-muted-foreground">Loading…</div>;
+}
+
+function RegisteredModelDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [model, setModel] = useState<RegisteredModel | null>(null);
@@ -47,7 +51,7 @@ export default function RegisteredModelDetailPage() {
   }, [id]);
 
   if (loading) {
-    return <div className="px-6 pt-6 text-sm text-muted-foreground">Loading…</div>;
+    return <Loading />;
   }
 
   if (error || !model) {
@@ -137,5 +141,14 @@ export default function RegisteredModelDetailPage() {
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** The URL is only known per request, so the part that reads it needs a boundary. */
+export default function RegisteredModelDetailPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <RegisteredModelDetail />
+    </Suspense>
   );
 }

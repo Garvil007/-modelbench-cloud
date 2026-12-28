@@ -4,9 +4,13 @@ with this project's "measure the real thing" testing philosophy.
 """
 
 import asyncio
+import contextlib
 import json
+import queue
+import sys
 import threading
 import time
+import types
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -188,3 +192,63 @@ def test_transformers_engine_reports_missing_dependency_cleanly():
 
     with pytest.raises(EngineNotAvailableError):
         asyncio.run(engine.initialize())
+
+
+class _FakeStreamer:
+    """Follows the real TextIteratorStreamer: generate() sends the prompt first,
+    and only `skip_prompt=True` keeps it out of the stream."""
+
+    def __init__(self, tokenizer, skip_prompt=False, **_decode_kwargs):
+        self._skip_next = skip_prompt
+        self._queue = queue.Queue()
+
+    def put(self, text):
+        if self._skip_next:
+            self._skip_next = False
+            return
+        self._queue.put(text)
+
+    def end(self):
+        self._queue.put(None)
+
+    def __iter__(self):
+        return iter(self._queue.get, None)
+
+
+class _FakeInputs(dict):
+    def to(self, _device):
+        return self
+
+
+class _FakeTokenizer:
+    eos_token_id = 0
+
+    def __call__(self, prompt, return_tensors):
+        return _FakeInputs(prompt=prompt)
+
+
+class _FakeModel:
+    def generate(self, streamer, prompt, **_kwargs):
+        for text in (prompt, "generated ", "answer"):
+            streamer.put(text)
+        streamer.end()
+        # The engine closes its stream when generate() returns; let it read first.
+        time.sleep(0.1)
+
+
+def test_transformers_stream_leaves_out_the_prompt(monkeypatch):
+    """An echoed prompt would be timed as the first token and counted as output."""
+    monkeypatch.setitem(
+        sys.modules, "transformers", types.SimpleNamespace(TextIteratorStreamer=_FakeStreamer)
+    )
+    config = EngineConfig(engine_type=EngineType.TRANSFORMERS, name="tiny", model_path="tiny")
+    engine = create_engine(config)
+    engine._torch = types.SimpleNamespace(no_grad=contextlib.nullcontext)
+    engine._model = _FakeModel()
+    engine._tokenizer = _FakeTokenizer()
+
+    async def collect():
+        request = GenerationRequest(prompt="the prompt", max_tokens=8)
+        return [chunk async for chunk in engine.generate_stream(request)]
+
+    assert asyncio.run(collect()) == ["generated ", "answer"]
