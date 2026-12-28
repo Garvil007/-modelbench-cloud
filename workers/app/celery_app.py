@@ -14,6 +14,7 @@ celery_app = Celery(
         "app.tasks.inference",
         "app.tasks.load_tests",
         "app.tasks.quantization",
+        "app.tasks.monitoring",
     ],
 )
 
@@ -23,4 +24,10 @@ celery_app.conf.update(
     result_serializer="json",
     timezone="UTC",
     enable_utc=True,
+    beat_schedule={
+        "sample-gpu-resources": {
+            "task": "monitoring.sample",
+            "schedule": settings.gpu_monitor_interval_seconds,
+        },
+    },
 )

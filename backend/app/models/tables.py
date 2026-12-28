@@ -116,6 +116,47 @@ class GpuDevice(UUIDPKMixin, TimestampMixin, Base):
     is_available: Mapped[bool] = mapped_column(default=True, nullable=False)
 
     jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="gpu_device")
+    samples: Mapped[list["GpuMonitoringSample"]] = relationship(
+        back_populates="gpu_device", cascade="all, delete-orphan"
+    )
+
+
+class GpuMonitoringSample(UUIDPKMixin, Base):
+    """One point-in-time resource reading, taken by the worker's monitoring
+    service at a configurable interval. `gpu_device_id` is null on a
+    CPU-only machine (no NVML/no NVIDIA GPU) -- the row still carries the
+    CPU reading rather than being skipped. Every metric field is
+    individually nullable because not every driver/card reports every
+    metric (e.g. power draw); an unreported metric is left null here,
+    never fabricated. `benchmark_job_id` is set only when a job was
+    actually running at sample time, for best-effort per-job attribution."""
+
+    __tablename__ = "gpu_monitoring_samples"
+    __table_args__ = (
+        Index("ix_gpu_monitoring_samples_device_recorded_at", "gpu_device_id", "recorded_at"),
+    )
+
+    gpu_device_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("gpu_devices.id", ondelete="CASCADE"), index=True
+    )
+    benchmark_job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("benchmark_jobs.id", ondelete="SET NULL"), index=True
+    )
+    recorded_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), nullable=False, index=True
+    )
+    gpu_utilization_percent: Mapped[float | None] = mapped_column(Float)
+    gpu_memory_total_mb: Mapped[float | None] = mapped_column(Float)
+    gpu_memory_used_mb: Mapped[float | None] = mapped_column(Float)
+    gpu_memory_available_mb: Mapped[float | None] = mapped_column(Float)
+    gpu_temperature_c: Mapped[float | None] = mapped_column(Float)
+    power_watts: Mapped[float | None] = mapped_column(Float)
+    cpu_percent: Mapped[float | None] = mapped_column(Float)
+    cpu_memory_used_mb: Mapped[float | None] = mapped_column(Float)
+    cpu_memory_total_mb: Mapped[float | None] = mapped_column(Float)
+
+    gpu_device: Mapped["GpuDevice | None"] = relationship(back_populates="samples")
+    benchmark_job: Mapped["BenchmarkJob | None"] = relationship(back_populates="gpu_samples")
 
 
 class BenchmarkConfiguration(UUIDPKMixin, TimestampMixin, Base):
@@ -249,6 +290,9 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     )
     quantization_result: Mapped["QuantizationResult | None"] = relationship(
         back_populates="job", uselist=False, cascade="all, delete-orphan"
+    )
+    gpu_samples: Mapped[list["GpuMonitoringSample"]] = relationship(
+        back_populates="benchmark_job"
     )
 
 

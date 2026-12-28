@@ -14,6 +14,8 @@ class WorkerSettings(BaseSettings):
         default="postgresql+psycopg2://modelbench:modelbench@localhost:5432/modelbench"
     )
     log_level: str = Field(default="INFO")
+    gpu_monitor_interval_seconds: float = Field(default=5.0)
+    gpu_monitor_retention_hours: float = Field(default=24.0)
 
 
 @lru_cache

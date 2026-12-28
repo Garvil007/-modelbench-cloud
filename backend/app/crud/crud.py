@@ -1,6 +1,7 @@
 import uuid
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -9,6 +10,7 @@ from app.models.enums import TERMINAL_STATUSES, JobStatus, ModelSource
 from app.models.tables import (
     BenchmarkJob,
     GpuDevice,
+    GpuMonitoringSample,
     InferenceEngine,
     LoadTest,
     ModelEntry,
@@ -110,6 +112,120 @@ async def get_inference_engine(db: AsyncSession, engine_id: uuid.UUID) -> Infere
 async def list_gpu_devices(db: AsyncSession) -> list[GpuDevice]:
     result = await db.execute(select(GpuDevice).order_by(GpuDevice.name))
     return list(result.scalars().all())
+
+
+async def get_gpu_device(db: AsyncSession, device_id: uuid.UUID) -> GpuDevice:
+    device = await db.get(GpuDevice, device_id)
+    if device is None:
+        raise NotFoundError(f"GPU device {device_id} not found")
+    return device
+
+
+async def get_latest_gpu_sample(
+    db: AsyncSession, device_id: uuid.UUID
+) -> GpuMonitoringSample | None:
+    result = await db.execute(
+        select(GpuMonitoringSample)
+        .where(GpuMonitoringSample.gpu_device_id == device_id)
+        .order_by(desc(GpuMonitoringSample.recorded_at))
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_gpu_peak_metrics(db: AsyncSession, device_id: uuid.UUID) -> dict:
+    result = await db.execute(
+        select(
+            func.max(GpuMonitoringSample.gpu_utilization_percent),
+            func.max(GpuMonitoringSample.gpu_memory_used_mb),
+            func.max(GpuMonitoringSample.gpu_temperature_c),
+            func.max(GpuMonitoringSample.power_watts),
+            func.min(GpuMonitoringSample.recorded_at),
+        ).where(GpuMonitoringSample.gpu_device_id == device_id)
+    )
+    util, mem, temp, power, since = result.one()
+    return {
+        "peak_gpu_utilization_percent": util,
+        "peak_gpu_memory_used_mb": mem,
+        "peak_gpu_temperature_c": temp,
+        "peak_power_watts": power,
+        "since": since,
+    }
+
+
+async def get_gpu_history(
+    db: AsyncSession, device_id: uuid.UUID, since: datetime, limit: int = 500
+) -> list[GpuMonitoringSample]:
+    result = await db.execute(
+        select(GpuMonitoringSample)
+        .where(GpuMonitoringSample.gpu_device_id == device_id, GpuMonitoringSample.recorded_at >= since)
+        .order_by(GpuMonitoringSample.recorded_at)
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def get_latest_cpu_sample(db: AsyncSession) -> GpuMonitoringSample | None:
+    """Most recent sample overall -- CPU fields are captured on every
+    sample row regardless of whether a GPU is also present."""
+    result = await db.execute(
+        select(GpuMonitoringSample).order_by(desc(GpuMonitoringSample.recorded_at)).limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_gpu_monitor_status(db: AsyncSession) -> dict:
+    device_count_result = await db.execute(
+        select(func.count()).select_from(GpuDevice).where(GpuDevice.is_available.is_(True))
+    )
+    device_count = device_count_result.scalar_one()
+
+    last_sample_result = await db.execute(select(func.max(GpuMonitoringSample.recorded_at)))
+    last_sample_at = last_sample_result.scalar_one()
+
+    gpu_available = device_count > 0 and last_sample_at is not None
+    reason = None
+    if not gpu_available:
+        reason = (
+            "No NVIDIA GPU reported by the worker's NVML monitoring service "
+            "(no GPU present, driver/NVML missing, or the monitoring task hasn't run yet)."
+        )
+    return {
+        "gpu_available": gpu_available,
+        "device_count": device_count,
+        "reason": reason,
+        "last_sample_at": last_sample_at,
+    }
+
+
+async def get_job_resource_usage(db: AsyncSession, job_id: uuid.UUID) -> list[GpuMonitoringSample]:
+    await get_benchmark_job(db, job_id)
+    result = await db.execute(
+        select(GpuMonitoringSample)
+        .where(GpuMonitoringSample.benchmark_job_id == job_id)
+        .order_by(GpuMonitoringSample.recorded_at)
+    )
+    return list(result.scalars().all())
+
+
+async def get_job_peak_metrics(db: AsyncSession, job_id: uuid.UUID) -> dict:
+    result = await db.execute(
+        select(
+            func.max(GpuMonitoringSample.gpu_utilization_percent),
+            func.max(GpuMonitoringSample.gpu_memory_used_mb),
+            func.max(GpuMonitoringSample.gpu_temperature_c),
+            func.max(GpuMonitoringSample.power_watts),
+            func.min(GpuMonitoringSample.recorded_at),
+        ).where(GpuMonitoringSample.benchmark_job_id == job_id)
+    )
+    util, mem, temp, power, since = result.one()
+    return {
+        "peak_gpu_utilization_percent": util,
+        "peak_gpu_memory_used_mb": mem,
+        "peak_gpu_temperature_c": temp,
+        "peak_power_watts": power,
+        "since": since,
+    }
 
 
 async def list_benchmark_jobs(

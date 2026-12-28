@@ -16,6 +16,7 @@ from app.models.tables import (
     BenchmarkResult,
     EvaluationResult,
     GpuDevice,
+    GpuMonitoringSample,
     InferenceEngine,
     LoadTest,
     ModelEntry,
@@ -46,4 +47,5 @@ __all__ = [
     "LoadTest",
     "QuantizationComparison",
     "QuantizationResult",
+    "GpuMonitoringSample",
 ]
