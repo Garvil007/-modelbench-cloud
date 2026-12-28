@@ -7,9 +7,8 @@ from collections.abc import AsyncIterator
 import httpx
 
 from app.engines.base import InferenceEngine
-from app.engines.retry import call_with_retries
+from app.engines.retry import call_with_retries, stream_errors
 from app.engines.types import (
-    EngineConnectionError,
     EngineGenerationError,
     EngineNotAvailableError,
     EngineType,
@@ -118,7 +117,7 @@ class VLLMEngine(InferenceEngine):
         if request.seed is not None:
             payload["seed"] = request.seed
 
-        try:
+        with stream_errors():
             async with self._client.stream("POST", "/chat/completions", json=payload) as response:
                 response.raise_for_status()
                 async for line in response.aiter_lines():
@@ -131,8 +130,6 @@ class VLLMEngine(InferenceEngine):
                     delta = chunk.get("choices", [{}])[0].get("delta", {})
                     if "content" in delta:
                         yield delta["content"]
-        except httpx.TransportError as exc:
-            raise EngineConnectionError(str(exc)) from exc
 
     def get_model_info(self) -> ModelInfo:
         return ModelInfo(

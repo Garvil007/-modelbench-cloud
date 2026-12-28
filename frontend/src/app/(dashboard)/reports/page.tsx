@@ -1,23 +1,45 @@
-import { FileText } from "lucide-react";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/data-display/empty-state";
-import { Button } from "@/components/ui/button";
+import { ReportDetails } from "@/components/reports/report-details";
+import { ReportForm } from "@/components/reports/report-form";
+import { ReportHistory } from "@/components/reports/report-list";
 
 export default function ReportsPage() {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const detailsRef = useRef<HTMLDivElement>(null);
+
+  // The details open below the list, which can be off screen.
+  useEffect(() => {
+    if (selectedId) detailsRef.current?.scrollIntoView?.({ behavior: "smooth" });
+  }, [selectedId]);
+
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PageHeader
         title="Reports"
-        description="Generated benchmark reports, ready to share."
-        action={<Button disabled>Generate report</Button>}
+        description="Turn a completed benchmark into a report to read, share or export."
       />
 
-      <div className="px-6">
-        <EmptyState
-          icon={FileText}
-          title="No reports yet"
-          description="Reports can be generated once you have at least one completed benchmark job."
+      <div className="flex flex-col gap-8 px-6 pb-6">
+        <ReportForm
+          onCreated={(report) => {
+            setSelectedId(report.id);
+            setReloadKey((current) => current + 1);
+          }}
         />
+        <ReportHistory
+          selectedId={selectedId}
+          reloadKey={reloadKey}
+          onSelect={setSelectedId}
+        />
+        {selectedId && (
+          <div ref={detailsRef} className="scroll-mt-4 border-t pt-6">
+            <ReportDetails key={selectedId} reportId={selectedId} />
+          </div>
+        )}
       </div>
     </div>
   );

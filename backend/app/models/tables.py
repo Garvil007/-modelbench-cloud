@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -98,6 +99,11 @@ class InferenceEngine(UUIDPKMixin, TimestampMixin, Base):
     timeout_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
     max_retries: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    # Set for an engine that does not serve a real model, e.g. a mock server.
+    # Every run on it counts as demo data.
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
     jobs: Mapped[list["BenchmarkJob"]] = relationship(back_populates="inference_engine")
 
@@ -254,6 +260,10 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     temperature: Mapped[float] = mapped_column(Float, nullable=False, default=0.7)
     prompt_dataset: Mapped[str] = mapped_column(String(50), nullable=False, default="general")
     completed_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Set for a run whose numbers are not real measurements.
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
     status: Mapped[JobStatus] = mapped_column(
         Enum(
@@ -330,6 +340,9 @@ class BenchmarkResult(UUIDPKMixin, Base):
     hardware_metadata: Mapped[dict | None] = mapped_column(JSONB)
     raw_ttft_samples: Mapped[list | None] = mapped_column(JSONB)
     raw_samples: Mapped[list | None] = mapped_column(JSONB)
+    # One entry per measured request, in request order. The two lists above are
+    # each sorted, so their values cannot be paired up.
+    request_samples: Mapped[list | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
     job: Mapped["BenchmarkJob"] = relationship(back_populates="result")

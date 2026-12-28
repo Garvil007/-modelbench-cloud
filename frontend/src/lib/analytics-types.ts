@@ -12,6 +12,7 @@ export interface AnalyticsRun {
   id: string;
   created_at: string;
   source: "benchmark" | "load_test" | "quantization";
+  is_demo: boolean;
   model_id: string;
   model: string;
   engine_id: string;

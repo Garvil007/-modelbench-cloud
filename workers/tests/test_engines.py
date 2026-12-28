@@ -6,7 +6,6 @@ with this project's "measure the real thing" testing philosophy.
 import asyncio
 import contextlib
 import json
-import queue
 import sys
 import threading
 import time
@@ -18,6 +17,7 @@ import pytest
 from app.engines import (
     EngineConfig,
     EngineConnectionError,
+    EngineGenerationError,
     EngineNotAvailableError,
     EngineTimeoutError,
     EngineType,
@@ -194,25 +194,21 @@ def test_transformers_engine_reports_missing_dependency_cleanly():
         asyncio.run(engine.initialize())
 
 
-class _FakeStreamer:
-    """Follows the real TextIteratorStreamer: generate() sends the prompt first,
-    and only `skip_prompt=True` keeps it out of the stream."""
+class _FakeTextStreamer:
+    """Follows the real TextStreamer: generate() sends the prompt first, only
+    `skip_prompt=True` keeps it out, and text goes to `on_finalized_text`."""
 
     def __init__(self, tokenizer, skip_prompt=False, **_decode_kwargs):
         self._skip_next = skip_prompt
-        self._queue = queue.Queue()
 
     def put(self, text):
         if self._skip_next:
             self._skip_next = False
             return
-        self._queue.put(text)
+        self.on_finalized_text(text)
 
     def end(self):
-        self._queue.put(None)
-
-    def __iter__(self):
-        return iter(self._queue.get, None)
+        self.on_finalized_text("", stream_end=True)
 
 
 class _FakeInputs(dict):
@@ -228,27 +224,63 @@ class _FakeTokenizer:
 
 
 class _FakeModel:
+    def __init__(self, error: Exception | None = None):
+        self._error = error
+
     def generate(self, streamer, prompt, **_kwargs):
         for text in (prompt, "generated ", "answer"):
             streamer.put(text)
+        if self._error is not None:
+            raise self._error
         streamer.end()
-        # The engine closes its stream when generate() returns; let it read first.
-        time.sleep(0.1)
 
 
-def test_transformers_stream_leaves_out_the_prompt(monkeypatch):
-    """An echoed prompt would be timed as the first token and counted as output."""
+class _FailingTokenizer(_FakeTokenizer):
+    def __call__(self, prompt, return_tensors):
+        raise RuntimeError("CUDA out of memory")
+
+
+@pytest.fixture
+def transformers_engine(monkeypatch):
     monkeypatch.setitem(
-        sys.modules, "transformers", types.SimpleNamespace(TextIteratorStreamer=_FakeStreamer)
+        sys.modules, "transformers", types.SimpleNamespace(TextStreamer=_FakeTextStreamer)
     )
     config = EngineConfig(engine_type=EngineType.TRANSFORMERS, name="tiny", model_path="tiny")
     engine = create_engine(config)
     engine._torch = types.SimpleNamespace(no_grad=contextlib.nullcontext)
     engine._model = _FakeModel()
     engine._tokenizer = _FakeTokenizer()
+    return engine
 
-    async def collect():
-        request = GenerationRequest(prompt="the prompt", max_tokens=8)
-        return [chunk async for chunk in engine.generate_stream(request)]
 
-    assert asyncio.run(collect()) == ["generated ", "answer"]
+async def _collect(engine, chunks: list[str]) -> None:
+    request = GenerationRequest(prompt="the prompt", max_tokens=8)
+    async for chunk in engine.generate_stream(request):
+        chunks.append(chunk)
+
+
+def test_transformers_stream_is_complete_and_leaves_out_the_prompt(transformers_engine):
+    """An echoed prompt would be timed as the first token and counted as output."""
+    chunks: list[str] = []
+
+    asyncio.run(_collect(transformers_engine, chunks))
+
+    assert "".join(chunks) == "generated answer"
+
+
+def test_transformers_stream_reports_a_crash_during_generation(transformers_engine):
+    """A cut-off answer must not be counted as a successful request."""
+    transformers_engine._model = _FakeModel(RuntimeError("CUDA out of memory"))
+    chunks: list[str] = []
+
+    with pytest.raises(EngineGenerationError, match="CUDA out of memory"):
+        asyncio.run(asyncio.wait_for(_collect(transformers_engine, chunks), timeout=5))
+
+    assert "".join(chunks) == "generated answer"
+
+
+def test_transformers_stream_reports_a_crash_before_generation(transformers_engine):
+    transformers_engine._tokenizer = _FailingTokenizer()
+
+    with pytest.raises(EngineGenerationError, match="CUDA out of memory"):
+        asyncio.run(asyncio.wait_for(_collect(transformers_engine, []), timeout=5))

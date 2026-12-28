@@ -31,6 +31,7 @@ class AnalyticsRun(BaseModel):
     id: uuid.UUID
     created_at: datetime
     source: RunSource
+    is_demo: bool = False
 
     model_id: uuid.UUID
     model: str

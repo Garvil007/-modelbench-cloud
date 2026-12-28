@@ -13,6 +13,7 @@ from app.api.v1 import (
     load_tests,
     models,
     quantization,
+    reports,
 )
 
 api_v1_router = APIRouter()
@@ -28,3 +29,4 @@ api_v1_router.include_router(load_tests.router)
 api_v1_router.include_router(quantization.router)
 api_v1_router.include_router(evaluation_datasets.router)
 api_v1_router.include_router(evaluations.router)
+api_v1_router.include_router(reports.router)

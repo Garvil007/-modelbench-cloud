@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from collections.abc import AsyncIterator
 
@@ -52,8 +53,10 @@ class TransformersEngine(InferenceEngine):
                 f"The transformers engine does not support '{quantization}' quantization; "
                 "AWQ/GPTQ checkpoints require their own serving engine (e.g. vLLM)."
             )
-        if quantization is not None and quantization not in _QUANTIZATION_DTYPE and (
-            quantization not in _BNB_QUANTIZATIONS
+        if (
+            quantization is not None
+            and quantization not in _QUANTIZATION_DTYPE
+            and (quantization not in _BNB_QUANTIZATIONS)
         ):
             raise EngineNotAvailableError(f"Unknown quantization method '{quantization}'")
         if quantization is None and config.dtype not in _DTYPE_NAMES:
@@ -220,48 +223,49 @@ class TransformersEngine(InferenceEngine):
         if self._model is None or self._tokenizer is None:
             raise EngineGenerationError("Model not loaded; call load_model() first")
 
-        from transformers import TextIteratorStreamer
-
-        # Without skip_prompt the prompt is the first chunk, which would be timed
-        # as the first token and counted as output.
-        streamer = TextIteratorStreamer(self._tokenizer, skip_prompt=True, skip_special_tokens=True)
-        inputs = self._tokenizer(request.prompt, return_tensors="pt").to(self._resolved_device)
-        generation_kwargs = dict(
-            **inputs,
-            max_new_tokens=request.max_tokens,
-            temperature=max(request.temperature, 1e-5),
-            top_p=request.top_p,
-            do_sample=request.temperature > 0,
-            pad_token_id=self._tokenizer.eos_token_id,
-            streamer=streamer,
-        )
+        from transformers import TextStreamer
 
         loop = asyncio.get_running_loop()
-        queue: asyncio.Queue[str | None] = asyncio.Queue()
+        queue: asyncio.Queue[str | Exception | None] = asyncio.Queue()
 
-        def _run_generation() -> None:
+        class _QueueStreamer(TextStreamer):
+            def on_finalized_text(self, text: str, stream_end: bool = False) -> None:
+                loop.call_soon_threadsafe(queue.put_nowait, text)
+
+        def _generate() -> None:
+            # Without skip_prompt the prompt is the first chunk, which would be
+            # timed as the first token and counted as output.
+            streamer = _QueueStreamer(self._tokenizer, skip_prompt=True, skip_special_tokens=True)
+            inputs = self._tokenizer(request.prompt, return_tensors="pt").to(self._resolved_device)
+            if request.seed is not None:
+                self._torch.manual_seed(request.seed)
+            with self._torch.no_grad():
+                self._model.generate(
+                    **inputs,
+                    max_new_tokens=request.max_tokens,
+                    temperature=max(request.temperature, 1e-5),
+                    top_p=request.top_p,
+                    do_sample=request.temperature > 0,
+                    pad_token_id=self._tokenizer.eos_token_id,
+                    streamer=streamer,
+                )
+
+        def _run() -> None:
+            # The outcome is queued by the thread that queued the text, so it
+            # always arrives after the last chunk.
+            outcome: Exception | None = None
             try:
-                if request.seed is not None:
-                    self._torch.manual_seed(request.seed)
-                with self._torch.no_grad():
-                    self._model.generate(**generation_kwargs)
-            finally:
-                loop.call_soon_threadsafe(queue.put_nowait, None)
+                _generate()
+            except Exception as exc:
+                outcome = exc
+            loop.call_soon_threadsafe(queue.put_nowait, outcome)
 
-        def _pump_streamer() -> None:
-            for chunk in streamer:
-                loop.call_soon_threadsafe(queue.put_nowait, chunk)
+        threading.Thread(target=_run, daemon=True).start()
 
-        import threading
-
-        threading.Thread(target=_run_generation, daemon=True).start()
-        threading.Thread(target=_pump_streamer, daemon=True).start()
-
-        while True:
-            chunk = await queue.get()
-            if chunk is None:
-                break
-            yield chunk
+        while (item := await queue.get()) is not None:
+            if isinstance(item, Exception):
+                raise EngineGenerationError(f"{type(item).__name__}: {item}") from item
+            yield item
 
     def get_model_info(self) -> ModelInfo:
         return ModelInfo(

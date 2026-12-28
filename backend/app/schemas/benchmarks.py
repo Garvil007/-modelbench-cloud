@@ -21,6 +21,8 @@ class BenchmarkJobCreate(BaseModel):
     max_output_tokens: int | None = Field(default=None, gt=0, le=1_000_000)
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     prompt_dataset: str = Field(default="general", max_length=50)
+    # Set for made-up or mock-server runs. Reports label them as demo data.
+    is_demo: bool = False
 
     @model_validator(mode="after")
     def _default_max_output_tokens(self) -> "BenchmarkJobCreate":
@@ -48,6 +50,7 @@ class BenchmarkJobRead(BaseModel):
     temperature: float
     prompt_dataset: str
     completed_requests: int
+    is_demo: bool
     status: JobStatus
     error_message: str | None
     created_at: datetime

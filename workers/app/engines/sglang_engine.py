@@ -7,9 +7,8 @@ from collections.abc import AsyncIterator
 import httpx
 
 from app.engines.base import InferenceEngine
-from app.engines.retry import call_with_retries
+from app.engines.retry import call_with_retries, stream_errors
 from app.engines.types import (
-    EngineConnectionError,
     EngineGenerationError,
     EngineNotAvailableError,
     EngineType,
@@ -109,7 +108,7 @@ class SGLangEngine(InferenceEngine):
             "stream": True,
         }
 
-        try:
+        with stream_errors():
             async with self._client.stream("POST", "/generate", json=payload) as response:
                 response.raise_for_status()
                 previous_text = ""
@@ -125,8 +124,6 @@ class SGLangEngine(InferenceEngine):
                     previous_text = full_text
                     if new_text:
                         yield new_text
-        except httpx.TransportError as exc:
-            raise EngineConnectionError(str(exc)) from exc
 
     def get_model_info(self) -> ModelInfo:
         return ModelInfo(

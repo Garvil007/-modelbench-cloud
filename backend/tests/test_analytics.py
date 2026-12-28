@@ -245,7 +245,7 @@ async def test_quality_joins_quick_check_and_latest_evaluation(
         job_id=job.id,
         quantization_method="int8",
         quality_score=0.5,
-        quality_details={"per_prompt": [1, 2]},
+        quality_details={"per_prompt": [{"answer": "4"}, {"answer": "blue"}]},
         peak_gpu_memory_mb=2500,
     )
     await save(

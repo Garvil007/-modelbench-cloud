@@ -25,6 +25,8 @@ from app.schemas.analytics import AnalyticsRun, GpuMemorySource, QualityScore, R
 HARDWARE_NOT_RECORDED = "Not recorded"
 QUICK_CHECK_KEY = "quick_check"
 QUICK_CHECK_LABEL = "Quantization quick check"
+# The worker stores this in place of an answer it could not generate.
+FAILED_ANSWER_PREFIX = "<error:"
 
 ConfigKey = tuple[uuid.UUID, uuid.UUID, str | None]
 
@@ -47,10 +49,11 @@ def _completed_runs() -> Select[tuple[BenchmarkJob]]:
                 # Per-request arrays can be large and are not used here.
                 defer(BenchmarkResult.raw_samples),
                 defer(BenchmarkResult.raw_ttft_samples),
+                defer(BenchmarkResult.request_samples),
             ),
             joinedload(BenchmarkJob.model).load_only(ModelEntry.name, ModelEntry.provider),
             joinedload(BenchmarkJob.inference_engine).load_only(
-                InferenceEngine.name, InferenceEngine.engine_type
+                InferenceEngine.name, InferenceEngine.engine_type, InferenceEngine.is_demo
             ),
             joinedload(BenchmarkJob.gpu_device).load_only(GpuDevice.name),
             joinedload(BenchmarkJob.quantization_result),
@@ -208,6 +211,9 @@ def _quality_scores(job: BenchmarkJob, evaluations: list[QualityScore]) -> list[
     if quick is None or quick.quality_score is None:
         return evaluations
     prompts = (quick.quality_details or {}).get("per_prompt") or []
+    if any(str(item.get("answer", "")).startswith(FAILED_ANSWER_PREFIX) for item in prompts):
+        # The score counts failed generations as wrong answers.
+        return evaluations
     return [
         QualityScore(
             source_key=QUICK_CHECK_KEY,
@@ -242,6 +248,7 @@ def _build_run(
         id=job.id,
         created_at=job.created_at,
         source=_run_source(job),
+        is_demo=job.is_demo or job.inference_engine.is_demo,
         model_id=job.model_id,
         model=model_label,
         engine_id=job.inference_engine_id,

@@ -13,7 +13,7 @@ export default function DashboardLayout({
       <Suspense fallback={null}>
         <AppSidebar />
       </Suspense>
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <Suspense fallback={<div className="h-14 shrink-0 border-b border-border" />}>
           <Header />
         </Suspense>

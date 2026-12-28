@@ -173,3 +173,67 @@ async def test_run_benchmark_respects_cancellation(mock_server_url):
 
     assert observations == []
     assert duration_seconds == 0.0
+
+
+class _RejectingHandler(BaseHTTPRequestHandler):
+    """Rejects the second generation request and answers the others, for both
+    the vLLM and the SGLang API."""
+
+    status = 400
+    count = 0
+
+    def log_message(self, fmt, *args):  # noqa: A002
+        pass
+
+    def do_GET(self) -> None:  # noqa: N802
+        self.send_response(200)
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"{}")
+
+    def do_POST(self) -> None:  # noqa: N802
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        _RejectingHandler.count += 1
+        if _RejectingHandler.count == 2:
+            self.send_response(_RejectingHandler.status)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        chunk = {"text": "hello", "choices": [{"delta": {"content": "hello"}}]}
+        self.wfile.write(f"data: {json.dumps(chunk)}\n\ndata: [DONE]\n\n".encode())
+
+
+@pytest.mark.parametrize("engine_type", [EngineType.VLLM, EngineType.SGLANG])
+@pytest.mark.parametrize("status", [400, 500])
+@pytest.mark.asyncio
+async def test_an_http_error_fails_one_request_not_the_whole_run(engine_type, status):
+    _RejectingHandler.count = 0
+    _RejectingHandler.status = status
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _RejectingHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    config = EngineConfig(
+        engine_type=engine_type,
+        name="rejecting",
+        endpoint_url=f"http://127.0.0.1:{server.server_port}",
+    )
+
+    try:
+        observations, duration, _resource_usage = await run_benchmark(
+            config,
+            prompt_dataset="general",
+            input_tokens=16,
+            max_output_tokens=16,
+            temperature=0.7,
+            num_requests=3,
+            concurrency=1,
+            warmup_requests=0,
+        )
+    finally:
+        server.shutdown()
+
+    assert [o.success for o in observations] == [True, False, True]
+    assert observations[1].error == f"EngineGenerationError: Engine endpoint returned {status}"
+    assert aggregate_metrics(observations, duration).failed_requests == 1

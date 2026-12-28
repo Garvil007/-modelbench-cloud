@@ -86,6 +86,24 @@ def hardware_metadata(engine_config: EngineConfig, resource_usage: ResourceUsage
     }
 
 
+def request_samples(observations: list[RequestObservation]) -> list[dict]:
+    """One entry per measured request, for export. Keeps only the type of an
+    error: the message can quote a server response or an address."""
+    return [
+        {
+            "request": number,
+            "success": o.success,
+            "ttft_ms": o.ttft_ms,
+            "latency_ms": o.total_latency_ms,
+            "queue_wait_ms": o.queue_wait_ms,
+            "input_tokens": o.input_tokens,
+            "output_tokens": o.output_tokens if o.success else None,
+            "error_type": o.error.split(":", 1)[0] if o.error else None,
+        }
+        for number, o in enumerate(observations, start=1)
+    ]
+
+
 def save_benchmark_result(
     job_id: str,
     observations: list[RequestObservation],
@@ -119,7 +137,7 @@ def save_benchmark_result(
                     latency_avg_ms, latency_p50_ms, latency_p90_ms, latency_p95_ms, latency_p99_ms,
                     ttft_avg_ms, ttft_p50_ms, ttft_p90_ms, ttft_p95_ms, ttft_p99_ms,
                     queue_wait_avg_ms, queue_wait_p95_ms,
-                    hardware_metadata, raw_samples, raw_ttft_samples, created_at
+                    hardware_metadata, raw_samples, raw_ttft_samples, request_samples, created_at
                 ) VALUES (
                     :id, :job_id, :total, :ok, :failed,
                     :error_rate, :output_tokens, :input_tokens, :duration,
@@ -127,7 +145,8 @@ def save_benchmark_result(
                     :lat_avg, :lat_p50, :lat_p90, :lat_p95, :lat_p99,
                     :ttft_avg, :ttft_p50, :ttft_p90, :ttft_p95, :ttft_p99,
                     :queue_avg, :queue_p95,
-                    CAST(:hardware AS JSONB), CAST(:raw AS JSONB), CAST(:raw_ttft AS JSONB), :now
+                    CAST(:hardware AS JSONB), CAST(:raw AS JSONB), CAST(:raw_ttft AS JSONB),
+                    CAST(:requests AS JSONB), :now
                 )
                 """
             ),
@@ -159,6 +178,7 @@ def save_benchmark_result(
                 "hardware": json.dumps(metadata),
                 "raw": json.dumps(latency_samples),
                 "raw_ttft": json.dumps(ttft_samples),
+                "requests": json.dumps(request_samples(observations)),
                 "now": _now(),
             },
         )
