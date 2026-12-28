@@ -6,11 +6,19 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.enums import TERMINAL_STATUSES, JobStatus, ModelSource
-from app.models.tables import BenchmarkJob, GpuDevice, InferenceEngine, LoadTest, ModelEntry
+from app.models.tables import (
+    BenchmarkJob,
+    GpuDevice,
+    InferenceEngine,
+    LoadTest,
+    ModelEntry,
+    QuantizationComparison,
+)
 from app.schemas.benchmarks import BenchmarkJobCreate
 from app.schemas.huggingface import HFModelDetail
 from app.schemas.load_tests import LoadTestCreate
 from app.schemas.models import ModelCreate
+from app.schemas.quantization import QuantizationComparisonCreate
 
 
 async def list_models(db: AsyncSession, skip: int, limit: int) -> list[ModelEntry]:
@@ -226,3 +234,85 @@ async def cancel_load_test(db: AsyncSession, load_test_id: uuid.UUID) -> LoadTes
     await db.commit()
     await db.refresh(load_test)
     return load_test
+
+
+async def create_quantization_comparison(
+    db: AsyncSession, payload: QuantizationComparisonCreate
+) -> QuantizationComparison:
+    await get_model(db, payload.model_id)
+    await get_inference_engine(db, payload.inference_engine_id)
+
+    data = payload.model_dump(exclude={"max_output_tokens", "quantization_methods"})
+    comparison = QuantizationComparison(
+        **data,
+        quantization_methods=[m.value for m in payload.quantization_methods],
+        max_output_tokens=payload.resolved_max_output_tokens,
+        status=JobStatus.PENDING,
+    )
+    db.add(comparison)
+    await db.commit()
+    await db.refresh(comparison)
+    return comparison
+
+
+async def list_quantization_comparisons(
+    db: AsyncSession, skip: int, limit: int
+) -> list[QuantizationComparison]:
+    result = await db.execute(
+        select(QuantizationComparison)
+        .order_by(QuantizationComparison.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def get_quantization_comparison(
+    db: AsyncSession, comparison_id: uuid.UUID
+) -> QuantizationComparison:
+    comparison = await db.get(QuantizationComparison, comparison_id)
+    if comparison is None:
+        raise NotFoundError(f"Quantization comparison {comparison_id} not found")
+    return comparison
+
+
+async def get_quantization_comparison_detail(
+    db: AsyncSession, comparison_id: uuid.UUID
+) -> QuantizationComparison:
+    result = await db.execute(
+        select(QuantizationComparison)
+        .where(QuantizationComparison.id == comparison_id)
+        .options(
+            selectinload(QuantizationComparison.jobs).selectinload(BenchmarkJob.result),
+            selectinload(QuantizationComparison.jobs).selectinload(BenchmarkJob.quantization_result),
+        )
+    )
+    comparison = result.scalar_one_or_none()
+    if comparison is None:
+        raise NotFoundError(f"Quantization comparison {comparison_id} not found")
+    return comparison
+
+
+async def mark_quantization_comparison_queued(
+    db: AsyncSession, comparison: QuantizationComparison
+) -> QuantizationComparison:
+    comparison.status = JobStatus.QUEUED
+    await db.commit()
+    await db.refresh(comparison)
+    return comparison
+
+
+async def cancel_quantization_comparison(
+    db: AsyncSession, comparison_id: uuid.UUID
+) -> QuantizationComparison:
+    comparison = await get_quantization_comparison(db, comparison_id)
+    if comparison.status in TERMINAL_STATUSES:
+        raise ConflictError(
+            f"Quantization comparison {comparison_id} is already "
+            f"{comparison.status.value} and cannot be cancelled"
+        )
+
+    comparison.status = JobStatus.CANCELLED
+    await db.commit()
+    await db.refresh(comparison)
+    return comparison

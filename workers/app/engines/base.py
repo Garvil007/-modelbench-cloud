@@ -8,6 +8,7 @@ from app.engines.types import (
     GenerationRequest,
     GenerationResult,
     HealthStatus,
+    LoadMetrics,
     ModelInfo,
     ResourceUsage,
 )
@@ -58,3 +59,11 @@ class InferenceEngine(ABC):
     @abstractmethod
     async def shutdown(self) -> None:
         """Release any held resources (model memory, HTTP connections)."""
+
+    def get_load_metrics(self) -> LoadMetrics:
+        """Measurements taken around load_model(): load time, GPU memory,
+        peak GPU memory, disk size. Default is "not measurable" (all
+        None) -- engines that can genuinely measure these (Transformers)
+        override this; remote engines (vLLM/SGLang) intentionally don't,
+        since loading happened on a server this process never touched."""
+        return LoadMetrics()

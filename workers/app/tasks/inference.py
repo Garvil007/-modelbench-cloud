@@ -25,7 +25,7 @@ def _load_engine_row(engine_id: str) -> dict:
     return dict(row)
 
 
-def build_engine_config(row: dict) -> EngineConfig:
+def build_engine_config(row: dict, quantization: str | None = None) -> EngineConfig:
     return EngineConfig(
         engine_type=EngineType(row["engine_type"]),
         name=row["name"],
@@ -36,6 +36,7 @@ def build_engine_config(row: dict) -> EngineConfig:
         device=row.get("device") or "auto",
         timeout_seconds=float(row.get("timeout_seconds") or 30),
         max_retries=int(row.get("max_retries") or 2),
+        quantization=quantization,
     )
 
 

@@ -9,6 +9,7 @@ import {
   Settings,
   Terminal,
   Gauge,
+  Layers,
   type LucideIcon,
 } from "lucide-react";
 
@@ -49,6 +50,12 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/load-testing",
     icon: Gauge,
     description: "Compare throughput and latency across concurrency levels",
+  },
+  {
+    title: "Quantization",
+    href: "/quantization",
+    icon: Layers,
+    description: "Compare precision and quantization configs for a model",
   },
   {
     title: "Performance",

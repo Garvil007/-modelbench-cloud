@@ -30,6 +30,11 @@ class EngineConfig:
     device: str = "auto"
     timeout_seconds: float = 30.0
     max_retries: int = 2
+    # Quantization method label (fp32/fp16/bf16/int8/int4/awq/gptq). Only the
+    # Transformers engine actually applies this when loading; for the
+    # remote vLLM/SGLang adapters it is informational only (whatever the
+    # already-running server was started with).
+    quantization: str | None = None
     extra: dict = field(default_factory=dict)
 
 
@@ -72,6 +77,19 @@ class ResourceUsage:
     memory_mb: float | None = None
     gpu_memory_mb: float | None = None
     gpu_utilization_percent: float | None = None
+
+
+@dataclass
+class LoadMetrics:
+    """Measurements taken around `load_model()`. Every field is None when
+    the engine can't genuinely measure it (e.g. a remote vLLM/SGLang
+    server, whose loading happened elsewhere, before this process ever
+    connected to it) -- never a guessed or extrapolated number."""
+
+    load_time_seconds: float | None = None
+    gpu_memory_mb: float | None = None
+    peak_gpu_memory_mb: float | None = None
+    model_size_disk_gb: float | None = None
 
 
 class EngineError(Exception):

@@ -1,5 +1,13 @@
 from app.models.base import Base
-from app.models.enums import TERMINAL_STATUSES, EngineType, JobStatus, ModelSource, UserRole
+from app.models.enums import (
+    SUPPORTED_QUANTIZATION_BY_ENGINE,
+    TERMINAL_STATUSES,
+    EngineType,
+    JobStatus,
+    ModelSource,
+    QuantizationMethod,
+    UserRole,
+)
 from app.models.tables import (
     BenchmarkConfiguration,
     BenchmarkJob,
@@ -11,6 +19,8 @@ from app.models.tables import (
     InferenceEngine,
     LoadTest,
     ModelEntry,
+    QuantizationComparison,
+    QuantizationResult,
     User,
 )
 
@@ -19,6 +29,8 @@ __all__ = [
     "EngineType",
     "JobStatus",
     "ModelSource",
+    "QuantizationMethod",
+    "SUPPORTED_QUANTIZATION_BY_ENGINE",
     "TERMINAL_STATUSES",
     "UserRole",
     "User",
@@ -32,4 +44,6 @@ __all__ = [
     "EvaluationResult",
     "BenchmarkReport",
     "LoadTest",
+    "QuantizationComparison",
+    "QuantizationResult",
 ]

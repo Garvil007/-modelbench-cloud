@@ -12,11 +12,23 @@ from app.engines.types import (
     GenerationRequest,
     GenerationResult,
     HealthStatus,
+    LoadMetrics,
     ModelInfo,
     ResourceUsage,
 )
 
 _DTYPE_NAMES = {"float32", "float16", "bfloat16", "auto"}
+
+# Maps a quantization-comparison method name to the plain torch dtype this
+# adapter loads the model in. INT8/INT4 aren't here -- they use a
+# BitsAndBytesConfig instead of a plain dtype, built in _quantization_kwargs.
+_QUANTIZATION_DTYPE = {
+    "fp32": "float32",
+    "fp16": "float16",
+    "bf16": "bfloat16",
+}
+_BNB_QUANTIZATIONS = {"int8", "int4"}
+_UNSUPPORTED_QUANTIZATIONS = {"awq", "gptq"}
 
 
 class TransformersEngine(InferenceEngine):
@@ -32,15 +44,30 @@ class TransformersEngine(InferenceEngine):
         super().__init__(config)
         if not config.model_path:
             raise EngineNotAvailableError("Transformers engine requires a model_path")
-        if config.dtype not in _DTYPE_NAMES:
+        quantization = (config.quantization or "").lower() or None
+        if quantization in _UNSUPPORTED_QUANTIZATIONS:
+            raise EngineNotAvailableError(
+                f"The transformers engine does not support '{quantization}' quantization; "
+                "AWQ/GPTQ checkpoints require their own serving engine (e.g. vLLM)."
+            )
+        if quantization is not None and quantization not in _QUANTIZATION_DTYPE and (
+            quantization not in _BNB_QUANTIZATIONS
+        ):
+            raise EngineNotAvailableError(f"Unknown quantization method '{quantization}'")
+        if quantization is None and config.dtype not in _DTYPE_NAMES:
             raise EngineNotAvailableError(
                 f"Unsupported dtype '{config.dtype}'; expected one of {sorted(_DTYPE_NAMES)}"
             )
+        self._quantization = quantization
         self._model = None
         self._tokenizer = None
         self._resolved_device: str | None = None
         self._resolved_dtype: str | None = None
         self._torch = None
+        self._load_time_seconds: float | None = None
+        self._gpu_memory_mb: float | None = None
+        self._peak_gpu_memory_mb: float | None = None
+        self._model_size_disk_gb: float | None = None
 
     def _import_backend(self):
         try:
@@ -63,24 +90,95 @@ class TransformersEngine(InferenceEngine):
         else:
             self._resolved_device = self.config.device
 
-        if self.config.dtype == "auto":
+        if self._quantization in _BNB_QUANTIZATIONS and self._resolved_device != "cuda":
+            raise EngineNotAvailableError(
+                f"'{self._quantization}' quantization requires a CUDA device; "
+                f"resolved device is '{self._resolved_device}'"
+            )
+
+        if self._quantization in _QUANTIZATION_DTYPE:
+            self._resolved_dtype = _QUANTIZATION_DTYPE[self._quantization]
+        elif self._quantization in _BNB_QUANTIZATIONS:
+            # bitsandbytes manages storage dtype itself; compute happens in fp16.
+            self._resolved_dtype = "float16"
+        elif self.config.dtype == "auto":
             self._resolved_dtype = "float16" if self._resolved_device == "cuda" else "float32"
         else:
             self._resolved_dtype = self.config.dtype
 
+    def _quantization_config(self):
+        """Builds the BitsAndBytesConfig for int8/int4, or None when this
+        run isn't using bitsandbytes. Raises EngineNotAvailableError (never
+        silently falls back to unquantized) if bitsandbytes isn't
+        installed, since a load_time/memory measurement taken without it
+        would misrepresent the requested configuration."""
+        if self._quantization not in _BNB_QUANTIZATIONS:
+            return None
+        try:
+            from transformers import BitsAndBytesConfig
+        except ImportError as exc:
+            raise EngineNotAvailableError(
+                f"'{self._quantization}' quantization requires bitsandbytes, which is not "
+                "installed. Install workers/requirements-transformers.txt with bitsandbytes "
+                "to use it."
+            ) from exc
+        if self._quantization == "int8":
+            return BitsAndBytesConfig(load_in_8bit=True)
+        return BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=self._torch.float16,
+        )
+
+    def _measure_disk_size_gb(self) -> float | None:
+        """Best-effort size-on-disk of the model repo, read from the local
+        Hugging Face cache. None (never a guess) if the cache can't be
+        inspected or the repo isn't a cached HF repo id (e.g. a local
+        directory path, which isn't sized here)."""
+        try:
+            from huggingface_hub import scan_cache_dir
+        except ImportError:
+            return None
+        try:
+            cache_info = scan_cache_dir()
+            for repo in cache_info.repos:
+                if repo.repo_id == self.config.model_path:
+                    return repo.size_on_disk / (1024**3)
+        except Exception:
+            return None
+        return None
+
     async def load_model(self) -> None:
         torch, model_cls, tokenizer_cls = self._import_backend()
-        dtype = getattr(torch, self._resolved_dtype)
+        quant_config = self._quantization_config()
+        load_kwargs: dict = {}
+        if quant_config is not None:
+            load_kwargs["quantization_config"] = quant_config
+            load_kwargs["device_map"] = self._resolved_device
+        else:
+            load_kwargs["dtype"] = getattr(torch, self._resolved_dtype)
 
         def _load():
             tokenizer = tokenizer_cls.from_pretrained(self.config.model_path)
-            model = model_cls.from_pretrained(self.config.model_path, dtype=dtype)
-            model.to(self._resolved_device)
+            model = model_cls.from_pretrained(self.config.model_path, **load_kwargs)
+            if quant_config is None:
+                model.to(self._resolved_device)
             model.eval()
             return tokenizer, model
 
+        if self._resolved_device == "cuda":
+            torch.cuda.empty_cache()
+            torch.cuda.reset_peak_memory_stats()
+
+        start = time.perf_counter()
         # Loading is blocking CPU/IO work; keep it off the event loop.
         self._tokenizer, self._model = await asyncio.to_thread(_load)
+        self._load_time_seconds = time.perf_counter() - start
+
+        if self._resolved_device == "cuda":
+            self._gpu_memory_mb = torch.cuda.memory_allocated() / (1024 * 1024)
+            self._peak_gpu_memory_mb = torch.cuda.max_memory_allocated() / (1024 * 1024)
+        self._model_size_disk_gb = self._measure_disk_size_gb()
 
     async def generate(self, request: GenerationRequest) -> GenerationResult:
         if self._model is None or self._tokenizer is None:
@@ -195,3 +293,11 @@ class TransformersEngine(InferenceEngine):
             self._torch.cuda.empty_cache()
         self._model = None
         self._tokenizer = None
+
+    def get_load_metrics(self) -> LoadMetrics:
+        return LoadMetrics(
+            load_time_seconds=self._load_time_seconds,
+            gpu_memory_mb=self._gpu_memory_mb,
+            peak_gpu_memory_mb=self._peak_gpu_memory_mb,
+            model_size_disk_gb=self._model_size_disk_gb,
+        )

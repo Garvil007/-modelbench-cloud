@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     Enum,
     Float,
     ForeignKey,
@@ -195,6 +196,11 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     load_test_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("load_tests.id", ondelete="CASCADE"), index=True
     )
+    quantization_comparison_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("quantization_comparisons.id", ondelete="CASCADE"),
+        index=True,
+    )
 
     hardware_configuration: Mapped[str | None] = mapped_column(String(255))
     quantization: Mapped[str | None] = mapped_column(String(50))
@@ -229,6 +235,9 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     configuration: Mapped["BenchmarkConfiguration | None"] = relationship(back_populates="jobs")
     gpu_device: Mapped["GpuDevice | None"] = relationship(back_populates="jobs")
     load_test: Mapped["LoadTest | None"] = relationship(back_populates="jobs")
+    quantization_comparison: Mapped["QuantizationComparison | None"] = relationship(
+        back_populates="jobs"
+    )
     result: Mapped["BenchmarkResult | None"] = relationship(
         back_populates="job", uselist=False, cascade="all, delete-orphan"
     )
@@ -237,6 +246,9 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     )
     evaluation_results: Mapped[list["EvaluationResult"]] = relationship(
         back_populates="job", cascade="all, delete-orphan"
+    )
+    quantization_result: Mapped["QuantizationResult | None"] = relationship(
+        back_populates="job", uselist=False, cascade="all, delete-orphan"
     )
 
 
@@ -309,6 +321,82 @@ class EvaluationResult(UUIDPKMixin, Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
     job: Mapped["BenchmarkJob"] = relationship(back_populates="evaluation_results")
+
+
+class QuantizationComparison(UUIDPKMixin, TimestampMixin, Base):
+    """A quantization/precision sweep: runs the same workload under each
+    configured quantization method (one child BenchmarkJob per method) so
+    memory, load time, throughput, latency, disk size and quality can be
+    compared across them against a chosen baseline."""
+
+    __tablename__ = "quantization_comparisons"
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("models.id", ondelete="CASCADE"), nullable=False
+    )
+    inference_engine_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("inference_engines.id", ondelete="RESTRICT"), nullable=False
+    )
+    name: Mapped[str | None] = mapped_column(String(255))
+    quantization_methods: Mapped[list] = mapped_column(JSONB, nullable=False)
+    baseline_quantization: Mapped[str] = mapped_column(String(50), nullable=False)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    num_requests: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    max_output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=256)
+    temperature: Mapped[float] = mapped_column(Float, nullable=False, default=0.7)
+    prompt_dataset: Mapped[str] = mapped_column(String(50), nullable=False, default="general")
+    run_quality_eval: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    current_quantization: Mapped[str | None] = mapped_column(String(50))
+
+    status: Mapped[JobStatus] = mapped_column(
+        Enum(
+            JobStatus,
+            name="job_status",
+            values_callable=lambda enum_cls: [e.value for e in enum_cls],
+        ),
+        nullable=False,
+        default=JobStatus.PENDING,
+        index=True,
+    )
+    error_message: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime | None] = mapped_column()
+    completed_at: Mapped[datetime | None] = mapped_column()
+
+    jobs: Mapped[list["BenchmarkJob"]] = relationship(
+        back_populates="quantization_comparison", order_by="BenchmarkJob.created_at"
+    )
+
+
+class QuantizationResult(UUIDPKMixin, Base):
+    """Quantization-specific measurements for one BenchmarkJob, alongside
+    its regular BenchmarkResult (throughput/latency/TTFT). Fields that
+    cannot be genuinely measured for a given engine/hardware combination
+    (e.g. load time for a remote vLLM/SGLang server) are left null, never
+    guessed, and `supported` / `skip_reason` record why a configuration was
+    skipped rather than silently omitted."""
+
+    __tablename__ = "quantization_results"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("benchmark_jobs.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    quantization_method: Mapped[str] = mapped_column(String(50), nullable=False)
+    supported: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    skip_reason: Mapped[str | None] = mapped_column(Text)
+    model_load_time_seconds: Mapped[float | None] = mapped_column(Float)
+    gpu_memory_mb: Mapped[float | None] = mapped_column(Float)
+    peak_gpu_memory_mb: Mapped[float | None] = mapped_column(Float)
+    model_size_disk_gb: Mapped[float | None] = mapped_column(Float)
+    quality_score: Mapped[float | None] = mapped_column(Float)
+    quality_details: Mapped[dict | None] = mapped_column(JSONB)
+    hardware_metadata: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+
+    job: Mapped["BenchmarkJob"] = relationship(back_populates="quantization_result")
 
 
 class BenchmarkReport(UUIDPKMixin, Base):
