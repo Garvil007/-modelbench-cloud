@@ -7,12 +7,13 @@ export interface InferenceEngine {
   description: string | null;
   engine_type: EngineType;
   model_path: string | null;
-  endpoint_url: string | null;
   dtype: string;
   device: string;
   timeout_seconds: number;
   max_retries: number;
   is_active: boolean;
+  /** Set while the engine cannot run, e.g. without a connected GPU worker. */
+  unavailable_reason: string | null;
   created_at: string;
 }
 

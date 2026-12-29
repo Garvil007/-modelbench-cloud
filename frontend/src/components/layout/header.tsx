@@ -17,11 +17,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SearchBar } from "@/components/data-display/search-bar";
+import { useCurrentUser } from "@/components/auth/auth-gate";
 import { getNavItem } from "@/lib/nav-config";
+import { clearToken } from "@/lib/session";
 import { useState } from "react";
 
 export function Header() {
   const pathname = usePathname();
+  const user = useCurrentUser();
   const [search, setSearch] = useState("");
   const navItem = getNavItem(pathname);
   const title = navItem?.title ?? "ModelBench Cloud";
@@ -77,10 +80,12 @@ export function Header() {
           />
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Account</DropdownMenuLabel>
+              <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem render={<Link href="/settings" />}>Profile</DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/settings" />}>Settings</DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/settings" />}>
+                Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={clearToken}>Sign out</DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>

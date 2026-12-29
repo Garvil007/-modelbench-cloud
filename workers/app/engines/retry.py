@@ -44,8 +44,7 @@ async def call_with_retries[T](
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code not in _RETRYABLE_STATUS or attempt >= max_retries:
                 raise EngineConnectionError(
-                    f"Engine endpoint returned {exc.response.status_code}: "
-                    f"{exc.response.text[:500]}"
+                    f"Engine endpoint returned {exc.response.status_code}"
                 ) from exc
         except httpx.TransportError as exc:
             if attempt >= max_retries:

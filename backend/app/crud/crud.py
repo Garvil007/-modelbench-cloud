@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -109,6 +109,24 @@ async def get_inference_engine(db: AsyncSession, engine_id: uuid.UUID) -> Infere
     return engine
 
 
+# Workers sample every few seconds. A GPU that has been silent this long is
+# offline, whatever its last reading said.
+GPU_SAMPLE_MAX_AGE = timedelta(seconds=60)
+
+
+async def reporting_gpu_ids(db: AsyncSession) -> set[uuid.UUID]:
+    """GPUs that a connected worker is reporting right now."""
+    result = await db.execute(
+        select(GpuMonitoringSample.gpu_device_id)
+        .where(
+            GpuMonitoringSample.gpu_device_id.is_not(None),
+            GpuMonitoringSample.recorded_at >= datetime.now(UTC) - GPU_SAMPLE_MAX_AGE,
+        )
+        .distinct()
+    )
+    return {device_id for device_id in result.scalars() if device_id is not None}
+
+
 async def list_gpu_devices(db: AsyncSession) -> list[GpuDevice]:
     result = await db.execute(select(GpuDevice).order_by(GpuDevice.name))
     return list(result.scalars().all())
@@ -124,9 +142,13 @@ async def get_gpu_device(db: AsyncSession, device_id: uuid.UUID) -> GpuDevice:
 async def get_latest_gpu_sample(
     db: AsyncSession, device_id: uuid.UUID
 ) -> GpuMonitoringSample | None:
+    """The current reading, or None once the device has stopped reporting."""
     result = await db.execute(
         select(GpuMonitoringSample)
-        .where(GpuMonitoringSample.gpu_device_id == device_id)
+        .where(
+            GpuMonitoringSample.gpu_device_id == device_id,
+            GpuMonitoringSample.recorded_at >= datetime.now(UTC) - GPU_SAMPLE_MAX_AGE,
+        )
         .order_by(desc(GpuMonitoringSample.recorded_at))
         .limit(1)
     )
@@ -175,20 +197,17 @@ async def get_latest_cpu_sample(db: AsyncSession) -> GpuMonitoringSample | None:
 
 
 async def get_gpu_monitor_status(db: AsyncSession) -> dict:
-    device_count_result = await db.execute(
-        select(func.count()).select_from(GpuDevice).where(GpuDevice.is_available.is_(True))
-    )
-    device_count = device_count_result.scalar_one()
+    device_count = len(await reporting_gpu_ids(db))
 
     last_sample_result = await db.execute(select(func.max(GpuMonitoringSample.recorded_at)))
     last_sample_at = last_sample_result.scalar_one()
 
-    gpu_available = device_count > 0 and last_sample_at is not None
+    gpu_available = device_count > 0
     reason = None
     if not gpu_available:
         reason = (
-            "No NVIDIA GPU reported by the worker's NVML monitoring service "
-            "(no GPU present, driver/NVML missing, or the monitoring task hasn't run yet)."
+            "No connected worker is reporting an NVIDIA GPU (no worker running, "
+            "no GPU on its machine, or the driver/NVML is missing)."
         )
     return {
         "gpu_available": gpu_available,

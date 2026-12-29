@@ -6,13 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud import crud
 from app.db.session import get_db
+from app.models import GpuDevice
 from app.schemas.common import ApiEnvelope
 from app.schemas.gpu import (
     CpuSnapshot,
     GpuDeviceRead,
     GpuDeviceSnapshot,
-    GpuMonitorStatus,
     GpuMonitoringSampleRead,
+    GpuMonitorStatus,
     GpuPeakMetrics,
     JobResourceUsage,
 )
@@ -20,12 +21,20 @@ from app.schemas.gpu import (
 router = APIRouter(prefix="/gpu", tags=["gpu"])
 
 
+def _read_device(device: GpuDevice, reporting: set[uuid.UUID]) -> GpuDeviceRead:
+    """A device row outlives its machine, so availability comes from recent samples."""
+    return GpuDeviceRead.model_validate(device).model_copy(
+        update={"is_available": device.id in reporting}
+    )
+
+
 @router.get("/devices", response_model=ApiEnvelope[list[GpuDeviceRead]])
 async def list_gpu_devices(
     db: AsyncSession = Depends(get_db),
 ) -> ApiEnvelope[list[GpuDeviceRead]]:
     devices = await crud.list_gpu_devices(db)
-    return ApiEnvelope(success=True, data=[GpuDeviceRead.model_validate(d) for d in devices])
+    reporting = await crud.reporting_gpu_ids(db)
+    return ApiEnvelope(success=True, data=[_read_device(d, reporting) for d in devices])
 
 
 @router.get("/status", response_model=ApiEnvelope[GpuMonitorStatus])
@@ -45,7 +54,7 @@ async def get_gpu_device_snapshot(
     latest = await crud.get_latest_gpu_sample(db, device_id)
     peak = await crud.get_gpu_peak_metrics(db, device_id)
     snapshot = GpuDeviceSnapshot(
-        device=GpuDeviceRead.model_validate(device),
+        device=_read_device(device, await crud.reporting_gpu_ids(db)),
         current=GpuMonitoringSampleRead.model_validate(latest) if latest else None,
         peak=GpuPeakMetrics(**peak),
     )

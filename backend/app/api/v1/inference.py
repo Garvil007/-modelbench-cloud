@@ -5,12 +5,14 @@ import celery.exceptions
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import limit_jobs
 from app.core.celery_client import celery_client
 from app.core.exceptions import UpstreamServiceError
 from app.crud import crud
 from app.db.session import get_db
 from app.schemas.common import ApiEnvelope
 from app.schemas.inference import GenerateRequest, GenerateResult
+from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/inference", tags=["inference"])
 logger = logging.getLogger("app.inference")
@@ -18,7 +20,9 @@ logger = logging.getLogger("app.inference")
 GENERATE_TIMEOUT_SECONDS = 120
 
 
-@router.post("/generate", response_model=ApiEnvelope[GenerateResult])
+@router.post(
+    "/generate", response_model=ApiEnvelope[GenerateResult], dependencies=[Depends(limit_jobs)]
+)
 async def generate(
     payload: GenerateRequest, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[GenerateResult]:
@@ -30,11 +34,12 @@ async def generate(
     engine directly, keeping GPU workers independent from the API process.
     """
     await crud.get_model(db, payload.model_id)
-    await crud.get_inference_engine(db, payload.engine_id)
+    options = await dispatch_options(db, payload.engine_id)
 
     async_result = celery_client.send_task(
         "inference.generate",
         args=[str(payload.engine_id), payload.prompt, payload.temperature, payload.max_tokens],
+        **options,
     )
     try:
         result = await asyncio.to_thread(async_result.get, timeout=GENERATE_TIMEOUT_SECONDS)

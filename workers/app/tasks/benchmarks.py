@@ -11,6 +11,7 @@ from app.benchmark.metrics import RequestObservation
 from app.celery_app import celery_app
 from app.db import engine
 from app.engines import EngineConfig, ResourceUsage
+from app.engines.types import EngineNotAvailableError
 from app.tasks.gpu_summary import load_gpu_summary
 from app.tasks.inference import build_engine_config
 
@@ -209,7 +210,11 @@ def run_benchmark_job(self, job_id: str) -> None:
         )
         return
 
-    engine_config = build_engine_config(engine_row)
+    try:
+        engine_config = build_engine_config(engine_row)
+    except EngineNotAvailableError as exc:
+        set_job_status(job_id, "failed", error_message=str(exc), completed_at=_now())
+        return
 
     set_job_status(job_id, "initializing", started_at=_now())
     set_job_status(job_id, "running")

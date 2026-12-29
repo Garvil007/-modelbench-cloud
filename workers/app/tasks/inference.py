@@ -4,6 +4,7 @@ import time
 from sqlalchemy import text
 
 from app.celery_app import celery_app
+from app.core.config import get_worker_settings
 from app.db import engine
 from app.engines import (
     EngineConfig,
@@ -11,6 +12,7 @@ from app.engines import (
     GenerationRequest,
     create_engine,
 )
+from app.engines.policy import check_engine_allowed, resolve_api_key
 
 
 def _load_engine_row(engine_id: str) -> dict:
@@ -26,18 +28,22 @@ def _load_engine_row(engine_id: str) -> dict:
 
 
 def build_engine_config(row: dict, quantization: str | None = None) -> EngineConfig:
-    return EngineConfig(
+    """Every job builds its engine here, so this is where the worker refuses a
+    model or address it was not configured for."""
+    config = EngineConfig(
         engine_type=EngineType(row["engine_type"]),
         name=row["name"],
         model_path=row.get("model_path"),
         endpoint_url=row.get("endpoint_url"),
-        api_key=row.get("api_key"),
+        api_key=resolve_api_key(row.get("api_key")),
         dtype=row.get("dtype") or "auto",
         device=row.get("device") or "auto",
         timeout_seconds=float(row.get("timeout_seconds") or 30),
         max_retries=int(row.get("max_retries") or 2),
         quantization=quantization,
     )
+    check_engine_allowed(config, get_worker_settings())
+    return config
 
 
 async def _run_generate(

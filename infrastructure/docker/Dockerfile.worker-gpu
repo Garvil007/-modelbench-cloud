@@ -1,0 +1,36 @@
+# GPU worker. The image contains CUDA; the driver comes from the host.
+#
+# Host requirements:
+#   - an NVIDIA GPU with a driver that supports CUDA 12.4 (550 or newer)
+#   - the NVIDIA Container Toolkit
+#   - the container started with GPU access: `docker run --gpus all`, or the
+#     device reservation in infrastructure/compose.worker.yml
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/models/huggingface \
+    FASTEMBED_CACHE_PATH=/models/fastembed \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+RUN useradd --create-home --uid 10001 app \
+    && mkdir /models && chown app /models
+WORKDIR /app
+
+COPY workers/requirements.txt workers/requirements-transformers.txt ./
+# The Linux torch wheel on PyPI is the CUDA 12.4 build.
+RUN pip install --no-cache-dir -r requirements-transformers.txt
+
+COPY workers/app ./app
+
+USER app
+VOLUME /models
+
+ENV WORKER_QUEUE=gpu
+
+HEALTHCHECK --interval=60s --timeout=20s --start-period=60s --retries=3 \
+    CMD python -m app.healthcheck
+
+# One job at a time: two models on one GPU distort each other's measurements.
+CMD ["sh", "-c", "python -m app.gpu_check && exec celery -A app.celery_app worker --concurrency=1 --loglevel=\"${LOG_LEVEL:-INFO}\""]

@@ -13,6 +13,7 @@ import type { InferenceEngine } from "@/lib/inference-types";
 import type { SupportedQuantization } from "@/lib/quantization-types";
 import { errorMessage, useApi } from "@/hooks/use-api";
 import { ErrorNote, Field, Select } from "@/components/evaluation/shared";
+import { EngineOptions, defaultEngineId } from "@/components/data-display/engine-options";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -38,7 +39,7 @@ export function RunForm({
   const [form, setForm] = useState({
     name: "",
     modelId: models[0].id,
-    engineId: engines[0].id,
+    engineId: defaultEngineId(engines),
     quantization: "",
     baselineId: "",
     judgeId: "",
@@ -127,11 +128,7 @@ export function RunForm({
               value={form.engineId}
               onChange={(e) => update({ engineId: e.target.value, quantization: "" })}
             >
-              {engines.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name} ({e.engine_type})
-                </option>
-              ))}
+              <EngineOptions engines={engines} />
             </Select>
           </Field>
           <Field

@@ -9,7 +9,7 @@ from app.benchmark.quantization_runner import QuantizationRunResult
 from app.celery_app import celery_app
 from app.db import engine
 from app.engines import EngineConfig
-from app.engines.types import LoadMetrics, ResourceUsage
+from app.engines.types import EngineNotAvailableError, LoadMetrics, ResourceUsage
 from app.tasks.benchmarks import _now, hardware_metadata, save_benchmark_result, set_job_status
 from app.tasks.inference import build_engine_config
 
@@ -168,6 +168,12 @@ def run_quantization_comparison(self, comparison_id: str) -> None:
         _set_comparison(
             comparison_id, "failed", error_message="Inference engine not found", completed_at=_now()
         )
+        return
+
+    try:
+        build_engine_config(engine_row)
+    except EngineNotAvailableError as exc:
+        _set_comparison(comparison_id, "failed", error_message=str(exc), completed_at=_now())
         return
 
     _set_comparison(comparison_id, "running", started_at=_now())

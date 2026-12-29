@@ -1,16 +1,37 @@
+# CPU worker. For GPU inference use Dockerfile.worker-gpu.
 FROM python:3.12-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/models/huggingface \
+    FASTEMBED_CACHE_PATH=/models/fastembed
+
+RUN useradd --create-home --uid 10001 app \
+    && mkdir /models && chown app /models
 WORKDIR /app
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-
-COPY workers/requirements.txt .
+COPY workers/requirements.txt workers/requirements-transformers.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
+
+# The local Transformers engine. Set to 0 for a much smaller worker that only
+# talks to vLLM or SGLang servers.
+ARG INSTALL_TRANSFORMERS=1
+RUN if [ "$INSTALL_TRANSFORMERS" = "1" ]; then \
+        pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu \
+        && pip install --no-cache-dir -r requirements-transformers.txt; \
+    fi
 
 COPY workers/app ./app
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD python -m app.healthcheck || exit 1
+USER app
+VOLUME /models
 
-CMD ["celery", "-A", "app.celery_app", "worker", "-B", "--loglevel=info"]
+# WORKER_CONCURRENCY above 1 lets benchmarks run at the same time, where they
+# slow each other down and distort the measurements.
+ENV WORKER_QUEUE=celery \
+    WORKER_CONCURRENCY=1
+
+HEALTHCHECK --interval=60s --timeout=20s --start-period=30s --retries=3 \
+    CMD python -m app.healthcheck
+
+CMD ["sh", "-c", "exec celery -A app.celery_app worker --concurrency=\"$WORKER_CONCURRENCY\" --loglevel=\"${LOG_LEVEL:-INFO}\""]

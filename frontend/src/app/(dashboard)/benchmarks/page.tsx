@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FlaskConical } from "lucide-react";
+import { errorMessage } from "@/hooks/use-api";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { RegisteredModel } from "@/lib/huggingface-types";
 import type { InferenceEngine } from "@/lib/inference-types";
@@ -13,9 +14,13 @@ import type {
 } from "@/lib/benchmark-types";
 import { TERMINAL_STATUSES } from "@/lib/benchmark-types";
 import { PageHeader } from "@/components/layout/page-header";
+import { TableRowsSkeleton } from "@/components/data-display/loading-state";
 import { EmptyState } from "@/components/data-display/empty-state";
 import { BenchmarkWizard } from "@/components/benchmark/benchmark-wizard";
-import { BenchmarkProgress, BenchmarkResultsView } from "@/components/benchmark/benchmark-results";
+import {
+  BenchmarkProgress,
+  BenchmarkResultsView,
+} from "@/components/benchmark/benchmark-results";
 
 const POLL_INTERVAL_MS = 1500;
 
@@ -26,6 +31,7 @@ export default function BenchmarksPage() {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState<BenchmarkJob | null>(null);
   const [result, setResult] = useState<BenchmarkJobDetail["result"]>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,8 +45,11 @@ export default function BenchmarksPage() {
       setModels(modelList);
       setEngines(engineList);
       setGpuDevices(gpuList);
+      setIsLoaded(true);
     }
-    void load();
+    load().catch((caught: unknown) =>
+      setError(errorMessage(caught, "Could not load this page"))
+    );
   }, []);
 
   useEffect(() => {
@@ -99,7 +108,9 @@ export default function BenchmarksPage() {
       <PageHeader title="Benchmark Lab" description="Configure and run benchmark jobs." />
 
       <div className="flex flex-col gap-6 px-6">
-        {models.length === 0 || engines.length === 0 ? (
+        {!isLoaded ? (
+          !error && <TableRowsSkeleton />
+        ) : models.length === 0 || engines.length === 0 ? (
           <EmptyState
             icon={FlaskConical}
             title="Nothing to benchmark yet"
@@ -116,7 +127,9 @@ export default function BenchmarksPage() {
         )}
 
         {error && (
-          <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">{error}</p>
+          <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">
+            {error}
+          </p>
         )}
 
         {activeJob && <BenchmarkProgress job={activeJob} />}

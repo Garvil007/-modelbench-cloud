@@ -156,7 +156,8 @@ class TransformersEngine(InferenceEngine):
     async def load_model(self) -> None:
         torch, model_cls, tokenizer_cls = self._import_backend()
         quant_config = self._quantization_config()
-        load_kwargs: dict = {}
+        # Never run Python code that ships inside a model repository.
+        load_kwargs: dict = {"trust_remote_code": False}
         if quant_config is not None:
             load_kwargs["quantization_config"] = quant_config
             load_kwargs["device_map"] = self._resolved_device
@@ -164,7 +165,9 @@ class TransformersEngine(InferenceEngine):
             load_kwargs["dtype"] = getattr(torch, self._resolved_dtype)
 
         def _load():
-            tokenizer = tokenizer_cls.from_pretrained(self.config.model_path)
+            tokenizer = tokenizer_cls.from_pretrained(
+                self.config.model_path, trust_remote_code=False
+            )
             model = model_cls.from_pretrained(self.config.model_path, **load_kwargs)
             if quant_config is None:
                 model.to(self._resolved_device)

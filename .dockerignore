@@ -1,0 +1,12 @@
+# Only the paths the Dockerfiles copy are sent to the build, so .env files,
+# virtual environments and git history cannot end up in an image.
+*
+!backend/requirements.txt
+!backend/alembic.ini
+!backend/app
+!backend/migrations
+!workers/requirements.txt
+!workers/requirements-transformers.txt
+!workers/app
+**/__pycache__
+**/.env*

@@ -3,12 +3,12 @@
 ## System overview
 
 Three independently deployable services. The API never runs GPU inference;
-Celery workers (CPU always-on, GPU optional/local) pull jobs from Redis,
+Celery workers (CPU always-on, GPU optional) pull jobs from Redis,
 run inference through an adapter, and persist results to Postgres.
 
 ```
 Frontend (Next.js, Vercel)
-   │ HTTP / WebSocket
+   │ HTTPS, bearer token
    ▼
 API (FastAPI, Docker) ──► PostgreSQL (benchmark configs, results)
    │ enqueue
@@ -35,6 +35,9 @@ app/
 │   ├── config.py       # Pydantic settings (env-driven)
 │   ├── logging.py
 │   ├── exceptions.py    # NotFoundError/ConflictError -> ApiEnvelope handlers
+│   ├── security.py      # password hashing, session tokens
+│   ├── rate_limit.py    # per-minute limits kept in Redis
+│   ├── middleware.py    # request size limit, security headers
 │   └── celery_client.py # thin Celery producer (send_task / revoke)
 ├── db/
 │   ├── session.py       # async SQLAlchemy engine/session + health check
@@ -75,7 +78,8 @@ Every response uses a consistent envelope:
 
 Implemented endpoints:
 
-- `GET /api/v1/health` → `{ status, database: bool, redis: bool }`
+- `GET /api/v1/health` → `{ status, database, redis, worker, gpu_worker }`
+- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
 - `GET /api/v1/models`, `POST /api/v1/models`, `GET /api/v1/models/{id}`
 - `POST /api/v1/models/from-huggingface` — registers a model from the Hugging Face Hub
 - `GET /api/v1/huggingface/models` — search the Hub (filters: `q`, `task`, `architecture`, `min_params`, `max_params`; paginated)
@@ -91,7 +95,10 @@ Implemented endpoints:
 - `POST /api/v1/evaluations/{id}/cancel`, `GET /api/v1/evaluations/{id}/responses`
 - `GET /api/v1/evaluations/{id}/comparison`, `GET /api/v1/evaluations/{id}/comparison/examples`
 
-Full interactive docs: `GET /docs` (Swagger UI) and `GET /openapi.json`.
+Every endpoint except `/health` and `/auth/login` needs
+`Authorization: Bearer <token>`.
+
+Full interactive docs outside production: `GET /docs` and `GET /openapi.json`.
 
 ## Database design
 
@@ -112,11 +119,14 @@ Redis, never fabricated. Only models the user explicitly registers are
 written to Postgres; a Hub search result stays ephemeral (Redis-cached)
 until it's registered.
 
-There is no GPU-backed inference engine available in this environment, so
-`benchmarks.run` executes a real CPU floating-point workload (matrix
-multiplies sized by the job's token counts) and records genuinely measured
-wall-clock latency/throughput — it never fabricates results. Metrics that
-cannot be honestly measured here (e.g. GPU utilization) are simply omitted.
+Jobs run on the real inference engine and store only what was measured; a value
+that could not be measured is left out.
+
+Two queues connect the API and the workers: `gpu` for engines whose `device`
+starts with `cuda`, and `celery` for everything else. Each worker refreshes a
+Redis key that expires after 30 seconds. The API uses it to report connected
+workers and refuses GPU jobs without a GPU worker. Workers check the model or
+server of each job against their own allowlist before running it.
 
 Quality evaluation adds `evaluation_datasets`, `evaluation_examples`,
 `evaluation_runs` and `evaluation_responses`
@@ -168,6 +178,8 @@ dark-mode variant via `next-themes` (see `src/app/globals.css`).
 | 14 | Report generation, settings page, polish |
 
 ## Infrastructure
+
+See [deployment.md](deployment.md) for the steps.
 
 - Frontend: Vercel.
 - API/worker: any Docker host — never Vercel serverless for GPU/Celery work.

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { errorMessage } from "@/hooks/use-api";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { RegisteredModel } from "@/lib/huggingface-types";
 import type { GenerateResult, InferenceEngine } from "@/lib/inference-types";
+import { EngineOptions, defaultEngineId } from "@/components/data-display/engine-options";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,9 +36,11 @@ export default function PlaygroundPage() {
       setModels(modelList);
       setEngines(engineList);
       if (modelList.length > 0) setModelId(modelList[0].id);
-      if (engineList.length > 0) setEngineId(engineList[0].id);
+      setEngineId(defaultEngineId(engineList));
     }
-    void load();
+    load().catch((caught: unknown) =>
+      setError(errorMessage(caught, "Could not load this page"))
+    );
   }, []);
 
   async function handleGenerate() {
@@ -108,11 +112,7 @@ export default function PlaygroundPage() {
                 onChange={(e) => setEngineId(e.target.value)}
               >
                 {engines.length === 0 && <option value="">No engines configured</option>}
-                {engines.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name} ({e.engine_type})
-                  </option>
-                ))}
+                <EngineOptions engines={engines} />
               </select>
             </div>
 
@@ -164,7 +164,9 @@ export default function PlaygroundPage() {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">{error}</p>
+              <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">
+                {error}
+              </p>
             )}
 
             {result && (

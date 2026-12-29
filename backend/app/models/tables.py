@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    DateTime,
     Enum,
     Float,
     ForeignKey,
@@ -149,7 +150,7 @@ class GpuMonitoringSample(UUIDPKMixin, Base):
         UUID(as_uuid=True), ForeignKey("benchmark_jobs.id", ondelete="SET NULL"), index=True
     )
     recorded_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), nullable=False, index=True
+        DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
     gpu_utilization_percent: Mapped[float | None] = mapped_column(Float)
     gpu_memory_total_mb: Mapped[float | None] = mapped_column(Float)
@@ -213,8 +214,8 @@ class LoadTest(UUIDPKMixin, TimestampMixin, Base):
         index=True,
     )
     error_message: Mapped[str | None] = mapped_column(Text)
-    started_at: Mapped[datetime | None] = mapped_column()
-    completed_at: Mapped[datetime | None] = mapped_column()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     jobs: Mapped[list["BenchmarkJob"]] = relationship(
         back_populates="load_test", order_by="BenchmarkJob.created_at"
@@ -301,9 +302,7 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     quantization_result: Mapped["QuantizationResult | None"] = relationship(
         back_populates="job", uselist=False, cascade="all, delete-orphan"
     )
-    gpu_samples: Mapped[list["GpuMonitoringSample"]] = relationship(
-        back_populates="benchmark_job"
-    )
+    gpu_samples: Mapped[list["GpuMonitoringSample"]] = relationship(back_populates="benchmark_job")
 
 
 class BenchmarkResult(UUIDPKMixin, Base):
@@ -417,8 +416,8 @@ class QuantizationComparison(UUIDPKMixin, TimestampMixin, Base):
         index=True,
     )
     error_message: Mapped[str | None] = mapped_column(Text)
-    started_at: Mapped[datetime | None] = mapped_column()
-    completed_at: Mapped[datetime | None] = mapped_column()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     jobs: Mapped[list["BenchmarkJob"]] = relationship(
         back_populates="quantization_comparison", order_by="BenchmarkJob.created_at"
@@ -451,7 +450,9 @@ class QuantizationResult(UUIDPKMixin, Base):
     quality_score: Mapped[float | None] = mapped_column(Float)
     quality_details: Mapped[dict | None] = mapped_column(JSONB)
     hardware_metadata: Mapped[dict | None] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     job: Mapped["BenchmarkJob"] = relationship(back_populates="quantization_result")
 

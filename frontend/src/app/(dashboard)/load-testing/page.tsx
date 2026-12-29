@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Gauge } from "lucide-react";
+import { errorMessage } from "@/hooks/use-api";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { RegisteredModel } from "@/lib/huggingface-types";
 import type { InferenceEngine } from "@/lib/inference-types";
 import type { LoadTest, LoadTestCreate, LoadTestDetail } from "@/lib/load-test-types";
 import { LOAD_TEST_TERMINAL_STATUSES } from "@/lib/load-test-types";
 import { PageHeader } from "@/components/layout/page-header";
+import { TableRowsSkeleton } from "@/components/data-display/loading-state";
 import { EmptyState } from "@/components/data-display/empty-state";
 import { StatusBadge } from "@/components/data-display/status-badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,10 @@ import { LoadTestCharts } from "@/components/load-test/load-test-charts";
 
 const POLL_INTERVAL_MS = 1500;
 
-const STATUS_MAP: Record<string, { status: "neutral" | "running" | "success" | "error"; label: string }> = {
+const STATUS_MAP: Record<
+  string,
+  { status: "neutral" | "running" | "success" | "error"; label: string }
+> = {
   pending: { status: "neutral", label: "Pending" },
   queued: { status: "neutral", label: "Queued" },
   initializing: { status: "running", label: "Initializing" },
@@ -30,9 +35,12 @@ const STATUS_MAP: Record<string, { status: "neutral" | "running" | "success" | "
 export default function LoadTestingPage() {
   const [models, setModels] = useState<RegisteredModel[]>([]);
   const [engines, setEngines] = useState<InferenceEngine[]>([]);
-  const [concurrencyOptions, setConcurrencyOptions] = useState<number[]>([1, 2, 4, 8, 16, 32]);
+  const [concurrencyOptions, setConcurrencyOptions] = useState<number[]>([
+    1, 2, 4, 8, 16, 32,
+  ]);
   const [pastRuns, setPastRuns] = useState<LoadTest[]>([]);
   const [activeLoadTest, setActiveLoadTest] = useState<LoadTest | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedForCompare, setSelectedForCompare] = useState<string[]>([]);
@@ -50,17 +58,23 @@ export default function LoadTestingPage() {
       setEngines(engineList);
       setConcurrencyOptions(options);
       setPastRuns(runs);
+      setIsLoaded(true);
     }
-    void load();
+    load().catch((caught: unknown) =>
+      setError(errorMessage(caught, "Could not load this page"))
+    );
   }, []);
 
   useEffect(() => {
-    if (!activeLoadTest || LOAD_TEST_TERMINAL_STATUSES.includes(activeLoadTest.status)) return;
+    if (!activeLoadTest || LOAD_TEST_TERMINAL_STATUSES.includes(activeLoadTest.status))
+      return;
     let cancelled = false;
 
     async function poll() {
       try {
-        const updated = await apiFetch<LoadTest>(`/api/v1/load-tests/${activeLoadTest!.id}`);
+        const updated = await apiFetch<LoadTest>(
+          `/api/v1/load-tests/${activeLoadTest!.id}`
+        );
         if (cancelled) return;
         setActiveLoadTest(updated);
         if (!LOAD_TEST_TERMINAL_STATUSES.includes(updated.status)) {
@@ -120,9 +134,12 @@ export default function LoadTestingPage() {
   async function handleCancel() {
     if (!activeLoadTest) return;
     try {
-      const updated = await apiFetch<LoadTest>(`/api/v1/load-tests/${activeLoadTest.id}/cancel`, {
-        method: "POST",
-      });
+      const updated = await apiFetch<LoadTest>(
+        `/api/v1/load-tests/${activeLoadTest.id}/cancel`,
+        {
+          method: "POST",
+        }
+      );
       setActiveLoadTest(updated);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to cancel load test");
@@ -135,8 +152,11 @@ export default function LoadTestingPage() {
     );
   }
 
-  const mapped = activeLoadTest ? STATUS_MAP[activeLoadTest.status] ?? STATUS_MAP.pending : null;
-  const isActiveRunning = activeLoadTest && !LOAD_TEST_TERMINAL_STATUSES.includes(activeLoadTest.status);
+  const mapped = activeLoadTest
+    ? (STATUS_MAP[activeLoadTest.status] ?? STATUS_MAP.pending)
+    : null;
+  const isActiveRunning =
+    activeLoadTest && !LOAD_TEST_TERMINAL_STATUSES.includes(activeLoadTest.status);
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -146,7 +166,9 @@ export default function LoadTestingPage() {
       />
 
       <div className="flex flex-col gap-6 px-6">
-        {models.length === 0 || engines.length === 0 ? (
+        {!isLoaded ? (
+          !error && <TableRowsSkeleton />
+        ) : models.length === 0 || engines.length === 0 ? (
           <EmptyState
             icon={Gauge}
             title="Nothing to load-test yet"
@@ -163,7 +185,9 @@ export default function LoadTestingPage() {
         )}
 
         {error && (
-          <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">{error}</p>
+          <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">
+            {error}
+          </p>
         )}
 
         {activeLoadTest && mapped && (
@@ -214,7 +238,9 @@ export default function LoadTestingPage() {
                       onChange={() => toggleCompare(run.id)}
                     />
                     <span>{run.name || run.id.slice(0, 8)}</span>
-                    <StatusBadge status={(STATUS_MAP[run.status] ?? STATUS_MAP.pending).status}>
+                    <StatusBadge
+                      status={(STATUS_MAP[run.status] ?? STATUS_MAP.pending).status}
+                    >
                       {(STATUS_MAP[run.status] ?? STATUS_MAP.pending).label}
                     </StatusBadge>
                     <span className="text-xs text-muted-foreground">

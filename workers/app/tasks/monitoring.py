@@ -3,7 +3,6 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 
-from app.celery_app import celery_app
 from app.core.config import get_worker_settings
 from app.db import engine
 from app.services.resource_monitor import sample_cpu, sample_gpu
@@ -15,15 +14,18 @@ def _now() -> datetime:
 
 def _current_running_job_id() -> str | None:
     """Best-effort attribution: the most recently started benchmark job
-    still marked running, if any. A sample taken while nothing is running
+    still marked running on this kind of worker, if any. A sample taken while nothing is running
     is still recorded (gpu_device activity doesn't pause between jobs),
     just with no job id attached."""
     with engine.connect() as conn:
         return conn.execute(
             text(
-                "SELECT id FROM benchmark_jobs WHERE status = 'running' "
-                "ORDER BY started_at DESC LIMIT 1"
-            )
+                "SELECT j.id FROM benchmark_jobs j "
+                "JOIN inference_engines e ON e.id = j.inference_engine_id "
+                "WHERE j.status = 'running' AND (e.device LIKE 'cuda%') = :uses_gpu "
+                "ORDER BY j.started_at DESC LIMIT 1"
+            ),
+            {"uses_gpu": get_worker_settings().worker_queue == "gpu"},
         ).scalar_one_or_none()
 
 
@@ -113,14 +115,12 @@ def _prune_old_samples(retention_hours: float) -> None:
         )
 
 
-@celery_app.task(name="monitoring.sample")
 def sample_resources() -> None:
-    """Takes one resource-usage reading and persists it. Runs on a
-    schedule (see celery_app.conf.beat_schedule) at a configurable
-    interval -- never on every request or in a tight loop, so monitoring
-    itself stays cheap. A machine with no NVIDIA GPU still gets a CPU-only
-    row; a GPU machine gets one row per device, each carrying the same
-    CPU reading. No metric is ever fabricated: an unsupported one is
+    """Takes one resource-usage reading and persists it. Called by the
+    worker's reporter thread at a configurable interval -- never on every
+    request or in a tight loop, so monitoring itself stays cheap. A machine
+    with no NVIDIA GPU still gets a CPU-only row; a GPU machine gets one row
+    per device, each carrying the same CPU reading. No metric is ever fabricated: an unsupported one is
     simply null, and the caller can tell "no GPU" from "GPU didn't report
     this one metric"."""
     settings = get_worker_settings()

@@ -5,9 +5,13 @@ import { Boxes, ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react"
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/data-display/empty-state";
 import { CardSkeleton } from "@/components/data-display/loading-state";
-import { RegisteredModelCard, DiscoveredModelCard } from "@/components/data-display/model-card";
+import {
+  RegisteredModelCard,
+  DiscoveredModelCard,
+} from "@/components/data-display/model-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import { errorMessage } from "@/hooks/use-api";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { HFSearchResult, RegisteredModel } from "@/lib/huggingface-types";
 
@@ -34,6 +38,7 @@ export default function ModelsPage() {
   // Workspace (registered) state
   const [workspaceModels, setWorkspaceModels] = useState<RegisteredModel[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(true);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [workspaceSearch, setWorkspaceSearch] = useState("");
 
   // Discover (Hugging Face) state
@@ -58,8 +63,9 @@ export default function ModelsPage() {
     try {
       const models = await apiFetch<RegisteredModel[]>("/api/v1/models?limit=200");
       setWorkspaceModels(models);
-    } catch {
-      setWorkspaceModels([]);
+      setWorkspaceError(null);
+    } catch (caught) {
+      setWorkspaceError(errorMessage(caught, "Models could not be loaded"));
     } finally {
       setWorkspaceLoading(false);
     }
@@ -88,13 +94,17 @@ export default function ModelsPage() {
         params.set("limit", String(PAGE_SIZE));
         params.set("offset", String(offset));
 
-        const data = await apiFetch<HFSearchResult>(`/api/v1/huggingface/models?${params.toString()}`, {
-          signal: controller.signal,
-        });
+        const data = await apiFetch<HFSearchResult>(
+          `/api/v1/huggingface/models?${params.toString()}`,
+          {
+            signal: controller.signal,
+          }
+        );
         setResult(data);
       } catch (err) {
         if (err instanceof ApiError) setDiscoverError(err.message);
-        else if (!(err instanceof DOMException)) setDiscoverError("Search failed. Try again.");
+        else if (!(err instanceof DOMException))
+          setDiscoverError("Search failed. Try again.");
       } finally {
         setDiscoverLoading(false);
       }
@@ -112,14 +122,15 @@ export default function ModelsPage() {
 
   async function handleRegister(hfModelId: string) {
     setRegisteringId(hfModelId);
+    setDiscoverError(null);
     try {
       await apiFetch("/api/v1/models/from-huggingface", {
         method: "POST",
         body: JSON.stringify({ hf_model_id: hfModelId }),
       });
       await loadWorkspace();
-    } catch {
-      // Error surfaces implicitly: the button stays actionable so the user can retry.
+    } catch (caught) {
+      setDiscoverError(errorMessage(caught, "The model could not be registered"));
     } finally {
       setRegisteringId(null);
     }
@@ -158,6 +169,10 @@ export default function ModelsPage() {
                     <CardSkeleton key={i} />
                   ))}
                 </div>
+              ) : workspaceError ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {workspaceError}
+                </p>
               ) : filteredWorkspace.length === 0 ? (
                 <EmptyState
                   icon={Boxes}

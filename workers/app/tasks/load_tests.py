@@ -7,6 +7,7 @@ from sqlalchemy import text
 from app.benchmark import run_benchmark
 from app.celery_app import celery_app
 from app.db import engine
+from app.engines.types import EngineNotAvailableError
 from app.tasks.benchmarks import save_benchmark_result, set_job_progress, set_job_status
 from app.tasks.inference import build_engine_config
 
@@ -114,7 +115,11 @@ def run_load_test(self, load_test_id: str) -> None:
         )
         return
 
-    engine_config = build_engine_config(engine_row)
+    try:
+        engine_config = build_engine_config(engine_row)
+    except EngineNotAvailableError as exc:
+        _set_load_test(load_test_id, "failed", error_message=str(exc), completed_at=_now())
+        return
     _set_load_test(load_test_id, "running", started_at=_now())
 
     for concurrency in load_test["concurrency_levels"]:

@@ -1,4 +1,7 @@
+import ssl
+
 from celery import Celery
+from celery.signals import worker_process_init, worker_ready, worker_shutdown
 
 from app.core.config import get_worker_settings
 
@@ -15,9 +18,12 @@ celery_app = Celery(
         "app.tasks.load_tests",
         "app.tasks.quantization",
         "app.tasks.evaluations",
-        "app.tasks.monitoring",
     ],
 )
+
+# Redis hands a job to a second worker if the first has not finished with it after
+# this long, so it has to outlast the longest benchmark.
+VISIBILITY_TIMEOUT_SECONDS = 24 * 60 * 60
 
 celery_app.conf.update(
     task_serializer="json",
@@ -25,10 +31,33 @@ celery_app.conf.update(
     result_serializer="json",
     timezone="UTC",
     enable_utc=True,
-    beat_schedule={
-        "sample-gpu-resources": {
-            "task": "monitoring.sample",
-            "schedule": settings.gpu_monitor_interval_seconds,
-        },
-    },
+    task_default_queue=settings.worker_queue,
+    # Take one job at a time, so waiting jobs stay available to other workers.
+    worker_prefetch_multiplier=1,
+    broker_transport_options={"visibility_timeout": VISIBILITY_TIMEOUT_SECONDS},
+    broker_connection_retry_on_startup=True,
 )
+
+if settings.redis_url.startswith("rediss://"):
+    # Celery refuses a rediss:// URL without an explicit certificate policy.
+    tls = {"ssl_cert_reqs": ssl.CERT_REQUIRED}
+    celery_app.conf.update(broker_use_ssl=tls, redis_backend_use_ssl=tls)
+
+
+@worker_process_init.connect
+def _drop_inherited_connections(**_: object) -> None:
+    """A forked process must not share the parent's database sockets."""
+    from app.db import engine
+
+    engine.dispose(close=False)
+
+
+@worker_ready.connect
+def _start_reporter(sender: object, **_: object) -> None:
+    from redis import Redis
+
+    from app.services.reporter import WorkerReporter
+
+    reporter = WorkerReporter(settings, Redis.from_url(settings.redis_url))
+    worker_shutdown.connect(lambda **_: reporter.stop(), weak=False)
+    reporter.start()

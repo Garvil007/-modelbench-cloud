@@ -4,6 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import limit_jobs
 from app.core.celery_client import celery_client
 from app.crud import crud
 from app.db.session import get_db
@@ -19,6 +20,7 @@ from app.schemas.quantization import (
     QuantizationResultRead,
     SupportedQuantizationRead,
 )
+from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/quantization-comparisons", tags=["quantization"])
 logger = logging.getLogger("app.quantization")
@@ -83,14 +85,20 @@ async def list_quantization_comparisons(
     )
 
 
-@router.post("", response_model=ApiEnvelope[QuantizationComparisonRead], status_code=201)
+@router.post(
+    "",
+    response_model=ApiEnvelope[QuantizationComparisonRead],
+    status_code=201,
+    dependencies=[Depends(limit_jobs)],
+)
 async def create_quantization_comparison(
     payload: QuantizationComparisonCreate, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[QuantizationComparisonRead]:
+    options = await dispatch_options(db, payload.inference_engine_id)
     comparison = await crud.create_quantization_comparison(db, payload)
 
     try:
-        celery_client.send_task("quantization.run", args=[str(comparison.id)])
+        celery_client.send_task("quantization.run", args=[str(comparison.id)], **options)
         comparison = await crud.mark_quantization_comparison_queued(db, comparison)
     except Exception:
         logger.exception(
@@ -141,7 +149,9 @@ async def get_quantization_comparison_results(
             "peak_gpu_memory_mb": qr.peak_gpu_memory_mb if qr else None,
             "model_size_disk_gb": qr.model_size_disk_gb if qr else None,
             "quality_score": qr.quality_score if qr else None,
-            "throughput_tokens_per_sec": job.result.throughput_tokens_per_sec if job.result else None,
+            "throughput_tokens_per_sec": (
+                job.result.throughput_tokens_per_sec if job.result else None
+            ),
             "latency_p95_ms": job.result.latency_p95_ms if job.result else None,
             "ttft_avg_ms": job.result.ttft_avg_ms if job.result else None,
         }
@@ -150,9 +160,9 @@ async def get_quantization_comparison_results(
             QuantizationMethodResult(
                 quantization=row["quantization"],
                 job=BenchmarkJobRead.model_validate(job),
-                benchmark_result=BenchmarkResultRead.model_validate(job.result)
-                if job.result
-                else None,
+                benchmark_result=(
+                    BenchmarkResultRead.model_validate(job.result) if job.result else None
+                ),
                 quantization_result=QuantizationResultRead.model_validate(qr) if qr else None,
             )
         )

@@ -1,3 +1,50 @@
+# Local development stack: frontend, API, worker, PostgreSQL and Redis.
+#
+#   docker compose up --build
+#   docker compose --profile gpu up --build     # adds the GPU worker
+#
+# Ports are published on 127.0.0.1 only. The credentials below are for local
+# use; see docs/deployment.md for production.
+
+x-database: &database
+  DATABASE_URL: postgresql://${POSTGRES_USER:-modelbench}:${POSTGRES_PASSWORD:-modelbench}@postgres:5432/${POSTGRES_DB:-modelbench}
+
+x-api: &api
+  # Shared by `migrate` and `api`.
+  image: ${COMPOSE_PROJECT_NAME:-modelbench}-api
+  build:
+    context: .
+    dockerfile: infrastructure/docker/Dockerfile.api
+  env_file: &backend-env
+    - path: backend/.env
+      required: false
+  environment:
+    <<: *database
+    ENVIRONMENT: development
+    DEBUG: "false"
+    REDIS_URL: redis://redis:6379/0
+    CORS_ORIGINS: '["http://localhost:${FRONTEND_PORT:-3000}"]'
+
+x-worker: &worker
+  env_file:
+    - path: workers/.env
+      required: false
+  environment: &worker-env
+    <<: *database
+    REDIS_URL: redis://redis:6379/0
+  extra_hosts:
+    # Reaches a vLLM or SGLang server that runs on the host.
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - models:/models
+  # A job that is still running gets this long to finish on `docker compose stop`.
+  stop_grace_period: 1m
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -6,53 +53,78 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-modelbench}
       POSTGRES_DB: ${POSTGRES_DB:-modelbench}
     ports:
-      - "127.0.0.1:15432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-modelbench}"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  api:
-    build:
-      context: .
-      dockerfile: infrastructure/docker/Dockerfile.api
-    env_file:
-      - backend/.env
-    environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-modelbench}:${POSTGRES_PASSWORD:-modelbench}@postgres:5432/${POSTGRES_DB:-modelbench}
-      REDIS_URL: redis://redis:6379/0
-    ports:
-      - "8000:8000"
+  migrate:
+    <<: *api
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
     depends_on:
       postgres:
         condition: service_healthy
+
+  api:
+    <<: *api
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
   worker:
+    <<: *worker
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.worker
-    env_file:
-      - workers/.env
-    environment:
-      REDIS_URL: redis://redis:6379/0
+      args:
+        INSTALL_TRANSFORMERS: ${INSTALL_TRANSFORMERS:-1}
+
+  worker-gpu:
+    <<: *worker
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.worker-gpu
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: ../infrastructure/docker/Dockerfile.frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-8000}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     depends_on:
-      redis:
+      api:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  models:

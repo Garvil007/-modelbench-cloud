@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import limit_jobs
 from app.core.celery_client import celery_client
 from app.crud import crud
 from app.db.session import get_db
@@ -16,6 +17,7 @@ from app.schemas.load_tests import (
     LoadTestDetail,
     LoadTestRead,
 )
+from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/load-tests", tags=["load-tests"])
 logger = logging.getLogger("app.load_tests")
@@ -44,14 +46,20 @@ async def list_load_tests(
     return ApiEnvelope(success=True, data=[LoadTestRead.model_validate(t) for t in tests])
 
 
-@router.post("", response_model=ApiEnvelope[LoadTestRead], status_code=201)
+@router.post(
+    "",
+    response_model=ApiEnvelope[LoadTestRead],
+    status_code=201,
+    dependencies=[Depends(limit_jobs)],
+)
 async def create_load_test(
     payload: LoadTestCreate, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[LoadTestRead]:
+    options = await dispatch_options(db, payload.inference_engine_id)
     load_test = await crud.create_load_test(db, payload)
 
     try:
-        celery_client.send_task("load_tests.run", args=[str(load_test.id)])
+        celery_client.send_task("load_tests.run", args=[str(load_test.id)], **options)
         load_test = await crud.mark_load_test_queued(db, load_test)
     except Exception:
         logger.exception("Failed to dispatch load test %s to the task queue", load_test.id)

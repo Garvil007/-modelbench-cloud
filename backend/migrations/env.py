@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
+from app.core.database_url import sync_database_url
 from app.models import Base  # noqa: F401 -- populates Base.metadata
 
 config = context.config
@@ -16,7 +17,7 @@ target_metadata = Base.metadata
 
 def _sync_database_url() -> str:
     """Alembic runs synchronously; swap the app's asyncpg URL for psycopg2."""
-    return get_settings().database_url.replace("+asyncpg", "+psycopg2")
+    return sync_database_url(get_settings().database_url).render_as_string(hide_password=False)
 
 
 def run_migrations_offline() -> None:
@@ -33,9 +34,7 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     configuration = config.get_section(config.config_ini_section) or {}
     configuration["sqlalchemy.url"] = _sync_database_url()
-    connectable = engine_from_config(
-        configuration, prefix="sqlalchemy.", poolclass=pool.NullPool
-    )
+    connectable = engine_from_config(configuration, prefix="sqlalchemy.", poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)

@@ -4,6 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import limit_jobs
 from app.core.celery_client import celery_client
 from app.crud import crud
 from app.db.session import get_db
@@ -17,6 +18,7 @@ from app.schemas.benchmarks import (
     EvaluationResultRead,
 )
 from app.schemas.common import ApiEnvelope
+from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/benchmarks", tags=["benchmarks"])
 logger = logging.getLogger("app.benchmarks")
@@ -33,14 +35,20 @@ async def list_benchmarks(
     return ApiEnvelope(success=True, data=[BenchmarkJobRead.model_validate(j) for j in jobs])
 
 
-@router.post("", response_model=ApiEnvelope[BenchmarkJobRead], status_code=201)
+@router.post(
+    "",
+    response_model=ApiEnvelope[BenchmarkJobRead],
+    status_code=201,
+    dependencies=[Depends(limit_jobs)],
+)
 async def create_benchmark(
     payload: BenchmarkJobCreate, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[BenchmarkJobRead]:
+    options = await dispatch_options(db, payload.inference_engine_id)
     job = await crud.create_benchmark_job(db, payload)
 
     try:
-        async_result = celery_client.send_task("benchmarks.run", args=[str(job.id)])
+        async_result = celery_client.send_task("benchmarks.run", args=[str(job.id)], **options)
         job = await crud.mark_job_queued(db, job, async_result.id)
     except Exception:
         logger.exception("Failed to dispatch benchmark job %s to the task queue", job.id)
@@ -75,8 +83,6 @@ async def get_benchmark_results(
         job=BenchmarkJobRead.model_validate(job),
         result=BenchmarkResultRead.model_validate(job.result) if job.result else None,
         metrics=[BenchmarkMetricRead.model_validate(m) for m in job.metrics],
-        evaluation_results=[
-            EvaluationResultRead.model_validate(e) for e in job.evaluation_results
-        ],
+        evaluation_results=[EvaluationResultRead.model_validate(e) for e in job.evaluation_results],
     )
     return ApiEnvelope(success=True, data=detail)

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Layers } from "lucide-react";
+import { errorMessage } from "@/hooks/use-api";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import type { RegisteredModel } from "@/lib/huggingface-types";
 import type { InferenceEngine } from "@/lib/inference-types";
@@ -17,8 +18,10 @@ import {
   QUANTIZATION_TERMINAL_STATUSES,
 } from "@/lib/quantization-types";
 import { PageHeader } from "@/components/layout/page-header";
+import { TableRowsSkeleton } from "@/components/data-display/loading-state";
 import { EmptyState } from "@/components/data-display/empty-state";
 import { StatusBadge } from "@/components/data-display/status-badge";
+import { EngineOptions, defaultEngineId } from "@/components/data-display/engine-options";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,7 +31,10 @@ import { QuantizationCharts } from "@/components/quantization/quantization-chart
 const POLL_INTERVAL_MS = 1500;
 const ALL_METHODS = Object.keys(QUANTIZATION_METHOD_LABELS) as QuantizationMethod[];
 
-const STATUS_MAP: Record<string, { status: "neutral" | "running" | "success" | "error"; label: string }> = {
+const STATUS_MAP: Record<
+  string,
+  { status: "neutral" | "running" | "success" | "error"; label: string }
+> = {
   pending: { status: "neutral", label: "Pending" },
   queued: { status: "neutral", label: "Queued" },
   initializing: { status: "running", label: "Initializing" },
@@ -54,12 +60,16 @@ export default function QuantizationPage() {
   const [pastRuns, setPastRuns] = useState<QuantizationComparison[]>([]);
   const [active, setActive] = useState<QuantizationComparison | null>(null);
   const [detail, setDetail] = useState<QuantizationComparisonDetail | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [modelId, setModelId] = useState("");
   const [engineId, setEngineId] = useState("");
-  const [selectedMethods, setSelectedMethods] = useState<QuantizationMethod[]>(["fp16", "int8"]);
+  const [selectedMethods, setSelectedMethods] = useState<QuantizationMethod[]>([
+    "fp16",
+    "int8",
+  ]);
   const [baseline, setBaseline] = useState<QuantizationMethod>("fp16");
   const [inputTokens, setInputTokens] = useState(128);
   const [outputTokens, setOutputTokens] = useState(128);
@@ -76,10 +86,13 @@ export default function QuantizationPage() {
       setModels(modelList);
       setEngines(engineList);
       setPastRuns(runs);
-      if (engineList.length > 0) setEngineId(engineList[0].id);
+      setEngineId(defaultEngineId(engineList));
       if (modelList.length > 0) setModelId(modelList[0].id);
+      setIsLoaded(true);
     }
-    void load();
+    load().catch((caught: unknown) =>
+      setError(errorMessage(caught, "Could not load this page"))
+    );
   }, []);
 
   useEffect(() => {
@@ -145,16 +158,21 @@ export default function QuantizationPage() {
         model_id: modelId,
         inference_engine_id: engineId,
         quantization_methods: selectedMethods,
-        baseline_quantization: selectedMethods.includes(baseline) ? baseline : selectedMethods[0],
+        baseline_quantization: selectedMethods.includes(baseline)
+          ? baseline
+          : selectedMethods[0],
         input_tokens: inputTokens,
         output_tokens: outputTokens,
         num_requests: numRequests,
         run_quality_eval: true,
       };
-      const comparison = await apiFetch<QuantizationComparison>("/api/v1/quantization-comparisons", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      const comparison = await apiFetch<QuantizationComparison>(
+        "/api/v1/quantization-comparisons",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      );
       setActive(comparison);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to start comparison");
@@ -188,8 +206,9 @@ export default function QuantizationPage() {
     }
   }
 
-  const mapped = active ? STATUS_MAP[active.status] ?? STATUS_MAP.pending : null;
-  const isActiveRunning = active && !QUANTIZATION_TERMINAL_STATUSES.includes(active.status);
+  const mapped = active ? (STATUS_MAP[active.status] ?? STATUS_MAP.pending) : null;
+  const isActiveRunning =
+    active && !QUANTIZATION_TERMINAL_STATUSES.includes(active.status);
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -199,7 +218,9 @@ export default function QuantizationPage() {
       />
 
       <div className="flex flex-col gap-6 px-6">
-        {models.length === 0 || engines.length === 0 ? (
+        {!isLoaded ? (
+          !error && <TableRowsSkeleton />
+        ) : models.length === 0 || engines.length === 0 ? (
           <EmptyState
             icon={Layers}
             title="Nothing to compare yet"
@@ -233,11 +254,7 @@ export default function QuantizationPage() {
                     value={engineId}
                     onChange={(e) => setEngineId(e.target.value)}
                   >
-                    {engines.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.name} ({e.engine_type})
-                      </option>
-                    ))}
+                    <EngineOptions engines={engines} />
                   </select>
                 </div>
               </div>
@@ -246,7 +263,8 @@ export default function QuantizationPage() {
                 <Label>Quantization methods to compare</Label>
                 <div className="flex flex-wrap gap-3">
                   {ALL_METHODS.map((method) => {
-                    const isSupported = supported?.supported_methods.includes(method) ?? true;
+                    const isSupported =
+                      supported?.supported_methods.includes(method) ?? true;
                     return (
                       <label
                         key={method}
@@ -322,7 +340,9 @@ export default function QuantizationPage() {
         )}
 
         {error && (
-          <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">{error}</p>
+          <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">
+            {error}
+          </p>
         )}
 
         {active && mapped && (
@@ -343,8 +363,9 @@ export default function QuantizationPage() {
                 Currently running:{" "}
                 <span className="font-semibold">
                   {active.current_quantization
-                    ? QUANTIZATION_METHOD_LABELS[active.current_quantization as QuantizationMethod] ??
-                      active.current_quantization
+                    ? (QUANTIZATION_METHOD_LABELS[
+                        active.current_quantization as QuantizationMethod
+                      ] ?? active.current_quantization)
                     : "—"}
                 </span>{" "}
                 (sweep: {active.quantization_methods.join(", ")})
@@ -371,7 +392,9 @@ export default function QuantizationPage() {
                   className="flex items-center gap-2 rounded-md p-1.5 text-left text-sm hover:bg-muted"
                 >
                   <span>{run.name || run.id.slice(0, 8)}</span>
-                  <StatusBadge status={(STATUS_MAP[run.status] ?? STATUS_MAP.pending).status}>
+                  <StatusBadge
+                    status={(STATUS_MAP[run.status] ?? STATUS_MAP.pending).status}
+                  >
                     {(STATUS_MAP[run.status] ?? STATUS_MAP.pending).label}
                   </StatusBadge>
                   <span className="text-xs text-muted-foreground">
@@ -387,7 +410,8 @@ export default function QuantizationPage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                Comparison table (vs. baseline {detail.comparison.baseline_quantization.toUpperCase()})
+                Comparison table (vs. baseline{" "}
+                {detail.comparison.baseline_quantization.toUpperCase()})
               </CardTitle>
             </CardHeader>
             <CardContent className="overflow-x-auto">
@@ -409,17 +433,23 @@ export default function QuantizationPage() {
                   {detail.comparison_table.map((row) => (
                     <tr key={row.quantization} className="border-b last:border-0">
                       <td className="py-1.5 pr-3 font-medium">
-                        {QUANTIZATION_METHOD_LABELS[row.quantization as QuantizationMethod] ??
-                          row.quantization}
+                        {QUANTIZATION_METHOD_LABELS[
+                          row.quantization as QuantizationMethod
+                        ] ?? row.quantization}
                         {row.is_baseline && (
-                          <span className="ml-1.5 text-xs text-muted-foreground">(baseline)</span>
+                          <span className="ml-1.5 text-xs text-muted-foreground">
+                            (baseline)
+                          </span>
                         )}
                       </td>
                       <td className="py-1.5 pr-3">
                         {row.supported ? (
                           "OK"
                         ) : (
-                          <span title={row.skip_reason ?? undefined} className="text-destructive">
+                          <span
+                            title={row.skip_reason ?? undefined}
+                            className="text-destructive"
+                          >
                             Unsupported
                           </span>
                         )}
@@ -461,7 +491,9 @@ export default function QuantizationPage() {
                         </span>
                       </td>
                       <td className="py-1.5 pr-3">
-                        {row.quality_score == null ? "—" : `${(row.quality_score * 100).toFixed(0)}%`}
+                        {row.quality_score == null
+                          ? "—"
+                          : `${(row.quality_score * 100).toFixed(0)}%`}
                       </td>
                     </tr>
                   ))}

@@ -12,7 +12,7 @@ class ModelCreate(BaseModel):
     family: str | None = Field(default=None, max_length=100)
     parameters_billion: float | None = Field(default=None, gt=0)
     context_length: int | None = Field(default=None, gt=0)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
 
 
 class ModelRead(BaseModel):

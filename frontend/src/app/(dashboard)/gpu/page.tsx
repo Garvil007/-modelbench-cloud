@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { errorMessage } from "@/hooks/use-api";
 import { apiFetch } from "@/lib/api-client";
 import type {
   CpuSnapshot,
@@ -50,6 +51,8 @@ export default function GpuMonitorPage() {
   const [jobUsage, setJobUsage] = useState<JobResourceUsage | null>(null);
   const [jobLookupError, setJobLookupError] = useState<string | null>(null);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   useEffect(() => {
     async function loadBaseline() {
       const [gpuStatus, deviceList, cpu] = await Promise.all([
@@ -61,9 +64,15 @@ export default function GpuMonitorPage() {
       setDevices(deviceList);
       setCpuSnapshot(cpu);
       if (deviceList.length > 0) setSelectedDeviceId((prev) => prev ?? deviceList[0].id);
+      setLoadError(null);
     }
-    void loadBaseline();
-    const id = setInterval(loadBaseline, POLL_INTERVAL_MS);
+    function refresh() {
+      loadBaseline().catch((caught: unknown) =>
+        setLoadError(errorMessage(caught, "GPU status could not be loaded"))
+      );
+    }
+    refresh();
+    const id = setInterval(refresh, POLL_INTERVAL_MS);
     return () => clearInterval(id);
   }, []);
 
@@ -84,8 +93,14 @@ export default function GpuMonitorPage() {
       }
     }
 
-    void loadDevice();
-    const id = setInterval(loadDevice, POLL_INTERVAL_MS);
+    function refresh() {
+      loadDevice().catch(() => {
+        // An old reading must not pass for a live one.
+        if (!cancelled) setSnapshot(null);
+      });
+    }
+    refresh();
+    const id = setInterval(refresh, POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       clearInterval(id);
@@ -97,7 +112,9 @@ export default function GpuMonitorPage() {
     setJobUsage(null);
     if (!jobIdInput.trim()) return;
     try {
-      const usage = await apiFetch<JobResourceUsage>(`/api/v1/gpu/jobs/${jobIdInput.trim()}/usage`);
+      const usage = await apiFetch<JobResourceUsage>(
+        `/api/v1/gpu/jobs/${jobIdInput.trim()}/usage`
+      );
       setJobUsage(usage);
     } catch {
       setJobLookupError("No resource samples found for that job id.");
@@ -120,6 +137,14 @@ export default function GpuMonitorPage() {
       />
 
       <div className="flex flex-col gap-6 px-6">
+        {loadError && (
+          <p
+            role="alert"
+            className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive"
+          >
+            {loadError}
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <MetricCard
             label="GPU utilization"
@@ -178,17 +203,21 @@ export default function GpuMonitorPage() {
               {snapshot && (
                 <>
                   <p>
-                    Vendor: <span className="font-medium">{snapshot.device.vendor}</span> · Memory:{" "}
-                    <span className="font-medium">{fmt(snapshot.device.memory_gb, 1, " GB")}</span>
+                    Vendor: <span className="font-medium">{snapshot.device.vendor}</span>{" "}
+                    · Memory:{" "}
+                    <span className="font-medium">
+                      {fmt(snapshot.device.memory_gb, 1, " GB")}
+                    </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Peak (historical, distinct from the current reading above): utilization{" "}
-                    {fmt(snapshot.peak.peak_gpu_utilization_percent, 0, "%")}, memory{" "}
+                    Peak (historical, distinct from the current reading above):
+                    utilization {fmt(snapshot.peak.peak_gpu_utilization_percent, 0, "%")},
+                    memory{" "}
                     {snapshot.peak.peak_gpu_memory_used_mb != null
                       ? `${(snapshot.peak.peak_gpu_memory_used_mb / 1024).toFixed(1)} GB`
                       : "Unavailable"}
-                    , temperature {fmt(snapshot.peak.peak_gpu_temperature_c, 0, "°C")}, power{" "}
-                    {fmt(snapshot.peak.peak_power_watts, 0, "W")}
+                    , temperature {fmt(snapshot.peak.peak_gpu_temperature_c, 0, "°C")},
+                    power {fmt(snapshot.peak.peak_power_watts, 0, "W")}
                   </p>
                 </>
               )}
@@ -238,7 +267,10 @@ export default function GpuMonitorPage() {
           </CardHeader>
           <CardContent className="flex gap-6 text-sm">
             <span>
-              CPU: <span className="font-semibold">{fmt(cpuSnapshot?.cpu_percent ?? null, 0, "%")}</span>
+              CPU:{" "}
+              <span className="font-semibold">
+                {fmt(cpuSnapshot?.cpu_percent ?? null, 0, "%")}
+              </span>
             </span>
             <span>
               RAM:{" "}
@@ -253,7 +285,9 @@ export default function GpuMonitorPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Benchmark-specific resource usage</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Benchmark-specific resource usage
+            </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex items-end gap-2">
@@ -268,12 +302,15 @@ export default function GpuMonitorPage() {
               </div>
               <Button onClick={lookupJobUsage}>Look up</Button>
             </div>
-            {jobLookupError && <p className="text-sm text-destructive">{jobLookupError}</p>}
+            {jobLookupError && (
+              <p className="text-sm text-destructive">{jobLookupError}</p>
+            )}
             {jobUsage && (
               <div className="text-sm">
                 <p>
-                  {jobUsage.samples.length} sample(s) captured while this job was running. Peak
-                  memory: {fmt(jobUsage.peak.peak_gpu_memory_used_mb, 0, " MB")}, peak utilization:{" "}
+                  {jobUsage.samples.length} sample(s) captured while this job was running.
+                  Peak memory: {fmt(jobUsage.peak.peak_gpu_memory_used_mb, 0, " MB")},
+                  peak utilization:{" "}
                   {fmt(jobUsage.peak.peak_gpu_utilization_percent, 0, "%")}.
                 </p>
               </div>

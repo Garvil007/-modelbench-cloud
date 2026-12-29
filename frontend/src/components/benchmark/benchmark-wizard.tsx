@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { RegisteredModel } from "@/lib/huggingface-types";
 import type { InferenceEngine } from "@/lib/inference-types";
 import type { BenchmarkJobCreate, GpuDevice } from "@/lib/benchmark-types";
+import { EngineOptions, defaultEngineId } from "@/components/data-display/engine-options";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -36,8 +37,8 @@ export function BenchmarkWizard({
   onStart,
 }: BenchmarkWizardProps) {
   const [modelId, setModelId] = useState(models[0]?.id ?? "");
-  const [engineId, setEngineId] = useState(engines[0]?.id ?? "");
-  const [gpuDeviceId, setGpuDeviceId] = useState<string>(gpuDevices[0]?.id ?? "");
+  const [engineId, setEngineId] = useState(defaultEngineId(engines));
+  const [gpuDeviceId, setGpuDeviceId] = useState("");
   const [promptDataset, setPromptDataset] = useState(PROMPT_DATASETS[0]);
   const [numRequests, setNumRequests] = useState(10);
   const [inputTokens, setInputTokens] = useState(64);
@@ -106,11 +107,7 @@ export function BenchmarkWizard({
               onChange={(e) => setEngineId(e.target.value)}
             >
               {engines.length === 0 && <option value="">No engines configured</option>}
-              {engines.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name} ({e.engine_type})
-                </option>
-              ))}
+              <EngineOptions engines={engines} />
             </select>
           </div>
 
@@ -126,6 +123,7 @@ export function BenchmarkWizard({
               {gpuDevices.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name} {g.memory_gb ? `(${g.memory_gb} GB)` : ""}
+                  {g.is_available ? "" : " — not connected"}
                 </option>
               ))}
             </select>

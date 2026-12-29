@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import limit_jobs
 from app.core.celery_client import celery_client
 from app.core.exceptions import UpstreamServiceError
 from app.crud import evaluations as crud
@@ -24,6 +25,7 @@ from app.schemas.evaluations import (
     Page,
 )
 from app.services.evaluation_comparison import compare_runs
+from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/evaluations", tags=["evaluations"])
 logger = logging.getLogger("app.evaluations")
@@ -40,13 +42,21 @@ async def list_runs(
     return ApiEnvelope(success=True, data=[EvaluationRunRead.model_validate(r) for r in runs])
 
 
-@router.post("", response_model=ApiEnvelope[EvaluationRunRead], status_code=201)
+@router.post(
+    "",
+    response_model=ApiEnvelope[EvaluationRunRead],
+    status_code=201,
+    dependencies=[Depends(limit_jobs)],
+)
 async def create_run(
     payload: EvaluationRunCreate, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[EvaluationRunRead]:
+    options = await dispatch_options(db, payload.inference_engine_id, payload.judge_engine_id)
     run = await crud.create_run(db, payload)
     try:
-        await run_in_threadpool(celery_client.send_task, "evaluations.run", args=[str(run.id)])
+        await run_in_threadpool(
+            celery_client.send_task, "evaluations.run", args=[str(run.id)], **options
+        )
     except Exception as exc:
         logger.exception("Failed to dispatch evaluation run %s", run.id)
         message = "The task queue is unavailable, so the evaluation was not started"

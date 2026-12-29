@@ -21,3 +21,4 @@ asyncio_default_fixture_loop_scope = "session"
 # Tests share one asyncpg pool, whose connections are bound to a single loop.
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
+markers = ["real_auth: send real credentials instead of running as a signed-in admin"]

@@ -9,11 +9,21 @@ router = APIRouter(prefix="/huggingface", tags=["huggingface"])
 
 @router.get("/models", response_model=ApiEnvelope[HFSearchResult])
 async def search_huggingface_models(
-    q: str | None = Query(default=None, description="Free-text search over model name/id"),
-    task: str | None = Query(default=None, description="Pipeline task, e.g. text-generation"),
-    architecture: str | None = Query(default=None, description="Substring match on architecture"),
-    min_params: float | None = Query(default=None, ge=0, description="Minimum parameters (billions)"),
-    max_params: float | None = Query(default=None, ge=0, description="Maximum parameters (billions)"),
+    q: str | None = Query(
+        default=None, max_length=200, description="Free-text search over model name/id"
+    ),
+    task: str | None = Query(
+        default=None, max_length=100, description="Pipeline task, e.g. text-generation"
+    ),
+    architecture: str | None = Query(
+        default=None, max_length=100, description="Substring match on architecture"
+    ),
+    min_params: float | None = Query(
+        default=None, ge=0, description="Minimum parameters (billions)"
+    ),
+    max_params: float | None = Query(
+        default=None, ge=0, description="Maximum parameters (billions)"
+    ),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> ApiEnvelope[HFSearchResult]:

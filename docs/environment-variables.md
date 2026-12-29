@@ -1,54 +1,61 @@
 # Environment variables
 
-Never commit `.env` / `.env.local` files. Each service has a `.env.example`
-documenting its own variables; copy it and fill in real values.
+Each service has a `.env.example` to copy. Never commit the copies. In
+production, set the variables on the host instead of using files.
 
-## Frontend (`frontend/.env.example` → `.env.local`)
+## API (`backend/.env`)
 
-| Variable | Description | Local default |
+| Variable | Default | Description |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | Base URL of the FastAPI backend | `http://localhost:8000` |
-| `NEXT_PUBLIC_WS_URL` | WebSocket URL for live job status | `ws://localhost:8000` |
+| `ENVIRONMENT` | `development` | `development`, `test` or `production`. Production refuses unsafe settings. |
+| `DEBUG` | `false` | Logs SQL and shows error details. Not allowed in production. |
+| `LOG_LEVEL` | `INFO` | |
+| `DATABASE_URL` | local PostgreSQL | **Required in production.** `postgres://`, `postgresql://` and `postgresql+asyncpg://` all work. |
+| `REDIS_URL` | `redis://localhost:6379/0` | **Required in production.** `rediss://` for TLS. |
+| `JWT_SECRET` | development value | **Required in production**, 32+ random characters. Signs sessions; keep it secret. |
+| `CORS_ORIGINS` | `["http://localhost:3000"]` | **Required in production.** JSON array of the site's origins. |
+| `JWT_TTL_MINUTES` | `720` | How long a sign-in lasts. |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | `5`, `5` | Database connections per process: kept open, and extra under load. |
+| `RATE_LIMIT_PER_MINUTE` | `300` | Requests per user. |
+| `RATE_LIMIT_JOBS_PER_MINUTE` | `20` | Started jobs per user. |
+| `RATE_LIMIT_LOGIN_PER_MINUTE` | `10` | Sign-in attempts per address, and per account. |
+| `MAX_REQUEST_BYTES` | `1048576` | Largest request body. |
+| `MAX_DATASET_REQUEST_BYTES` | `16777216` | Largest dataset upload. |
+| `HUGGINGFACE_TOKEN` | unset | Only for gated or private models in the model search. |
+| `PORT` | `8000` | Port in the container. Most hosts set it. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Proxies whose `X-Forwarded-For` is believed. See [deployment](deployment.md#client-addresses-behind-a-proxy). |
+| `MODELBENCH_USER_PASSWORD` | unset | Password for `app.cli`, instead of a prompt. Do not leave it set. |
 
-## Backend (`backend/.env.example` → `.env`)
+## Workers (`workers/.env`, `infrastructure/worker.env`)
 
-| Variable | Description | Local default |
+| Variable | Default | Description |
 |---|---|---|
-| `ENVIRONMENT` | `development` / `production` | `development` |
-| `DEBUG` | Enables SQL echo + FastAPI debug mode | `true` |
-| `LOG_LEVEL` | Python logging level | `INFO` |
-| `CORS_ORIGINS` | JSON array of allowed origins | `["http://localhost:3000"]` |
-| `DATABASE_URL` | Async SQLAlchemy URL (asyncpg driver) | `postgresql+asyncpg://modelbench:modelbench@localhost:15432/modelbench` |
-| `REDIS_URL` | Redis connection URL | `redis://localhost:6379/0` |
-| `HUGGINGFACE_TOKEN` | Optional access token; only needed to view gated/private Hugging Face models you have access to. Public search/detail works without it. | unset |
+| `DATABASE_URL`, `REDIS_URL` | local services | The same database and Redis as the API. |
+| `LOG_LEVEL` | `INFO` | |
+| `WORKER_QUEUE` | `celery` | `celery` for jobs that need no GPU, `gpu` for GPU jobs. Set by the GPU image. |
+| `WORKER_CONCURRENCY` | `1` | CPU image only. More than 1 distorts measurements. |
+| `ALLOWED_MODEL_IDS` | `["sshleifer/tiny-gpt2"]` | Hugging Face models the worker may download and run. |
+| `ALLOWED_ENGINE_HOSTS` | `["localhost","127.0.0.1","host.docker.internal"]` | vLLM/SGLang hosts it may connect to. |
+| `ENGINE_API_KEY_*` | unset | Keys for those servers, referenced from the engine's `api_key` as `env:ENGINE_API_KEY_NAME`. |
+| `GPU_MONITOR_INTERVAL_SECONDS` | `5` | Time between hardware readings. |
+| `GPU_MONITOR_RETENTION_HOURS` | `24` | How long readings are kept. |
+| `EVALUATION_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Any [fastembed](https://qdrant.github.io/fastembed/) model, for semantic similarity. |
+| `HF_HOME`, `FASTEMBED_CACHE_PATH` | `/models/...` in the images | Where downloaded models are kept. Must be real environment variables, not only in `.env`. |
+| `HF_TOKEN` | unset | Only for gated models in `ALLOWED_MODEL_IDS`. |
 
-Local Postgres is mapped to host port `15432` (not the default `5432`) in
-`docker-compose.yml` to avoid colliding with another local Postgres install.
+## Frontend (`frontend/.env.local`, Vercel project settings)
 
-## Workers (`workers/.env.example` → `.env`)
-
-| Variable | Description | Local default |
+| Variable | Default | Description |
 |---|---|---|
-| `REDIS_URL` | Celery broker + result backend | `redis://localhost:6379/0` |
-| `DATABASE_URL` | Sync SQLAlchemy URL (psycopg2 driver) used by benchmark tasks | `postgresql+psycopg2://modelbench:modelbench@localhost:15432/modelbench` |
-| `LOG_LEVEL` | Python logging level | `INFO` |
-| `EVALUATION_EMBEDDING_MODEL` | Any [fastembed](https://qdrant.github.io/fastembed/) text model, used for semantic similarity | `sentence-transformers/all-MiniLM-L6-v2` |
-| `FASTEMBED_CACHE_PATH` | Where the embedding model is stored. Must be a real environment variable (not only in `.env`). Point it at a persistent folder to avoid downloading again. | system temp folder |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` in development | **Required for production builds.** The API's public address. Compiled into the site and visible to everyone. |
 
-## Root (`.env.example` → `.env`, optional)
+End-to-end tests: `E2E_BASE_URL`, `E2E_API_URL`, `E2E_EMAIL`, `E2E_PASSWORD`.
 
-Only used by `docker-compose.yml` to set Postgres credentials for the
-`postgres` service and to build the `api` container's `DATABASE_URL`.
+## Docker Compose (`.env`)
 
-| Variable | Description | Local default |
+| Variable | Default | Description |
 |---|---|---|
-| `POSTGRES_USER` | Postgres superuser | `modelbench` |
-| `POSTGRES_PASSWORD` | Postgres password | `modelbench` |
-| `POSTGRES_DB` | Database name | `modelbench` |
-
-Postgres is exposed on host port `15432` (see note above); Redis stays on
-the default `6379`.
-
-In production, replace every local default with a real managed Postgres /
-Redis URL and a locked-down `CORS_ORIGINS` list — never widen CORS with
-credentials enabled.
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `modelbench` | Local database only. |
+| `FRONTEND_PORT`, `API_PORT` | `3000`, `8000` | Host ports. A change needs `--build`, since the site contains the API address. |
+| `POSTGRES_PORT`, `REDIS_PORT` | `15432`, `6379` | Host ports. |
+| `INSTALL_TRANSFORMERS` | `1` | `0` builds a CPU worker without torch. |

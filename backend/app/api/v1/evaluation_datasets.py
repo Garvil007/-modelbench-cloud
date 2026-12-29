@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import require_admin
 from app.crud import evaluations as crud
 from app.db.session import get_db
 from app.schemas.common import ApiEnvelope
@@ -56,10 +57,12 @@ async def list_examples(
     return ApiEnvelope(success=True, data=Page(items=items, total=total))
 
 
-@router.delete("/{dataset_id}", response_model=ApiEnvelope[None])
+@router.delete(
+    "/{dataset_id}", response_model=ApiEnvelope[None], dependencies=[Depends(require_admin)]
+)
 async def delete_dataset(
     dataset_id: uuid.UUID, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[None]:
-    """Only datasets no run has used can be deleted."""
+    """Administrators only, and only datasets no run has used."""
     await crud.delete_dataset(db, dataset_id)
     return ApiEnvelope(success=True)

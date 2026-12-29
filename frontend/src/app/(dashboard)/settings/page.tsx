@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import { useTheme } from "next-themes";
+import { useCurrentUser } from "@/components/auth/auth-gate";
+import { SystemStatusCard } from "@/components/layout/system-status";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 export default function SettingsPage() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const user = useCurrentUser();
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -20,41 +24,35 @@ export default function SettingsPage() {
       <div className="flex max-w-2xl flex-col gap-4 px-6">
         <Card>
           <CardHeader>
-            <CardTitle>Profile</CardTitle>
+            <CardTitle>Account</CardTitle>
             <CardDescription>
-              Not connected to a backend yet — changes aren&apos;t saved.
+              An administrator changes accounts and passwords on the server.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-              />
-            </div>
-            <div>
-              <Button disabled>Save changes</Button>
-            </div>
+          <CardContent>
+            <dl className="flex flex-col gap-2 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt>Email</dt>
+                <dd className="truncate font-medium">{user.email}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt>Role</dt>
+                <dd className="font-medium">
+                  {user.role === "admin" ? "Administrator" : "Member"}
+                </dd>
+              </div>
+            </dl>
           </CardContent>
         </Card>
+
+        <SystemStatusCard />
 
         <Card>
           <CardHeader>
             <CardTitle>Appearance</CardTitle>
-            <CardDescription>Choose how ModelBench Cloud looks on this device.</CardDescription>
+            <CardDescription>
+              Choose how ModelBench Cloud looks on this device.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex gap-2">

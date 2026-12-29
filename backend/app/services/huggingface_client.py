@@ -17,7 +17,7 @@ from datetime import datetime
 import httpx
 
 from app.core.config import get_settings
-from app.core.exceptions import NotFoundError, UpstreamServiceError
+from app.core.exceptions import InvalidInputError, NotFoundError, UpstreamServiceError
 from app.db.redis import redis_client
 from app.schemas.huggingface import HFModelDetail, HFModelSummary, HFSearchResult
 
@@ -27,6 +27,7 @@ settings = get_settings()
 
 _PARAM_NAME_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*[bB](?:illion)?\b")
 _GGUF_QUANT_PATTERN = re.compile(r"(?i)(q\d(?:_[0-9a-z]+)*|f16|f32|bf16)")
+_REPO_ID_PATTERN = re.compile(r"[A-Za-z0-9][\w.-]*(/[A-Za-z0-9_][\w.-]*)?", re.ASCII)
 _MAX_RETRIES = 2
 
 
@@ -271,6 +272,10 @@ async def search_models(
 
 
 async def get_model_detail(hf_model_id: str) -> HFModelDetail:
+    # The id becomes part of a request path that carries our access token, so
+    # "../" must not be able to reach another Hub endpoint.
+    if not _REPO_ID_PATTERN.fullmatch(hf_model_id):
+        raise InvalidInputError("A Hugging Face model id looks like 'owner/name'")
     cache_key = f"hf:model:{hf_model_id}"
     cached = await redis_client.get(cache_key)
 
