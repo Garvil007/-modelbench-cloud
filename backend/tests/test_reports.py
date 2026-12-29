@@ -467,3 +467,24 @@ async def test_rejects_jobs_without_a_result_and_bad_input(client: AsyncClient, 
     url = f"/api/v1/reports/{report['id']}/download"
     assert (await client.get(f"{url}?format=exe")).status_code == 422
     assert (await client.get(f"/api/v1/reports/{uuid.uuid4()}")).status_code == 404
+
+
+async def test_remote_run_does_not_report_the_worker_gpu(client: AsyncClient, seed: Seed) -> None:
+    remote, local = seed.job(seed.remote), seed.job()
+    await save(remote, result(remote), local, result(local))
+
+    remote_document = await download_json(client, await create(client, remote))
+    local_document = await download_json(client, await create(client, local))
+
+    assert remote_document["hardware"]["gpu_name"] is None
+    assert local_document["hardware"]["gpu_name"] == "Test GPU"
+
+
+async def test_short_run_explains_its_high_percentiles(client: AsyncClient, seed: Seed) -> None:
+    job = seed.job()
+    await save(job, result(job))
+
+    notes = (await create(client, job))["notes"]
+
+    expected = "Only 3 requests succeeded, so P90, P95 and P99 are simply the slowest request."
+    assert expected in notes

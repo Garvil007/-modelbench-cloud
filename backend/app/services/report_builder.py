@@ -159,14 +159,17 @@ def _hardware(data: BenchmarkData) -> ReportHardware:
     usage = metadata.get("resource_usage") or {}
     summary = metadata.get("gpu_summary") or {}
     gpu = data.job.gpu_device
+    is_local = _is_local(data.run)
+    # The worker's own GPU says nothing about a model served from another machine.
+    worker_gpu = (usage.get("gpu_name") or summary.get("device_name")) if is_local else None
     return ReportHardware(
         label=data.run.hardware,
-        gpu_name=gpu.name if gpu else usage.get("gpu_name") or summary.get("device_name"),
+        gpu_name=gpu.name if gpu else worker_gpu,
         gpu_memory_gb=gpu.memory_gb if gpu else None,
         worker_platform=metadata.get("platform"),
         worker_cpu_count=metadata.get("cpu_count"),
         worker_python_version=metadata.get("python_version"),
-        is_model_on_worker=_is_local(data.run),
+        is_model_on_worker=is_local,
     )
 
 
@@ -314,7 +317,8 @@ def _percentile_note(successes: int) -> str | None:
     at_maximum = [p for p in (90, 95, 99) if successes and successes * p // 100 >= successes - 1]
     if not at_maximum:
         return None
-    names = " and ".join(f"P{p}" for p in at_maximum)
+    *others, last = [f"P{p}" for p in at_maximum]
+    names = f"{', '.join(others)} and {last}" if others else last
     return (
         f"Only {successes} requests succeeded, so {names} "
         f"{'are' if len(at_maximum) > 1 else 'is'} simply the slowest request."
