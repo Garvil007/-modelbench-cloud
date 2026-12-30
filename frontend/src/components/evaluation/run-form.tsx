@@ -13,7 +13,8 @@ import type { InferenceEngine } from "@/lib/inference-types";
 import type { SupportedQuantization } from "@/lib/quantization-types";
 import { errorMessage, useApi } from "@/hooks/use-api";
 import { ErrorNote, Field, Select } from "@/components/evaluation/shared";
-import { EngineOptions, defaultEngineId } from "@/components/data-display/engine-options";
+import { EngineOptions } from "@/components/data-display/engine-options";
+import { defaultTarget } from "@/components/forms/run-target";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -37,9 +38,8 @@ export function RunForm({
   onStarted,
 }: RunFormProps) {
   const [form, setForm] = useState({
+    ...defaultTarget({ models, engines }),
     name: "",
-    modelId: models[0].id,
-    engineId: defaultEngineId(engines),
     quantization: "",
     baselineId: "",
     judgeId: "",

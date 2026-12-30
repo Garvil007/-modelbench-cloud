@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 
@@ -19,6 +20,8 @@ class RequestObservation:
     output_tokens: int
     error: str | None = None
     queue_wait_ms: float = 0.0
+    # False when the engine did not report token counts and they were estimated.
+    has_measured_tokens: bool = False
 
 
 @dataclass(frozen=True)
@@ -48,11 +51,13 @@ class AggregateMetrics:
 
 
 def _percentile(sorted_values: list[float], fraction: float) -> float:
-    """Nearest-rank percentile over already-sorted individual observations."""
+    """Nearest-rank percentile over already-sorted individual observations: the
+    smallest value that at least `fraction` of the observations do not exceed."""
     if not sorted_values:
         return 0.0
-    index = min(len(sorted_values) - 1, int(len(sorted_values) * fraction))
-    return sorted_values[index]
+    # Rounded first: 0.55 * 100 is 55.00000000000001 in floating point.
+    rank = math.ceil(round(len(sorted_values) * fraction, 9))
+    return sorted_values[max(rank, 1) - 1]
 
 
 def _average(values: list[float]) -> float:

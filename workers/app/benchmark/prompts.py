@@ -23,8 +23,8 @@ _WORDS_PER_TOKEN = 0.75  # rough English heuristic; no tokenizer is loaded here.
 
 
 def approx_token_count(text: str) -> int:
-    """Approximate token count for generated text (word-based heuristic;
-    the engines' streaming API returns text chunks, not token counts)."""
+    """Approximate token count (word-based heuristic), for engines that do not
+    report the counts of their own tokenizer."""
     words = len(text.split())
     return round(words / _WORDS_PER_TOKEN) if words else 0
 

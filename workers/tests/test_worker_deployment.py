@@ -71,7 +71,8 @@ def test_heartbeat_survives_a_database_outage(monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(reporter_module, "sample_resources", broken_database)
 
-    WorkerReporter(WorkerSettings(_env_file=None, worker_queue="gpu"), redis).report_once()
+    settings = WorkerSettings(_env_file=None, worker_queue="gpu")
+    WorkerReporter(settings, redis, broken_database).report_once()
 
     assert writes == [("modelbench:worker:gpu", 30)]
 

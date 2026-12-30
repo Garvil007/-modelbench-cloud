@@ -19,7 +19,7 @@ function formatDownloads(value: number | null): string | null {
 
 function CardShell({ children, href }: { children: React.ReactNode; href?: string }) {
   const classes =
-    "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/15";
+    "flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/15";
   if (href) {
     return (
       <Link href={href} className={classes}>
@@ -32,12 +32,14 @@ function CardShell({ children, href }: { children: React.ReactNode; href?: strin
 
 function CardHeader({ name, subtitle }: { name: string; subtitle: string | null }) {
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent">
+    <div className="flex min-w-0 items-center gap-2">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent">
         <Boxes className="h-4 w-4 text-accent-foreground" />
       </div>
-      <div className="flex flex-col overflow-hidden">
-        <span className="truncate text-sm font-medium">{name}</span>
+      <div className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-medium" title={name}>
+          {name}
+        </span>
         {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
       </div>
     </div>
@@ -84,7 +86,7 @@ export function DiscoveredModelCard({
   const downloads = formatDownloads(model.downloads);
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/15">
+    <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/15">
       <div className="flex items-start justify-between gap-2">
         <Link href={`/models/huggingface/${model.hf_model_id}`} className="min-w-0 flex-1">
           <CardHeader name={model.name} subtitle={model.author} />

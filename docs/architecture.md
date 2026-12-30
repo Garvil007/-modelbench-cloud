@@ -6,67 +6,48 @@ Three independently deployable services. The API never runs GPU inference;
 Celery workers (CPU always-on, GPU optional) pull jobs from Redis,
 run inference through an adapter, and persist results to Postgres.
 
+```mermaid
+flowchart LR
+  Browser --> Frontend[Next.js frontend]
+  Browser -->|HTTPS, bearer token| API[FastAPI]
+  API --> PG[(PostgreSQL)]
+  API -->|jobs| Redis[(Redis)]
+  Redis -->|queue: celery| CPU[CPU worker]
+  Redis -->|queue: gpu| GPU[GPU worker]
+  CPU --> PG
+  GPU --> PG
+  CPU --> TF[Transformers, in the worker]
+  GPU --> TF
+  CPU --> Servers[vLLM / SGLang servers]
+  GPU --> Servers
 ```
-Frontend (Next.js, Vercel)
-   │ HTTPS, bearer token
-   ▼
-API (FastAPI, Docker) ──► PostgreSQL (benchmark configs, results)
-   │ enqueue
-   ▼
-Redis (queue + cache)
-   │ consume
-   ▼
-Celery Worker (CPU) / GPU Worker (optional)
-   │ adapter pattern
-   ▼
-Transformers / vLLM / SGLang
-```
+
+A run is saved in PostgreSQL before it is queued. If the queue cannot be reached, the
+run is marked as failed and the caller gets an error, so no run can wait forever.
 
 ## Monorepo layout
 
-See the root [README](../README.md#monorepo-layout).
+See the root [README](../README.md#repository-layout).
 
 ## Backend structure (`backend/app`)
 
-```
-app/
-├── main.py            # create_app() factory, CORS, router mounting, error handlers
-├── core/
-│   ├── config.py       # Pydantic settings (env-driven)
-│   ├── logging.py
-│   ├── exceptions.py    # NotFoundError/ConflictError -> ApiEnvelope handlers
-│   ├── security.py      # password hashing, session tokens
-│   ├── rate_limit.py    # per-minute limits kept in Redis
-│   ├── middleware.py    # request size limit, security headers
-│   └── celery_client.py # thin Celery producer (send_task / revoke)
-├── db/
-│   ├── session.py       # async SQLAlchemy engine/session + health check
-│   └── redis.py         # Redis client + health check
-├── api/v1/
-│   ├── router.py        # aggregates sub-routers under /api/v1
-│   ├── health.py
-│   ├── models.py         # GET/POST /models, GET /models/{id}, POST /models/from-huggingface
-│   ├── benchmarks.py     # GET/POST /benchmarks, /{id}, /{id}/cancel, /{id}/results
-│   ├── gpu.py             # GET /gpu/devices
-│   └── huggingface.py     # GET /huggingface/models (search), /huggingface/models/{id} (detail)
-├── services/
-│   └── huggingface_client.py # Hugging Face Hub API client (search, detail, Redis cache)
-├── crud/crud.py          # async DB operations used by the routers
-├── schemas/              # Pydantic request/response models
-└── models/               # SQLAlchemy ORM models (tables.py, enums.py, base.py)
-```
+| Folder | Content |
+|---|---|
+| `api/v1/` | One router per resource. `deps.py` has the signed-in user, roles and rate limits |
+| `schemas/` | Pydantic request and response models |
+| `services/` | Logic that is more than one query: `dispatch.py` (starting jobs), reports, comparisons, insights, Hugging Face client |
+| `crud/` | Database access |
+| `models/` | SQLAlchemy tables and enums; migrations are in `backend/migrations` |
+| `core/` | Settings, errors, sessions, rate limits, middleware, Celery producer |
 
 ## Worker structure (`workers/app`)
 
-```
-app/
-├── celery_app.py     # Celery instance, Redis broker/backend, task registry
-├── core/config.py     # includes DATABASE_URL (sync, psycopg2) for the worker
-├── db.py              # sync SQLAlchemy engine used by benchmark tasks
-└── tasks/
-    ├── health.py        # ping task
-    └── benchmarks.py     # benchmarks.run — the real benchmark execution task
-```
+| Folder | Content |
+|---|---|
+| `tasks/` | Celery tasks: benchmarks, load tests, quantization, evaluations, inference, monitoring |
+| `engines/` | The engine interface and its three implementations |
+| `benchmark/` | Running a workload and calculating the metrics |
+| `core/config.py`, `db.py` | Settings and database access |
 
 ## API contract
 
@@ -76,38 +57,27 @@ Every response uses a consistent envelope:
 { "success": true, "data": { ... }, "error": null }
 ```
 
-Implemented endpoints:
-
-- `GET /api/v1/health` → `{ status, database, redis, worker, gpu_worker }`
-- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
-- `GET /api/v1/models`, `POST /api/v1/models`, `GET /api/v1/models/{id}`
-- `POST /api/v1/models/from-huggingface` — registers a model from the Hugging Face Hub
-- `GET /api/v1/huggingface/models` — search the Hub (filters: `q`, `task`, `architecture`, `min_params`, `max_params`; paginated)
-- `GET /api/v1/huggingface/models/{hf_model_id}` — full metadata for one Hub model
-- `GET /api/v1/benchmarks`, `POST /api/v1/benchmarks`
-- `GET /api/v1/benchmarks/{job_id}`
-- `POST /api/v1/benchmarks/{job_id}/cancel`
-- `GET /api/v1/benchmarks/{job_id}/results`
-- `GET /api/v1/gpu/devices`
-- `GET /api/v1/evaluation-datasets`, `POST /api/v1/evaluation-datasets`
-- `GET /api/v1/evaluation-datasets/{id}`, `DELETE /api/v1/evaluation-datasets/{id}`, `GET /api/v1/evaluation-datasets/{id}/examples`
-- `GET /api/v1/evaluations`, `POST /api/v1/evaluations`, `GET /api/v1/evaluations/{id}`
-- `POST /api/v1/evaluations/{id}/cancel`, `GET /api/v1/evaluations/{id}/responses`
-- `GET /api/v1/evaluations/{id}/comparison`, `GET /api/v1/evaluations/{id}/comparison/examples`
-
-Every endpoint except `/health` and `/auth/login` needs
-`Authorization: Bearer <token>`.
-
-Full interactive docs outside production: `GET /docs` and `GET /openapi.json`.
+The endpoints are listed in [api.md](api.md).
 
 ## Database design
 
-All 10 tables (`users`, `models`, `inference_engines`, `benchmark_jobs`,
-`benchmark_configurations`, `benchmark_results`, `benchmark_metrics`,
-`gpu_devices`, `evaluation_results`, `benchmark_reports`) are defined in
-`backend/app/models/tables.py` and managed via Alembic (`backend/migrations`).
-`benchmark_jobs.status` is a native Postgres enum (`job_status`) with the 7
-values from the spec (`pending`…`cancelled`).
+Tables are defined in `backend/app/models` and managed by Alembic
+(`backend/migrations`). All timestamps are stored with their time zone.
+
+```mermaid
+erDiagram
+  models ||--o{ benchmark_jobs : "measured in"
+  inference_engines ||--o{ benchmark_jobs : runs
+  benchmark_configurations |o--o{ benchmark_jobs : configures
+  benchmark_jobs ||--o| benchmark_results : produces
+  benchmark_jobs ||--o{ benchmark_metrics : "timings"
+  load_tests ||--o{ benchmark_jobs : "one per level"
+  quantization_comparisons ||--o{ benchmark_jobs : "one per method"
+  benchmark_jobs ||--o{ benchmark_reports : "frozen in"
+  evaluation_datasets ||--o{ evaluation_examples : contains
+  evaluation_datasets ||--o{ evaluation_runs : "used by"
+  evaluation_runs ||--o{ evaluation_responses : produces
+```
 
 `models.source` is a native Postgres enum (`model_source`: `manual` |
 `huggingface`) that cleanly separates models the user typed in by hand from
@@ -133,49 +103,24 @@ Quality evaluation adds `evaluation_datasets`, `evaluation_examples`,
 (`backend/app/models/evaluation_tables.py`). See
 [quality-evaluation.md](quality-evaluation.md) for the methodology.
 
-## Inference adapter pattern
+## Inference engines
 
-```python
-class InferenceAdapter(ABC):
-    def load(self, model_cfg) -> None: ...
-    def generate(self, prompts, params) -> GenerationResult: ...
-    def get_memory_stats(self) -> MemoryStats: ...
-    def unload(self) -> None: ...
-```
+`workers/app/engines/base.py` defines the interface: `initialize`, `load_model`,
+`generate`, `generate_stream`, `get_health`, `get_resource_usage` and `shutdown`. A
+benchmark only knows this interface, so a new engine needs one class and an entry in the
+factory.
 
-`TransformersAdapter`, `VLLMAdapter`, `SGLangAdapter` implement this
-independently; a worker task selects one by `engine_id` at runtime.
+| Engine | Where the model runs | Quantization |
+|---|---|---|
+| Transformers | In the worker process | FP32, FP16, BF16, INT8, INT4 |
+| vLLM | An existing server, OpenAI-compatible API | Fixed when the server starts |
+| SGLang | An existing server, native API | Fixed when the server starts |
 
-## Frontend component architecture
+The worker never starts or stops a vLLM or SGLang server.
 
-```
-components/
-├── layout/      app-sidebar, topbar, page-header
-├── ui/           shadcn/ui primitives
-└── data-display/ empty-state, (metric-card, data-mode-badge — later)
-```
+## Frontend structure
 
-Theme: light default, warm off-white background, indigo/violet accent,
-dark-mode variant via `next-themes` (see `src/app/globals.css`).
-
-## Development roadmap
-
-| Day | Milestone |
-|---|---|
-| 1 | Monorepo scaffold, Docker Compose, Next.js + FastAPI + worker skeletons |
-| 2 | DB schema + Alembic migrations, SQLAlchemy models |
-| 3 | Auth (register/login/JWT) |
-| 4 | Model registry CRUD |
-| 5 | Benchmark config CRUD, prompt sets |
-| 6 | Celery queue wiring, job enqueue/status API |
-| 7 | Transformers adapter (real CPU inference), results persisted |
-| 8 | Job status UI + polling |
-| 9 | WebSocket live job updates |
-| 10 | GPU monitoring (NVML), GPU dashboard |
-| 11 | vLLM adapter, quantization comparison |
-| 12 | SGLang adapter, inference engine comparison |
-| 13 | Quality evaluation module, analytics/compare page |
-| 14 | Report generation, settings page, polish |
+See [frontend/README.md](../frontend/README.md).
 
 ## Infrastructure
 

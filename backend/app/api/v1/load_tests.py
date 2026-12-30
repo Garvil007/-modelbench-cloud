@@ -1,4 +1,3 @@
-import logging
 import os
 import uuid
 
@@ -6,7 +5,6 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import limit_jobs
-from app.core.celery_client import celery_client
 from app.crud import crud
 from app.db.session import get_db
 from app.schemas.benchmarks import BenchmarkJobRead, BenchmarkResultRead
@@ -17,10 +15,10 @@ from app.schemas.load_tests import (
     LoadTestDetail,
     LoadTestRead,
 )
+from app.services.dispatch import dispatch_job
 from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/load-tests", tags=["load-tests"])
-logger = logging.getLogger("app.load_tests")
 
 SUGGESTED_CONCURRENCY_LEVELS = [1, 2, 4, 8, 16, 32]
 
@@ -58,12 +56,7 @@ async def create_load_test(
     options = await dispatch_options(db, payload.inference_engine_id)
     load_test = await crud.create_load_test(db, payload)
 
-    try:
-        celery_client.send_task("load_tests.run", args=[str(load_test.id)], **options)
-        load_test = await crud.mark_load_test_queued(db, load_test)
-    except Exception:
-        logger.exception("Failed to dispatch load test %s to the task queue", load_test.id)
-
+    await dispatch_job(db, "load_tests.run", load_test, options)
     return ApiEnvelope(success=True, data=LoadTestRead.model_validate(load_test))
 
 

@@ -1,6 +1,9 @@
-from typing import Generic, TypeVar
+from typing import Annotated, Generic, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
+
+# A name made only of spaces is as good as no name.
+Trimmed = Annotated[str, StringConstraints(strip_whitespace=True)]
 
 T = TypeVar("T")
 

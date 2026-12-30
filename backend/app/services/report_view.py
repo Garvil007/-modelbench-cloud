@@ -13,7 +13,7 @@ from app.schemas.reports import (
     ReportSummary,
     SectionRow,
 )
-from app.services.report_builder import METRICS_BY_KEY, as_utc
+from app.services.report_builder import METRICS_BY_KEY
 from app.services.report_export import file_name
 
 NOT_MEASURED = "Not measured"
@@ -244,7 +244,7 @@ def report_summary(report: StoredReport) -> ReportSummary:
         job_id=report.job_id,
         title=report.title,
         summary=report.summary,
-        created_at=as_utc(report.created_at) or report.created_at,
+        created_at=report.created_at,
         is_demo=content.is_demo,
         model=content.model.name,
         engine=content.engine.name,

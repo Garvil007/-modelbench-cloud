@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import enum
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -38,6 +39,14 @@ class EngineConfig:
     extra: dict = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class TokenUsage:
+    """Token counts from the engine's own tokenizer."""
+
+    input_tokens: int
+    output_tokens: int
+
+
 @dataclass
 class GenerationRequest:
     prompt: str
@@ -47,6 +56,8 @@ class GenerationRequest:
     stop: list[str] | None = None
     # Only honored by adapters with `supports_seed`.
     seed: int | None = None
+    # Called at most once per stream, if the engine reports its token counts.
+    on_usage: Callable[[TokenUsage], None] | None = None
 
 
 @dataclass

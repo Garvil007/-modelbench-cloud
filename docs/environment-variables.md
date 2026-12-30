@@ -49,6 +49,9 @@ production, set the variables on the host instead of using files.
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` in development | **Required for production builds.** The API's public address. Compiled into the site and visible to everyone. |
 
+Scripts in `scripts/`: `MODELBENCH_EMAIL`, `MODELBENCH_PASSWORD` and `MODELBENCH_API_URL`
+(default `http://127.0.0.1:8000`; on Windows `localhost` is much slower).
+
 End-to-end tests: `E2E_BASE_URL`, `E2E_API_URL`, `E2E_EMAIL`, `E2E_PASSWORD`.
 
 ## Docker Compose (`.env`)

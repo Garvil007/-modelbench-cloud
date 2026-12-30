@@ -55,7 +55,11 @@ async def create_run(
     run = await crud.create_run(db, payload)
     try:
         await run_in_threadpool(
-            celery_client.send_task, "evaluations.run", args=[str(run.id)], **options
+            celery_client.send_task,
+            "evaluations.run",
+            args=[str(run.id)],
+            ignore_result=True,
+            **options,
         )
     except Exception as exc:
         logger.exception("Failed to dispatch evaluation run %s", run.id)

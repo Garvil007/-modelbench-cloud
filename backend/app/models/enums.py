@@ -1,4 +1,5 @@
 import enum
+from typing import Literal
 
 
 class JobStatus(str, enum.Enum):
@@ -81,3 +82,6 @@ SUPPORTED_QUANTIZATION_BY_ENGINE: dict[EngineType, list[QuantizationMethod]] = {
 # Metrics that require the engine to load the model in this process. Remote
 # engines (vLLM/SGLang) cannot report these for the server they talk to.
 LOCALLY_MEASURABLE_LOAD_METRICS = {EngineType.TRANSFORMERS}
+
+# Must match the worker (workers/app/benchmark/prompts.py).
+PromptDataset = Literal["general", "coding", "summarization"]

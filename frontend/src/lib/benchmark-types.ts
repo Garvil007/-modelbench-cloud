@@ -36,6 +36,11 @@ export interface BenchmarkJob {
   id: string;
   model_id: string;
   inference_engine_id: string;
+  /** Set for a job that is one step of a load test or a quantization comparison. */
+  load_test_id: string | null;
+  quantization_comparison_id: string | null;
+  quantization: string | null;
+  is_demo: boolean;
   gpu_device_id: string | null;
   hardware_configuration: string | null;
   concurrency: number;
@@ -86,4 +91,8 @@ export interface BenchmarkJobDetail {
   evaluation_results: unknown[];
 }
 
-export const TERMINAL_STATUSES: BenchmarkJobStatus[] = ["completed", "failed", "cancelled"];
+export const TERMINAL_STATUSES: BenchmarkJobStatus[] = [
+  "completed",
+  "failed",
+  "cancelled",
+];

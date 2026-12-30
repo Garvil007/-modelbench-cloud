@@ -17,7 +17,21 @@ from app.engines.types import (
     HealthStatus,
     ModelInfo,
     ResourceUsage,
+    TokenUsage,
 )
+
+
+def _delta_content(chunk: dict) -> str | None:
+    choices = chunk.get("choices")
+    return (choices[0].get("delta") or {}).get("content") if choices else None
+
+
+def _report_usage(usage: dict | None, request: GenerationRequest) -> None:
+    if request.on_usage is None or not usage:
+        return
+    if usage.get("prompt_tokens") is None or usage.get("completion_tokens") is None:
+        return
+    request.on_usage(TokenUsage(usage["prompt_tokens"], usage["completion_tokens"]))
 
 
 class VLLMEngine(InferenceEngine):
@@ -92,7 +106,8 @@ class VLLMEngine(InferenceEngine):
             choice = body["choices"][0]
             text = choice["message"]["content"]
         except (KeyError, IndexError) as exc:
-            raise EngineGenerationError(f"Unexpected vLLM response shape: {body}") from exc
+            # The body stays out of the message: it is shown to users.
+            raise EngineGenerationError("Unexpected vLLM response shape") from exc
 
         usage = body.get("usage") or {}
         return GenerationResult(
@@ -111,6 +126,8 @@ class VLLMEngine(InferenceEngine):
             "temperature": request.temperature,
             "top_p": request.top_p,
             "stream": True,
+            # Adds a last chunk with the real token counts and no choices.
+            "stream_options": {"include_usage": True},
         }
         if request.stop:
             payload["stop"] = request.stop
@@ -127,9 +144,12 @@ class VLLMEngine(InferenceEngine):
                     if data == "[DONE]":
                         break
                     chunk = json.loads(data)
-                    delta = chunk.get("choices", [{}])[0].get("delta", {})
-                    if "content" in delta:
-                        yield delta["content"]
+                    if "error" in chunk:
+                        raise EngineGenerationError("The engine failed while streaming")
+                    _report_usage(chunk.get("usage"), request)
+                    # The opening chunk only names the role; it is not a token.
+                    if content := _delta_content(chunk):
+                        yield content
 
     def get_model_info(self) -> ModelInfo:
         return ModelInfo(

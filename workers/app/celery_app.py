@@ -1,7 +1,13 @@
 import ssl
 
-from celery import Celery
-from celery.signals import worker_process_init, worker_ready, worker_shutdown
+from celery import Celery, Task
+from celery.signals import (
+    task_postrun,
+    task_prerun,
+    worker_process_init,
+    worker_ready,
+    worker_shutdown,
+)
 
 from app.core.config import get_worker_settings
 
@@ -52,12 +58,33 @@ def _drop_inherited_connections(**_: object) -> None:
     engine.dispose(close=False)
 
 
+@task_prerun.connect
+def _hold_lease(sender: object, task: Task, args: tuple, **_: object) -> None:
+    from redis import Redis
+
+    from app.services.lost_runs import RUN_TASKS, RunLease
+
+    if task.name in RUN_TASKS and args:
+        task.request.run_lease = RunLease(Redis.from_url(settings.redis_url), str(args[0]))
+        task.request.run_lease.start()
+
+
+@task_postrun.connect
+def _release_lease(sender: object, task: Task, **_: object) -> None:
+    lease = getattr(task.request, "run_lease", None)
+    if lease is not None:
+        lease.stop()
+
+
 @worker_ready.connect
 def _start_reporter(sender: object, **_: object) -> None:
     from redis import Redis
 
+    from app.db import engine
+    from app.services.lost_runs import LostRunFinder
     from app.services.reporter import WorkerReporter
 
-    reporter = WorkerReporter(settings, Redis.from_url(settings.redis_url))
+    redis = Redis.from_url(settings.redis_url)
+    reporter = WorkerReporter(settings, redis, LostRunFinder(redis, engine).check)
     worker_shutdown.connect(lambda **_: reporter.stop(), weak=False)
     reporter.start()

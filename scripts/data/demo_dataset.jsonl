@@ -1,0 +1,5 @@
+{"prompt": "What is 17 + 25? Only the number.", "expected_output": "42"}
+{"prompt": "What is the capital of Japan? One word.", "expected_output": "Tokyo"}
+{"prompt": "How many minutes are in two hours? Only the number.", "expected_output": "120"}
+{"prompt": "Spell the word 'cat' backwards. One word.", "expected_output": "tac"}
+{"prompt": "Why is the sky blue?", "reference_answer": "Air scatters blue light more than red light."}

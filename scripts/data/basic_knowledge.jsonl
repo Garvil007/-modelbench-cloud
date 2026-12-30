@@ -1,0 +1,24 @@
+{"prompt": "What is 17 + 25? Only the number.", "expected_output": "42"}
+{"prompt": "What is 9 times 8? Only the number.", "expected_output": "72"}
+{"prompt": "What is 100 minus 37? Only the number.", "expected_output": "63"}
+{"prompt": "What is 144 divided by 12? Only the number.", "expected_output": "12"}
+{"prompt": "How many minutes are in two hours? Only the number.", "expected_output": "120"}
+{"prompt": "How many sides does a hexagon have? Only the number.", "expected_output": "6"}
+{"prompt": "How many letters are in the English alphabet? Only the number.", "expected_output": "26"}
+{"prompt": "In which year did World War II end? Only the year.", "expected_output": "1945"}
+{"prompt": "What is the capital of Japan? One word.", "expected_output": "Tokyo"}
+{"prompt": "What is the capital of Canada? One word.", "expected_output": "Ottawa"}
+{"prompt": "What is the capital of Egypt? One word.", "expected_output": "Cairo"}
+{"prompt": "Which planet is closest to the Sun? One word.", "expected_output": "Mercury"}
+{"prompt": "Which planet is the largest in the Solar System? One word.", "expected_output": "Jupiter"}
+{"prompt": "What is the chemical symbol for gold? Only the symbol.", "expected_output": "Au"}
+{"prompt": "What is the chemical symbol for sodium? Only the symbol.", "expected_output": "Na"}
+{"prompt": "Which gas do plants take in for photosynthesis? Only its chemical formula.", "expected_output": "CO2"}
+{"prompt": "What is the opposite of 'hot'? One word.", "expected_output": "Cold"}
+{"prompt": "What is the past tense of 'go'? One word.", "expected_output": "Went"}
+{"prompt": "Which language is spoken in Brazil? One word.", "expected_output": "Portuguese"}
+{"prompt": "Who wrote 'Romeo and Juliet'? Only the last name.", "expected_output": "Shakespeare"}
+{"prompt": "Is 17 a prime number? Answer yes or no.", "expected_output": "Yes"}
+{"prompt": "Is a whale a fish? Answer yes or no.", "expected_output": "No"}
+{"prompt": "What color do you get by mixing blue and yellow? One word.", "expected_output": "Green"}
+{"prompt": "Which is heavier, 1 kg of iron or 2 kg of cotton? Answer iron or cotton.", "expected_output": "Cotton"}

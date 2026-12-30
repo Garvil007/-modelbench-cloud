@@ -65,6 +65,20 @@ test.describe("@smoke", () => {
     expect(failures).toEqual([]);
   });
 
+  test("no page scrolls sideways on a narrow phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openSignedIn(page, "/");
+    for (const path of ["/", "/models", "/benchmarks", "/performance", "/reports", "/settings"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const overflow = await page.evaluate(() => {
+        const root = document.documentElement;
+        return root.scrollWidth - root.clientWidth;
+      });
+      expect(overflow, path).toBe(0);
+    }
+  });
+
   test("signing out ends access", async ({ page }) => {
     await openSignedIn(page, "/");
     await page.getByRole("button", { name: "User menu" }).click();

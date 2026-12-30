@@ -69,6 +69,7 @@ async def get_gpu_device_history(
     minutes: int = Query(default=30, gt=0, le=1440),
     db: AsyncSession = Depends(get_db),
 ) -> ApiEnvelope[list[GpuMonitoringSampleRead]]:
+    await crud.get_gpu_device(db, device_id)
     since = datetime.now(UTC) - timedelta(minutes=minutes)
     samples = await crud.get_gpu_history(db, device_id, since)
     return ApiEnvelope(

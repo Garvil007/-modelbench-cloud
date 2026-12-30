@@ -1,5 +1,6 @@
 """Builds the frozen content of a benchmark report from stored measurements."""
 
+import math
 from datetime import UTC, datetime
 from typing import NamedTuple
 
@@ -110,13 +111,6 @@ class BenchmarkData(NamedTuple):
     job: BenchmarkJob
     result: BenchmarkResult
     run: AnalyticsRun
-
-
-def as_utc(value: datetime | None) -> datetime | None:
-    """Some timestamp columns have no time zone; they hold UTC."""
-    if value is None or value.tzinfo is not None:
-        return value
-    return value.replace(tzinfo=UTC)
 
 
 def _has_queue(run: AnalyticsRun) -> bool:
@@ -236,7 +230,7 @@ def _baseline(current: BenchmarkData, baseline: BenchmarkData) -> ReportBaseline
     return ReportBaseline(
         benchmark_id=baseline.job.id,
         label=config_label(baseline.run),
-        completed_at=as_utc(baseline.job.completed_at),
+        completed_at=baseline.job.completed_at,
         results=baseline_results,
         rows=[*rows, *_quality_rows(current.run, baseline.run)],
         differences=[
@@ -314,7 +308,9 @@ def _observations(run: AnalyticsRun, baseline: ReportBaseline | None) -> list[Re
 def _percentile_note(successes: int) -> str | None:
     """Percentiles are nearest-rank, so in a short run the high ones are the
     slowest request."""
-    at_maximum = [p for p in (90, 95, 99) if successes and successes * p // 100 >= successes - 1]
+    at_maximum = [
+        p for p in (90, 95, 99) if successes and math.ceil(successes * p / 100) >= successes
+    ]
     if not at_maximum:
         return None
     *others, last = [f"P{p}" for p in at_maximum]
@@ -325,12 +321,19 @@ def _percentile_note(successes: int) -> str | None:
     )
 
 
+def _token_note(data: BenchmarkData) -> str:
+    source = (data.result.hardware_metadata or {}).get("token_counts")
+    if source == "engine":
+        return "Token counts come from the engine's tokenizer."
+    return "Token counts are estimated from the text length, so throughput is an estimate too."
+
+
 def _notes(data: BenchmarkData) -> list[str]:
     job, run = data.job, data.run
     notes = [
         "Warm-up requests are not counted. Time spent waiting for a free slot is reported as "
         "queue wait and is not part of TTFT or latency.",
-        "Token counts are estimated from the text length, so throughput is an estimate too.",
+        _token_note(data),
     ]
     if note := _percentile_note(run.successful_requests):
         notes.append(note)
@@ -385,9 +388,9 @@ def build_report_content(
         benchmark=ReportBenchmark(
             id=job.id,
             source=run.source,
-            created_at=as_utc(job.created_at) or job.created_at,
-            started_at=as_utc(job.started_at),
-            completed_at=as_utc(job.completed_at),
+            created_at=job.created_at,
+            started_at=job.started_at,
+            completed_at=job.completed_at,
         ),
         model=ReportModel.model_validate(job.model, from_attributes=True),
         engine=ReportEngine.model_validate(job.inference_engine, from_attributes=True),

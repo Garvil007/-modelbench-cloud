@@ -20,3 +20,12 @@ out/
 # OS
 .DS_Store
 Thumbs.db
+
+# Logs and crash dumps
+*.log
+*.stackdump
+
+# Browser test output
+.playwright-mcp/
+test-results/
+playwright-report/

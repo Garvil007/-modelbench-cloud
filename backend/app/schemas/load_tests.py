@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.enums import JobStatus
+from app.models.enums import JobStatus, PromptDataset
 from app.schemas.benchmarks import BenchmarkJobRead, BenchmarkResultRead
 
 MAX_CONCURRENCY_LEVEL = 1024
@@ -20,7 +20,7 @@ class LoadTestCreate(BaseModel):
     num_requests: int = Field(default=10, gt=0, le=10_000)
     max_output_tokens: int | None = Field(default=None, gt=0, le=1_000_000)
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    prompt_dataset: str = Field(default="general", max_length=50)
+    prompt_dataset: PromptDataset = "general"
 
     @field_validator("concurrency_levels")
     @classmethod

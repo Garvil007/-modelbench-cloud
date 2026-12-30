@@ -3,6 +3,7 @@
 import { useTheme } from "next-themes";
 import { useCurrentUser } from "@/components/auth/auth-gate";
 import { SystemStatusCard } from "@/components/layout/system-status";
+import { EnginePanel } from "@/components/settings/engine-panel";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   Card,
@@ -19,9 +20,12 @@ export default function SettingsPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PageHeader title="Settings" description="Account and workspace preferences." />
+      <PageHeader
+        title="Settings"
+        description="Account, system status and inference engines."
+      />
 
-      <div className="flex max-w-2xl flex-col gap-4 px-6">
+      <div className="flex max-w-3xl flex-col gap-4 px-4 pb-6 sm:px-6">
         <Card>
           <CardHeader>
             <CardTitle>Account</CardTitle>
@@ -46,6 +50,8 @@ export default function SettingsPage() {
         </Card>
 
         <SystemStatusCard />
+
+        <EnginePanel canEdit={user.role === "admin"} />
 
         <Card>
           <CardHeader>

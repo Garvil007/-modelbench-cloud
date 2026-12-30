@@ -51,8 +51,12 @@ def set_job_status(job_id: str, status: str, **extra_cols: object) -> None:
     assignments = ", ".join([f"{col} = :{col}" for col in extra_cols])
     sep = ", " if assignments else ""
     with engine.begin() as conn:
+        # Never overwrites a cancellation that landed while the job was working.
         conn.execute(
-            text(f"UPDATE benchmark_jobs SET status = :status{sep}{assignments} WHERE id = :id"),
+            text(
+                f"UPDATE benchmark_jobs SET status = :status{sep}{assignments} "
+                "WHERE id = :id AND status <> 'cancelled'"
+            ),
             {"status": status, "id": job_id, **extra_cols},
         )
 
@@ -105,6 +109,21 @@ def request_samples(observations: list[RequestObservation]) -> list[dict]:
     ]
 
 
+def token_count_source(observations: list[RequestObservation]) -> str:
+    """Whether token counts came from the engine's tokenizer or an estimate."""
+    measured = {o.has_measured_tokens for o in observations if o.success}
+    if not measured:
+        return "none"
+    return "mixed" if len(measured) > 1 else "engine" if measured.pop() else "estimated"
+
+
+def failure_message(observations: list[RequestObservation]) -> str | None:
+    """A run without one successful request measured nothing, so it failed."""
+    if not observations or any(o.success for o in observations):
+        return None
+    return f"All {len(observations)} requests failed. First error: {observations[0].error}"[:1000]
+
+
 def save_benchmark_result(
     job_id: str,
     observations: list[RequestObservation],
@@ -113,12 +132,15 @@ def save_benchmark_result(
     resource_usage: ResourceUsage,
 ) -> None:
     """Aggregates real per-request observations and persists the result,
-    then marks the owning benchmark job completed. Shared by the single-job
-    task and the load-test sweep, which calls this once per concurrency
-    level. Never invents a result for a job that was cancelled mid-run."""
+    then marks the owning benchmark job completed, or failed if no request
+    succeeded. Shared by the single-job task and the load-test sweep, which
+    calls this once per concurrency level. Never invents a result for a job
+    that was cancelled mid-run."""
     metrics = aggregate_metrics(observations, duration_seconds)
+    error = failure_message(observations)
     metadata = {
         **hardware_metadata(engine_config, resource_usage),
+        "token_counts": token_count_source(observations),
         "gpu_summary": load_gpu_summary(job_id, engine_config, resource_usage, duration_seconds),
     }
     latency_samples = sorted(o.total_latency_ms for o in observations if o.success)
@@ -185,9 +207,15 @@ def save_benchmark_result(
         )
         conn.execute(
             text(
-                "UPDATE benchmark_jobs SET status = 'completed', completed_at = :now WHERE id = :id"
+                "UPDATE benchmark_jobs SET status = :status, error_message = :error, "
+                "completed_at = :now WHERE id = :id AND status <> 'cancelled'"
             ),
-            {"now": _now(), "id": job_id},
+            {
+                "status": "failed" if error else "completed",
+                "error": error,
+                "now": _now(),
+                "id": job_id,
+            },
         )
 
 

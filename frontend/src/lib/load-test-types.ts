@@ -1,4 +1,8 @@
-import type { BenchmarkJob, BenchmarkJobStatus, BenchmarkResult } from "@/lib/benchmark-types";
+import type {
+  BenchmarkJob,
+  BenchmarkJobStatus,
+  BenchmarkResult,
+} from "@/lib/benchmark-types";
 
 export interface LoadTestCreate {
   model_id: string;
@@ -43,9 +47,3 @@ export interface LoadTestDetail {
   load_test: LoadTest;
   levels: ConcurrencyLevelResult[];
 }
-
-export const LOAD_TEST_TERMINAL_STATUSES: BenchmarkJobStatus[] = [
-  "completed",
-  "failed",
-  "cancelled",
-];

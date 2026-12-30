@@ -12,9 +12,21 @@ export interface InferenceEngine {
   timeout_seconds: number;
   max_retries: number;
   is_active: boolean;
+  /** The server behind this engine runs no real model. */
+  is_demo: boolean;
   /** Set while the engine cannot run, e.g. without a connected GPU worker. */
   unavailable_reason: string | null;
   created_at: string;
+}
+
+export interface EngineCreate {
+  name: string;
+  engine_type: EngineType;
+  model_path: string | null;
+  endpoint_url: string | null;
+  api_key: string | null;
+  device: string;
+  is_demo: boolean;
 }
 
 export interface EngineHealth {

@@ -17,7 +17,22 @@ from app.engines.types import (
     HealthStatus,
     ModelInfo,
     ResourceUsage,
+    TokenUsage,
 )
+
+
+def _finish_reason(raw: object) -> str | None:
+    """SGLang reports {"type": "length", ...}; older versions a string."""
+    value = raw.get("type") if isinstance(raw, dict) else raw
+    return str(value) if value else None
+
+
+def _report_usage(meta: dict, request: GenerationRequest) -> None:
+    if request.on_usage is None:
+        return
+    if meta.get("prompt_tokens") is None or meta.get("completion_tokens") is None:
+        return
+    request.on_usage(TokenUsage(meta["prompt_tokens"], meta["completion_tokens"]))
 
 
 class SGLangEngine(InferenceEngine):
@@ -85,13 +100,14 @@ class SGLangEngine(InferenceEngine):
         try:
             text = body["text"]
         except KeyError as exc:
-            raise EngineGenerationError(f"Unexpected SGLang response shape: {body}") from exc
+            # The body stays out of the message: it is shown to users.
+            raise EngineGenerationError("Unexpected SGLang response shape") from exc
 
         meta = body.get("meta_info") or {}
         return GenerationResult(
             text=text,
             tokens_generated=meta.get("completion_tokens"),
-            finish_reason=meta.get("finish_reason"),
+            finish_reason=_finish_reason(meta.get("finish_reason")),
             generation_time_ms=elapsed_ms,
         )
 
@@ -112,6 +128,7 @@ class SGLangEngine(InferenceEngine):
             async with self._client.stream("POST", "/generate", json=payload) as response:
                 response.raise_for_status()
                 previous_text = ""
+                meta: dict = {}
                 async for line in response.aiter_lines():
                     if not line.startswith("data:"):
                         continue
@@ -119,11 +136,15 @@ class SGLangEngine(InferenceEngine):
                     if data == "[DONE]":
                         break
                     chunk = json.loads(data)
+                    if "error" in chunk:
+                        raise EngineGenerationError("The engine failed while streaming")
+                    meta = chunk.get("meta_info") or meta
                     full_text = chunk.get("text", "")
                     new_text = full_text[len(previous_text) :]
                     previous_text = full_text
                     if new_text:
                         yield new_text
+        _report_usage(meta, request)
 
     def get_model_info(self) -> ModelInfo:
         return ModelInfo(

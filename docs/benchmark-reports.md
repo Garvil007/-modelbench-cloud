@@ -33,12 +33,8 @@ errors. They do contain the engine's configured model path, which can be a local
 ## Demo data
 
 A run counts as demo data when `is_demo` is set on the benchmark job or on its
-inference engine. Set it on every engine that points at a mock server, and on every
-job whose results were inserted by a script:
-
-```sql
-UPDATE inference_engines SET is_demo = true WHERE name = 'my-mock-server';
-```
+inference engine. Set it on every engine that points at a mock server: the checkbox in
+**Settings → Add engine**, or `"is_demo": true` in `POST /api/v1/engines`.
 
 `POST /api/v1/benchmarks` also accepts `is_demo`. The app cannot detect made-up
 numbers by itself: an unmarked run is reported as measured. Marking a run later also

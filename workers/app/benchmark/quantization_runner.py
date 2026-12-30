@@ -1,14 +1,25 @@
 from __future__ import annotations
 
-import time
-from dataclasses import dataclass, field
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 
 from app.benchmark.metrics import RequestObservation
 from app.benchmark.prompts import build_prompt
 from app.benchmark.quality_eval import QUALITY_EVAL_SET, QualityEvalOutcome, score_quality
-from app.benchmark.runner import WARMUP_REQUESTS, _run_one
-from app.engines import EngineConfig, EngineNotAvailableError, GenerationRequest, create_engine
+from app.benchmark.runner import WARMUP_REQUESTS, Workload, measure_workload
+from app.engines import (
+    EngineConfig,
+    EngineNotAvailableError,
+    GenerationRequest,
+    InferenceEngine,
+    create_engine,
+)
 from app.engines.types import LoadMetrics, ResourceUsage
+
+logger = logging.getLogger("app.benchmark")
+
+QUALITY_MAX_TOKENS = 32
 
 
 @dataclass
@@ -22,19 +33,20 @@ class QuantizationRunResult:
     quality: QualityEvalOutcome | None = None
 
 
-async def _run_quality_eval(adapter, max_output_tokens: int, temperature: float) -> QualityEvalOutcome:
-    generations: list[str] = []
+async def _run_quality_eval(adapter: InferenceEngine) -> QualityEvalOutcome:
+    """Greedy decoding, so that methods differ by their weights and not by the
+    luck of sampling."""
+    generations: list[str | None] = []
     for item in QUALITY_EVAL_SET:
         request = GenerationRequest(
-            prompt=item["prompt"],
-            max_tokens=min(max_output_tokens, 32),
-            temperature=temperature,
+            prompt=item["prompt"], max_tokens=QUALITY_MAX_TOKENS, temperature=0.0
         )
         try:
-            result = await adapter.generate(request)
-            generations.append(result.text)
-        except Exception as exc:
-            generations.append(f"<error: {exc}>")
+            generations.append((await adapter.generate(request)).text)
+        except Exception:
+            # Not the error text: it could contain the expected answer.
+            logger.warning("A quality prompt failed", exc_info=True)
+            generations.append(None)
     return score_quality(generations)
 
 
@@ -48,6 +60,7 @@ async def run_quantization_benchmark(
     num_requests: int,
     run_quality_eval: bool,
     warmup_requests: int = WARMUP_REQUESTS,
+    should_cancel: Callable[[], bool] | None = None,
 ) -> QuantizationRunResult:
     """Runs one quantization method end-to-end: load the model (measuring
     load time/GPU memory/peak memory/disk size where the engine can
@@ -63,42 +76,44 @@ async def run_quantization_benchmark(
     record it and move on to the next method instead of failing the whole
     comparison.
     """
-    prompt = build_prompt(prompt_dataset, input_tokens)
-    adapter = create_engine(config)
-
+    workload = Workload(
+        prompt=build_prompt(prompt_dataset, input_tokens),
+        temperature=temperature,
+        max_output_tokens=max_output_tokens,
+        timeout_seconds=config.timeout_seconds,
+    )
+    adapter: InferenceEngine | None = None
     try:
-        await adapter.initialize()
-        await adapter.load_model()
-    except EngineNotAvailableError as exc:
-        return QuantizationRunResult(supported=False, skip_reason=str(exc))
+        try:
+            adapter = create_engine(config)
+            await adapter.initialize()
+            await adapter.load_model()
+        except EngineNotAvailableError as exc:
+            return QuantizationRunResult(supported=False, skip_reason=str(exc))
 
-    try:
-        for _ in range(warmup_requests):
-            await _run_one(adapter, prompt, temperature, max_output_tokens, config.timeout_seconds)
-
-        observations: list[RequestObservation] = []
-        wall_start = time.perf_counter()
-        for _ in range(num_requests):
-            observations.append(
-                await _run_one(adapter, prompt, temperature, max_output_tokens, config.timeout_seconds)
-            )
-        duration_seconds = time.perf_counter() - wall_start
-
+        observations, duration_seconds = await measure_workload(
+            adapter,
+            workload,
+            num_requests=num_requests,
+            concurrency=1,
+            warmup_requests=warmup_requests,
+            should_cancel=should_cancel,
+        )
         resource_usage = await adapter.get_resource_usage()
         load_metrics = adapter.get_load_metrics()
-
-        quality = None
-        if run_quality_eval:
-            quality = await _run_quality_eval(adapter, max_output_tokens, temperature)
+        is_finished = len(observations) == num_requests
+        quality = await _run_quality_eval(adapter) if run_quality_eval and is_finished else None
 
         return QuantizationRunResult(
             supported=True,
             skip_reason=None,
-            observations=observations,
+            # Requests are sent one after another on purpose, so none of them queues.
+            observations=[replace(o, queue_wait_ms=0.0) for o in observations],
             duration_seconds=duration_seconds,
             resource_usage=resource_usage,
             load_metrics=load_metrics,
             quality=quality,
         )
     finally:
-        await adapter.shutdown()
+        if adapter is not None:
+            await adapter.shutdown()

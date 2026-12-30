@@ -47,7 +47,11 @@ class InferenceEngine(ABC):
 
     @abstractmethod
     def generate_stream(self, request: GenerationRequest) -> AsyncIterator[str]:
-        """Yield generated text incrementally, token-by-token or chunk-by-chunk."""
+        """Yield generated text incrementally, token-by-token or chunk-by-chunk.
+
+        The first item marks the first token, so an adapter must not yield
+        before the engine produced one. It may yield an empty string if that
+        token is not printable text yet."""
 
     @abstractmethod
     def get_model_info(self) -> ModelInfo:

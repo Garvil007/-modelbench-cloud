@@ -1,4 +1,3 @@
-import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Query
@@ -18,10 +17,10 @@ from app.schemas.benchmarks import (
     EvaluationResultRead,
 )
 from app.schemas.common import ApiEnvelope
+from app.services.dispatch import dispatch_job
 from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/benchmarks", tags=["benchmarks"])
-logger = logging.getLogger("app.benchmarks")
 
 
 @router.get("", response_model=ApiEnvelope[list[BenchmarkJobRead]])
@@ -47,12 +46,7 @@ async def create_benchmark(
     options = await dispatch_options(db, payload.inference_engine_id)
     job = await crud.create_benchmark_job(db, payload)
 
-    try:
-        async_result = celery_client.send_task("benchmarks.run", args=[str(job.id)], **options)
-        job = await crud.mark_job_queued(db, job, async_result.id)
-    except Exception:
-        logger.exception("Failed to dispatch benchmark job %s to the task queue", job.id)
-
+    await dispatch_job(db, "benchmarks.run", job, options)
     return ApiEnvelope(success=True, data=BenchmarkJobRead.model_validate(job))
 
 
@@ -69,8 +63,8 @@ async def cancel_benchmark(
     job_id: uuid.UUID, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[BenchmarkJobRead]:
     job = await crud.cancel_benchmark_job(db, job_id)
-    if job.celery_task_id:
-        celery_client.control.revoke(job.celery_task_id, terminate=False)
+    # The worker also checks the status itself; this only spares it the message.
+    celery_client.control.revoke(str(job.id), terminate=False)
     return ApiEnvelope(success=True, data=BenchmarkJobRead.model_validate(job))
 
 

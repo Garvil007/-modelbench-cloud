@@ -13,6 +13,7 @@ from app.engines.types import (
     HealthStatus,
     ModelInfo,
     ResourceUsage,
+    TokenUsage,
 )
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "ModelInfo",
     "HealthStatus",
     "ResourceUsage",
+    "TokenUsage",
     "EngineError",
     "EngineNotAvailableError",
     "EngineConnectionError",

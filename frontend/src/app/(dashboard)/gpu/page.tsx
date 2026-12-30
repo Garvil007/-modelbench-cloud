@@ -2,16 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Cpu, Thermometer, Zap, MemoryStick } from "lucide-react";
-import {
-  Line,
-  LineChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { errorMessage } from "@/hooks/use-api";
 import { apiFetch } from "@/lib/api-client";
 import type {
@@ -20,24 +10,20 @@ import type {
   GpuDeviceSnapshot,
   GpuMonitorStatus,
   GpuMonitoringSample,
-  JobResourceUsage,
 } from "@/lib/gpu-types";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/data-display/empty-state";
 import { MetricCard } from "@/components/data-display/metric-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { HistoryChart } from "@/components/gpu/history-chart";
+import { JobUsage } from "@/components/gpu/job-usage";
+import { TableRowsSkeleton } from "@/components/data-display/loading-state";
+import { ErrorNote, Select } from "@/components/evaluation/shared";
 
 const POLL_INTERVAL_MS = 5000;
 
 function fmt(value: number | null, digits = 1, suffix = ""): string {
   return value == null ? "Unavailable" : `${value.toFixed(digits)}${suffix}`;
-}
-
-function fmtTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString();
 }
 
 export default function GpuMonitorPage() {
@@ -47,10 +33,6 @@ export default function GpuMonitorPage() {
   const [snapshot, setSnapshot] = useState<GpuDeviceSnapshot | null>(null);
   const [history, setHistory] = useState<GpuMonitoringSample[]>([]);
   const [cpuSnapshot, setCpuSnapshot] = useState<CpuSnapshot | null>(null);
-  const [jobIdInput, setJobIdInput] = useState("");
-  const [jobUsage, setJobUsage] = useState<JobResourceUsage | null>(null);
-  const [jobLookupError, setJobLookupError] = useState<string | null>(null);
-
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -107,45 +89,19 @@ export default function GpuMonitorPage() {
     };
   }, [selectedDeviceId]);
 
-  async function lookupJobUsage() {
-    setJobLookupError(null);
-    setJobUsage(null);
-    if (!jobIdInput.trim()) return;
-    try {
-      const usage = await apiFetch<JobResourceUsage>(
-        `/api/v1/gpu/jobs/${jobIdInput.trim()}/usage`
-      );
-      setJobUsage(usage);
-    } catch {
-      setJobLookupError("No resource samples found for that job id.");
-    }
-  }
-
-  const chartData = history.map((s) => ({
-    time: fmtTime(s.recorded_at),
-    "GPU utilization (%)": s.gpu_utilization_percent,
-    "Memory used (MB)": s.gpu_memory_used_mb,
-  }));
-
   const noGpu = status != null && !status.gpu_available;
 
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PageHeader
         title="GPU Monitor"
-        description="Live hardware utilization, reported by the worker's NVML monitoring service."
+        description="Hardware utilization, as the worker measures it."
       />
 
-      <div className="flex flex-col gap-6 px-6">
-        {loadError && (
-          <p
-            role="alert"
-            className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive"
-          >
-            {loadError}
-          </p>
-        )}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+      <div className="flex flex-col gap-6 px-4 pb-6 sm:px-6">
+        {loadError && <ErrorNote>{loadError}</ErrorNote>}
+        {!status && !loadError && <TableRowsSkeleton rows={3} />}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <MetricCard
             label="GPU utilization"
             value={fmt(snapshot?.current?.gpu_utilization_percent ?? null, 0, "%")}
@@ -187,17 +143,19 @@ export default function GpuMonitorPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Device</CardTitle>
-              <select
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-                value={selectedDeviceId ?? ""}
-                onChange={(e) => setSelectedDeviceId(e.target.value)}
-              >
-                {devices.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} {d.device_index != null ? `#${d.device_index}` : ""}
-                  </option>
-                ))}
-              </select>
+              <div className="w-64">
+                <Select
+                  aria-label="GPU"
+                  value={selectedDeviceId ?? ""}
+                  onChange={(e) => setSelectedDeviceId(e.target.value)}
+                >
+                  {devices.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} {d.device_index != null ? `#${d.device_index}` : ""}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm">
               {snapshot && (
@@ -210,9 +168,8 @@ export default function GpuMonitorPage() {
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Peak (historical, distinct from the current reading above):
-                    utilization {fmt(snapshot.peak.peak_gpu_utilization_percent, 0, "%")},
-                    memory{" "}
+                    Highest recorded values: utilization{" "}
+                    {fmt(snapshot.peak.peak_gpu_utilization_percent, 0, "%")}, memory{" "}
                     {snapshot.peak.peak_gpu_memory_used_mb != null
                       ? `${(snapshot.peak.peak_gpu_memory_used_mb / 1024).toFixed(1)} GB`
                       : "Unavailable"}
@@ -225,47 +182,30 @@ export default function GpuMonitorPage() {
           </Card>
         )}
 
-        {chartData.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">
-                GPU &amp; memory utilization over time (last 30 min)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="time" />
-                  <YAxis yAxisId="left" />
-                  <YAxis yAxisId="right" orientation="right" />
-                  <Tooltip />
-                  <Legend />
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="GPU utilization (%)"
-                    stroke="#6366f1"
-                    dot={false}
-                  />
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="Memory used (MB)"
-                    stroke="#f97316"
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+        {history.length > 0 && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <HistoryChart
+              title="GPU utilization, last 30 minutes"
+              samples={history}
+              value={(sample) => sample.gpu_utilization_percent}
+              format={(value) => `${value.toFixed(0)}%`}
+              max={100}
+            />
+            <HistoryChart
+              title="GPU memory in use, last 30 minutes"
+              samples={history}
+              value={(sample) => sample.gpu_memory_used_mb}
+              format={(value) => `${(value / 1024).toFixed(1)} GB`}
+              max={history.at(-1)?.gpu_memory_total_mb ?? undefined}
+            />
+          </div>
         )}
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">CPU (always available)</CardTitle>
+            <CardTitle className="text-sm font-medium">Worker CPU and memory</CardTitle>
           </CardHeader>
-          <CardContent className="flex gap-6 text-sm">
+          <CardContent className="flex flex-wrap gap-6 text-sm">
             <span>
               CPU:{" "}
               <span className="font-semibold">
@@ -283,40 +223,7 @@ export default function GpuMonitorPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">
-              Benchmark-specific resource usage
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <div className="flex items-end gap-2">
-              <div className="flex flex-col gap-1.5">
-                <Label>Benchmark job ID</Label>
-                <Input
-                  value={jobIdInput}
-                  onChange={(e) => setJobIdInput(e.target.value)}
-                  placeholder="e.g. 3fae1c2a-..."
-                  className="w-80"
-                />
-              </div>
-              <Button onClick={lookupJobUsage}>Look up</Button>
-            </div>
-            {jobLookupError && (
-              <p className="text-sm text-destructive">{jobLookupError}</p>
-            )}
-            {jobUsage && (
-              <div className="text-sm">
-                <p>
-                  {jobUsage.samples.length} sample(s) captured while this job was running.
-                  Peak memory: {fmt(jobUsage.peak.peak_gpu_memory_used_mb, 0, " MB")},
-                  peak utilization:{" "}
-                  {fmt(jobUsage.peak.peak_gpu_utilization_percent, 0, "%")}.
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <JobUsage />
       </div>
     </div>
   );

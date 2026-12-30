@@ -17,7 +17,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Header />
           </Suspense>
           <SystemBanner />
-          <main className="flex flex-1 flex-col pb-10">{children}</main>
+          <div className="flex flex-1 flex-col pb-10">{children}</div>
         </SidebarInset>
       </SidebarProvider>
     </AuthGate>

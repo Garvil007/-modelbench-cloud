@@ -1,7 +1,20 @@
+import logging
+import socket
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException
+
+logger = logging.getLogger("app.errors")
+
+# PostgreSQL error codes that a request can cause although it passed validation.
+_FOREIGN_KEY_VIOLATION = "23503"
+_UNIQUE_VIOLATION = "23505"
+# A null character, text or a number the column cannot hold. 22000 is what the
+# driver reports for a number that is too large to send at all.
+_UNSTORABLE_VALUE = frozenset({"22000", "22001", "22003", "22021", "22P05"})
 
 
 class NotFoundError(Exception):
@@ -62,6 +75,29 @@ def _describe_validation(exc: RequestValidationError) -> str:
     return "Validation error: " + "; ".join(problems)
 
 
+# Server is shutting down or starting, or the connection broke.
+_UNAVAILABLE_CLASSES = ("08", "57P")
+UNAVAILABLE = "The service is temporarily unavailable. Try again in a moment."
+
+
+def _describe_database_error(exc: DBAPIError) -> tuple[int, str] | None:
+    """Status and message for an error the request caused, or None when the
+    fault is ours."""
+    code = getattr(exc.orig, "sqlstate", None)
+    if exc.connection_invalidated or str(code).startswith(_UNAVAILABLE_CLASSES):
+        return status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE
+    if code == _UNIQUE_VIOLATION:
+        return status.HTTP_409_CONFLICT, "This already exists"
+    if code == _FOREIGN_KEY_VIOLATION:
+        return status.HTTP_404_NOT_FOUND, "Something this request refers to does not exist"
+    if code in _UNSTORABLE_VALUE:
+        return (
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "The request contains a number or character that cannot be stored",
+        )
+    return None
+
+
 def error_envelope(error: str) -> dict:
     return {"success": False, "data": None, "error": error}
 
@@ -94,6 +130,29 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content=error_envelope(_describe_validation(exc)),
+        )
+
+    @app.exception_handler(DBAPIError)
+    async def database_handler(request: Request, exc: DBAPIError) -> JSONResponse:
+        described = _describe_database_error(exc)
+        if described is None:
+            raise exc
+        # Without the exception text: it contains the submitted values.
+        logger.warning("Database refused %s %s: %s", request.method, request.url.path, described[1])
+        return JSONResponse(status_code=described[0], content=error_envelope(described[1]))
+
+    # The driver lets these through when it cannot reach the database at all.
+    @app.exception_handler(ConnectionError)
+    @app.exception_handler(socket.gaierror)
+    async def unreachable_handler(request: Request, exc: OSError) -> JSONResponse:
+        logger.error(
+            "%s %s needs a service that is not reachable (%s)",
+            request.method,
+            request.url.path,
+            type(exc).__name__,
+        )
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=error_envelope(UNAVAILABLE)
         )
 
     @app.exception_handler(UnauthorizedError)

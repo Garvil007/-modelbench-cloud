@@ -1,10 +1,7 @@
 "use client";
 
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -12,154 +9,206 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  AnalyticsChart,
+  AXIS_PROPS,
+  CHART_HEIGHT,
+  GroupLegend,
+  TooltipBox,
+} from "@/components/analytics/chart-parts";
+import { METRICS, seriesColor, type MetricKey } from "@/lib/analytics";
+import type { BenchmarkResult } from "@/lib/benchmark-types";
 import type { LoadTestDetail } from "@/lib/load-test-types";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const SERIES_COLORS = ["#6366f1", "#f97316", "#10b981", "#ec4899", "#0ea5e9"];
+const MIN_RATE_SCALE = 0.1;
 
-interface LoadTestChartsProps {
-  /** One or more completed/partial load-test runs to compare, overlaid as separate series. */
-  runs: LoadTestDetail[];
+interface ChartSpec {
+  title: string;
+  description: string;
+  metric: MetricKey;
+  value: (result: BenchmarkResult) => number | null;
 }
 
-function runLabel(run: LoadTestDetail, index: number): string {
-  return run.load_test.name || `Run ${index + 1}`;
+/** A level without a successful request has no timing or throughput to plot. */
+const ifMeasured =
+  (key: "throughput_tokens_per_sec" | "latency_p95_ms" | "ttft_p95_ms") =>
+  (result: BenchmarkResult) =>
+    result.successful_requests > 0 && result[key] > 0 ? result[key] : null;
+
+const CHARTS: ChartSpec[] = [
+  {
+    title: "Throughput",
+    description: "Output tokens per second of all requests together. Higher is better.",
+    metric: "throughput_tokens_per_sec",
+    value: ifMeasured("throughput_tokens_per_sec"),
+  },
+  {
+    title: "P95 latency",
+    description: "Without the time a request waits for a free slot. Lower is better.",
+    metric: "latency_p95_ms",
+    value: ifMeasured("latency_p95_ms"),
+  },
+  {
+    title: "P95 time to first token",
+    description: "Lower is better.",
+    metric: "ttft_p95_ms",
+    value: ifMeasured("ttft_p95_ms"),
+  },
+  {
+    title: "Error rate",
+    description: "Share of requests that failed or timed out.",
+    metric: "error_rate",
+    value: (result) => result.error_rate,
+  },
+];
+
+type Row = { concurrency: number; values: Record<string, number | null> };
+
+export function levelRows(runs: LoadTestDetail[], value: ChartSpec["value"]): Row[] {
+  const levels = [
+    ...new Set(runs.flatMap((run) => run.levels.map((level) => level.concurrency))),
+  ].sort((a, b) => a - b);
+  return levels.map((concurrency) => ({
+    concurrency,
+    values: Object.fromEntries(
+      runs.map((run) => {
+        const result = run.levels.find(
+          (level) => level.concurrency === concurrency
+        )?.result;
+        return [run.load_test.id, result ? value(result) : null];
+      })
+    ),
+  }));
 }
 
-/** Builds one row per concurrency level across the union of all runs' levels,
- * so each run contributes its own series without requiring identical level sets. */
-function buildMetricSeries(
-  runs: LoadTestDetail[],
-  metric: (result: NonNullable<LoadTestDetail["levels"][number]["result"]>) => number
-) {
-  const levels = Array.from(
-    new Set(runs.flatMap((run) => run.levels.map((l) => l.concurrency)))
-  ).sort((a, b) => a - b);
-
-  return levels.map((concurrency) => {
-    const row: Record<string, number | string> = { concurrency };
-    runs.forEach((run, index) => {
-      const level = run.levels.find((l) => l.concurrency === concurrency);
-      if (level?.result) {
-        row[runLabel(run, index)] = metric(level.result);
-      }
-    });
-    return row;
-  });
+export function runLabel(run: LoadTestDetail["load_test"]): string {
+  return run.name || `Run ${run.id.slice(0, 8)}`;
 }
 
-export function LoadTestCharts({ runs }: LoadTestChartsProps) {
-  const runsWithResults = runs.filter((r) => r.levels.some((l) => l.result));
-  if (runsWithResults.length === 0) return null;
-
-  const throughputData = buildMetricSeries(runsWithResults, (r) => r.throughput_tokens_per_sec);
-  const latencyData = buildMetricSeries(runsWithResults, (r) => r.latency_p95_ms);
-  const errorRateData = buildMetricSeries(runsWithResults, (r) => r.error_rate * 100);
-
-  const distributionData = runsWithResults.flatMap((run, index) =>
-    run.levels
-      .filter((l) => l.result)
-      .map((l) => ({
-        label: `${runLabel(run, index)} @ ${l.concurrency}`,
-        successful: l.result!.successful_requests,
-        failed: l.result!.failed_requests,
-      }))
+export function LoadTestCharts({ runs }: { runs: LoadTestDetail[] }) {
+  // The ID keeps two runs with the same name apart.
+  const slots = new Map(runs.map((run, index) => [run.load_test.id, index + 1]));
+  const names = new Map(
+    runs.map((run) => [run.load_test.id, runLabel(run.load_test)] as const)
+  );
+  const legendSlots = new Map(
+    runs.map((run, index) => [
+      `${names.get(run.load_test.id)}${duplicateSuffix(runs, index)}`,
+      index + 1,
+    ])
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard title="Throughput vs. concurrency" subtitle="Output tokens/sec">
-        <LineChart data={throughputData}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="concurrency" label={{ value: "Concurrency", position: "insideBottom", offset: -5 }} />
-          <YAxis />
-          <Tooltip />
-          <Legend />
-          {runsWithResults.map((run, index) => (
-            <Line
-              key={run.load_test.id}
-              type="monotone"
-              dataKey={runLabel(run, index)}
-              stroke={SERIES_COLORS[index % SERIES_COLORS.length]}
-              connectNulls
-            />
-          ))}
-        </LineChart>
-      </ChartCard>
-
-      <ChartCard title="Latency vs. concurrency" subtitle="P95 latency (ms)">
-        <LineChart data={latencyData}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="concurrency" label={{ value: "Concurrency", position: "insideBottom", offset: -5 }} />
-          <YAxis />
-          <Tooltip />
-          <Legend />
-          {runsWithResults.map((run, index) => (
-            <Line
-              key={run.load_test.id}
-              type="monotone"
-              dataKey={runLabel(run, index)}
-              stroke={SERIES_COLORS[index % SERIES_COLORS.length]}
-              connectNulls
-            />
-          ))}
-        </LineChart>
-      </ChartCard>
-
-      <ChartCard title="Error rate vs. concurrency" subtitle="Percent of requests that failed">
-        <LineChart data={errorRateData}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="concurrency" label={{ value: "Concurrency", position: "insideBottom", offset: -5 }} />
-          <YAxis unit="%" />
-          <Tooltip />
-          <Legend />
-          {runsWithResults.map((run, index) => (
-            <Line
-              key={run.load_test.id}
-              type="monotone"
-              dataKey={runLabel(run, index)}
-              stroke={SERIES_COLORS[index % SERIES_COLORS.length]}
-              connectNulls
-            />
-          ))}
-        </LineChart>
-      </ChartCard>
-
-      <ChartCard title="Request distribution" subtitle="Successful vs. failed requests, per level">
-        <BarChart data={distributionData}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="label" interval={0} angle={-20} textAnchor="end" height={60} tick={{ fontSize: 11 }} />
-          <YAxis />
-          <Tooltip />
-          <Legend />
-          <Bar dataKey="successful" stackId="requests" fill="#10b981" />
-          <Bar dataKey="failed" stackId="requests" fill="#ef4444" />
-        </BarChart>
-      </ChartCard>
+    <div className="flex flex-col gap-4">
+      <GroupLegend groups={[...legendSlots.keys()]} slots={legendSlots} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {CHARTS.map((chart) => (
+          <LevelChart
+            key={chart.metric}
+            chart={chart}
+            rows={levelRows(runs, chart.value)}
+            slots={slots}
+            names={names}
+          />
+        ))}
+      </div>
     </div>
   );
 }
 
-function ChartCard({
-  title,
-  subtitle,
-  children,
+function duplicateSuffix(runs: LoadTestDetail[], index: number): string {
+  const name = runs[index].load_test.name;
+  const isRepeated = runs.filter((run) => run.load_test.name === name).length > 1;
+  return name && isRepeated ? ` (${runs[index].load_test.id.slice(0, 8)})` : "";
+}
+
+function LevelChart({
+  chart,
+  rows,
+  slots,
+  names,
 }: {
-  title: string;
-  subtitle: string;
-  children: React.ReactElement;
+  chart: ChartSpec;
+  rows: Row[];
+  slots: Map<string, number>;
+  names: Map<string, string>;
 }) {
+  const hasValues = rows.some((row) =>
+    Object.values(row.values).some((value) => value !== null)
+  );
+  const { format } = METRICS[chart.metric];
+  const isRate = chart.metric === "error_rate";
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <p className="text-xs text-muted-foreground">{subtitle}</p>
-      </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={260}>
-          {children}
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
+    <AnalyticsChart
+      title={chart.title}
+      description={chart.description}
+      emptyReason={hasValues ? null : "No request of these runs succeeded."}
+    >
+      <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+        <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 16, left: 4 }}>
+          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <XAxis
+            {...AXIS_PROPS}
+            dataKey="concurrency"
+            label={{
+              value: "Concurrency",
+              position: "insideBottom",
+              offset: -10,
+              fill: "var(--muted-foreground)",
+              fontSize: 12,
+            }}
+          />
+          <YAxis
+            {...AXIS_PROPS}
+            axisLine={false}
+            width={76}
+            // Without this, a chart of zeros gets a scale far above 100%.
+            domain={[0, isRate ? (max: number) => Math.max(max, MIN_RATE_SCALE) : "auto"]}
+            tickFormatter={format}
+          />
+          <Tooltip
+            cursor={{ stroke: "var(--muted-foreground)" }}
+            content={({ active, payload }) => {
+              const row = payload?.[0]?.payload as Row | undefined;
+              if (!active || !row) return null;
+              return (
+                <TooltipBox
+                  title={`Concurrency ${row.concurrency}`}
+                  rows={Object.entries(row.values).flatMap(([id, value]) =>
+                    value === null
+                      ? []
+                      : [
+                          {
+                            key: id,
+                            color: seriesColor(slots.get(id)),
+                            value: format(value),
+                            label: names.get(id) ?? "",
+                          },
+                        ]
+                  )}
+                />
+              );
+            }}
+          />
+          {[...slots].map(([id, slot]) => (
+            <Line
+              key={id}
+              dataKey={(row: Row) => row.values[id]}
+              name={names.get(id)}
+              stroke={seriesColor(slot)}
+              strokeWidth={2}
+              dot={{
+                r: 4,
+                fill: seriesColor(slot),
+                stroke: "var(--card)",
+                strokeWidth: 2,
+              }}
+              connectNulls
+              isAnimationActive={false}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </AnalyticsChart>
   );
 }

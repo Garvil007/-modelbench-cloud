@@ -120,9 +120,9 @@ def sample_resources() -> None:
     worker's reporter thread at a configurable interval -- never on every
     request or in a tight loop, so monitoring itself stays cheap. A machine
     with no NVIDIA GPU still gets a CPU-only row; a GPU machine gets one row
-    per device, each carrying the same CPU reading. No metric is ever fabricated: an unsupported one is
-    simply null, and the caller can tell "no GPU" from "GPU didn't report
-    this one metric"."""
+    per device, each carrying the same CPU reading. No metric is ever
+    fabricated: an unsupported one is simply null, and the caller can tell
+    "no GPU" from "GPU didn't report this one metric"."""
     settings = get_worker_settings()
     job_id = _current_running_job_id()
     cpu = sample_cpu()

@@ -11,7 +11,13 @@ from sqlalchemy.exc import OperationalError
 from app.benchmark.metrics import RequestObservation
 from app.benchmark.runner import WARMUP_REQUESTS
 from app.db import engine
-from app.tasks.benchmarks import request_samples, run_benchmark_job
+from app.tasks.benchmarks import (
+    failure_message,
+    request_samples,
+    run_benchmark_job,
+    set_job_status,
+    token_count_source,
+)
 
 FAILING_REQUEST = WARMUP_REQUESTS + 2
 ENGINE_TIMEOUT_SECONDS = 1
@@ -138,3 +144,35 @@ def test_a_finished_job_stores_its_requests_and_matching_aggregates(job_id):
     assert sorted(s["ttft_ms"] for s in succeeded) == pytest.approx(row["raw_ttft_samples"])
     assert sum(s["output_tokens"] for s in succeeded) == row["total_tokens_generated"]
     assert (row["successful_requests"], row["failed_requests"]) == (3, 1)
+    assert row["hardware_metadata"]["token_counts"] == "estimated"
+
+
+def test_a_cancelled_job_stays_cancelled(job_id):
+    set_job_status(job_id, "cancelled")
+    set_job_status(job_id, "completed")
+
+    with engine.connect() as conn:
+        status = conn.execute(
+            text("SELECT status FROM benchmark_jobs WHERE id = :id"), {"id": job_id}
+        ).scalar_one()
+    assert status == "cancelled"
+
+
+def _observation(success: bool, has_measured_tokens: bool = False) -> RequestObservation:
+    return RequestObservation(
+        success, 1.0, 2.0, 1, 1, None if success else "E: x", 0.0, has_measured_tokens
+    )
+
+
+def test_a_run_without_a_successful_request_failed():
+    assert failure_message([_observation(True), _observation(False)]) is None
+    assert failure_message([_observation(False)] * 2) == (
+        "All 2 requests failed. First error: E: x"
+    )
+
+
+def test_token_count_source_names_who_counted():
+    assert token_count_source([_observation(True, True), _observation(False)]) == "engine"
+    assert token_count_source([_observation(True)]) == "estimated"
+    assert token_count_source([_observation(True, True), _observation(True)]) == "mixed"
+    assert token_count_source([_observation(False)]) == "none"

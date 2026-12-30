@@ -19,7 +19,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function Loading() {
-  return <div className="px-6 pt-6 text-sm text-muted-foreground">Loading…</div>;
+  return <div className="px-4 pt-6 sm:px-6 text-sm text-muted-foreground">Loading…</div>;
 }
 
 function RegisteredModelDetail() {
@@ -38,7 +38,8 @@ function RegisteredModelDetail() {
         const data = await apiFetch<RegisteredModel>(`/api/v1/models/${id}`);
         if (!cancelled) setModel(data);
       } catch (err) {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : "Model not found");
+        if (!cancelled)
+          setError(err instanceof ApiError ? err.message : "Model not found");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -56,7 +57,7 @@ function RegisteredModelDetail() {
 
   if (error || !model) {
     return (
-      <div className="flex flex-col gap-4 px-6 pt-6">
+      <div className="flex flex-col gap-4 px-4 pt-6 sm:px-6">
         <p className="text-sm text-destructive">{error ?? "Model not found"}</p>
         <Button variant="outline" size="sm" onClick={() => router.push("/models")}>
           <ArrowLeft className="h-4 w-4" />
@@ -79,7 +80,7 @@ function RegisteredModelDetail() {
         }
       />
 
-      <div className="flex flex-col gap-6 px-6">
+      <div className="flex flex-col gap-6 px-4 pb-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={model.source === "huggingface" ? "secondary" : "outline"}>
             {model.source === "huggingface" ? "Hugging Face" : "Manually registered"}
@@ -117,7 +118,11 @@ function RegisteredModelDetail() {
           />
           <Field
             label="Estimated memory"
-            value={model.estimated_memory_gb ? `~${model.estimated_memory_gb} GB (estimate)` : null}
+            value={
+              model.estimated_memory_gb
+                ? `~${model.estimated_memory_gb} GB (estimate)`
+                : null
+            }
           />
           <Field label="Context length" value={model.context_length} />
           <Field

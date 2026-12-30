@@ -1,4 +1,5 @@
 import { type LucideIcon, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { DemoBadge } from "@/components/reports/demo-badge";
 import { cn } from "@/lib/utils";
 
 interface MetricCardProps {
@@ -26,11 +27,7 @@ export function MetricCard({ label, value, icon: Icon, trend, isDemo }: MetricCa
       </div>
       <div className="flex items-end justify-between gap-2">
         <span className="text-2xl font-semibold tracking-tight">{value}</span>
-        {isDemo ? (
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Demo data
-          </span>
-        ) : null}
+        {isDemo ? <DemoBadge /> : null}
       </div>
       {Trend ? (
         <div className={cn("flex items-center gap-1 text-xs", Trend.className)}>

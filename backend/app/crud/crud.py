@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -17,6 +17,7 @@ from app.models.tables import (
     QuantizationComparison,
 )
 from app.schemas.benchmarks import BenchmarkJobCreate
+from app.schemas.engines import EngineCreate
 from app.schemas.huggingface import HFModelDetail
 from app.schemas.load_tests import LoadTestCreate
 from app.schemas.models import ModelCreate
@@ -31,6 +32,9 @@ async def list_models(db: AsyncSession, skip: int, limit: int) -> list[ModelEntr
 
 
 async def create_model(db: AsyncSession, payload: ModelCreate) -> ModelEntry:
+    # Held until the commit, so two identical requests cannot both find nothing.
+    key = f"{payload.provider}/{payload.name}"
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(key))))
     existing = await db.execute(
         select(ModelEntry).where(
             ModelEntry.name == payload.name, ModelEntry.provider == payload.provider
@@ -93,12 +97,35 @@ async def register_model_from_hf(
     return model
 
 
-async def list_inference_engines(db: AsyncSession) -> list[InferenceEngine]:
-    result = await db.execute(
-        select(InferenceEngine)
-        .where(InferenceEngine.is_active.is_(True))
-        .order_by(InferenceEngine.name)
-    )
+async def create_inference_engine(db: AsyncSession, payload: EngineCreate) -> InferenceEngine:
+    existing = await db.scalar(select(InferenceEngine).where(InferenceEngine.name == payload.name))
+    if existing is not None:
+        state = "" if existing.is_active else " but is disabled"
+        raise ConflictError(f"An engine named '{payload.name}' already exists{state}")
+    engine = InferenceEngine(**payload.model_dump())
+    db.add(engine)
+    await db.commit()
+    await db.refresh(engine)
+    return engine
+
+
+async def disable_inference_engine(db: AsyncSession, engine_id: uuid.UUID) -> InferenceEngine:
+    """Hides an engine from new runs. It is not deleted, because finished runs
+    refer to it."""
+    engine = await get_inference_engine(db, engine_id)
+    engine.is_active = False
+    await db.commit()
+    await db.refresh(engine)
+    return engine
+
+
+async def list_inference_engines(
+    db: AsyncSession, include_disabled: bool = False
+) -> list[InferenceEngine]:
+    query = select(InferenceEngine).order_by(InferenceEngine.name)
+    if not include_disabled:
+        query = query.where(InferenceEngine.is_active.is_(True))
+    result = await db.execute(query)
     return list(result.scalars().all())
 
 
@@ -180,7 +207,9 @@ async def get_gpu_history(
 ) -> list[GpuMonitoringSample]:
     result = await db.execute(
         select(GpuMonitoringSample)
-        .where(GpuMonitoringSample.gpu_device_id == device_id, GpuMonitoringSample.recorded_at >= since)
+        .where(
+            GpuMonitoringSample.gpu_device_id == device_id, GpuMonitoringSample.recorded_at >= since
+        )
         .order_by(GpuMonitoringSample.recorded_at)
         .limit(limit)
     )
@@ -260,7 +289,7 @@ async def list_benchmark_jobs(
 async def create_benchmark_job(db: AsyncSession, payload: BenchmarkJobCreate) -> BenchmarkJob:
     await get_model(db, payload.model_id)
 
-    job = BenchmarkJob(**payload.model_dump(), status=JobStatus.PENDING)
+    job = BenchmarkJob(**payload.model_dump(), status=JobStatus.QUEUED)
     db.add(job)
     await db.commit()
     await db.refresh(job)
@@ -274,22 +303,39 @@ async def get_benchmark_job(db: AsyncSession, job_id: uuid.UUID) -> BenchmarkJob
     return job
 
 
-async def mark_job_queued(db: AsyncSession, job: BenchmarkJob, task_id: str) -> BenchmarkJob:
-    job.status = JobStatus.QUEUED
-    job.celery_task_id = task_id
+async def fail_job(
+    db: AsyncSession, job: BenchmarkJob | LoadTest | QuantizationComparison, error: str
+) -> None:
+    job.status = JobStatus.FAILED
+    job.error_message = error
+    job.completed_at = datetime.now(UTC)
     await db.commit()
-    await db.refresh(job)
-    return job
+
+
+async def _cancel(
+    db: AsyncSession, row: BenchmarkJob | LoadTest | QuantizationComparison, label: str
+) -> None:
+    """The status check is part of the UPDATE, so a run that the worker finishes
+    at the same moment stays finished."""
+    table = type(row)
+    row_id = row.id
+    cancelled = await db.scalar(
+        update(table)
+        .where(table.id == row_id, table.status.not_in(TERMINAL_STATUSES))
+        .values(status=JobStatus.CANCELLED, completed_at=func.now())
+        .returning(table.id)
+    )
+    await db.commit()
+    await db.refresh(row)
+    if cancelled is None:
+        raise ConflictError(
+            f"{label} {row_id} is already {row.status.value} and cannot be cancelled"
+        )
 
 
 async def cancel_benchmark_job(db: AsyncSession, job_id: uuid.UUID) -> BenchmarkJob:
     job = await get_benchmark_job(db, job_id)
-    if job.status in TERMINAL_STATUSES:
-        raise ConflictError(f"Job {job_id} is already {job.status.value} and cannot be cancelled")
-
-    job.status = JobStatus.CANCELLED
-    await db.commit()
-    await db.refresh(job)
+    await _cancel(db, job, "Job")
     return job
 
 
@@ -317,7 +363,7 @@ async def create_load_test(db: AsyncSession, payload: LoadTestCreate) -> LoadTes
     load_test = LoadTest(
         **data,
         max_output_tokens=payload.resolved_max_output_tokens,
-        status=JobStatus.PENDING,
+        status=JobStatus.QUEUED,
     )
     db.add(load_test)
     await db.commit()
@@ -351,23 +397,9 @@ async def get_load_test_detail(db: AsyncSession, load_test_id: uuid.UUID) -> Loa
     return load_test
 
 
-async def mark_load_test_queued(db: AsyncSession, load_test: LoadTest) -> LoadTest:
-    load_test.status = JobStatus.QUEUED
-    await db.commit()
-    await db.refresh(load_test)
-    return load_test
-
-
 async def cancel_load_test(db: AsyncSession, load_test_id: uuid.UUID) -> LoadTest:
     load_test = await get_load_test(db, load_test_id)
-    if load_test.status in TERMINAL_STATUSES:
-        raise ConflictError(
-            f"Load test {load_test_id} is already {load_test.status.value} and cannot be cancelled"
-        )
-
-    load_test.status = JobStatus.CANCELLED
-    await db.commit()
-    await db.refresh(load_test)
+    await _cancel(db, load_test, "Load test")
     return load_test
 
 
@@ -382,7 +414,7 @@ async def create_quantization_comparison(
         **data,
         quantization_methods=[m.value for m in payload.quantization_methods],
         max_output_tokens=payload.resolved_max_output_tokens,
-        status=JobStatus.PENDING,
+        status=JobStatus.QUEUED,
     )
     db.add(comparison)
     await db.commit()
@@ -419,7 +451,9 @@ async def get_quantization_comparison_detail(
         .where(QuantizationComparison.id == comparison_id)
         .options(
             selectinload(QuantizationComparison.jobs).selectinload(BenchmarkJob.result),
-            selectinload(QuantizationComparison.jobs).selectinload(BenchmarkJob.quantization_result),
+            selectinload(QuantizationComparison.jobs).selectinload(
+                BenchmarkJob.quantization_result
+            ),
         )
     )
     comparison = result.scalar_one_or_none()
@@ -428,26 +462,9 @@ async def get_quantization_comparison_detail(
     return comparison
 
 
-async def mark_quantization_comparison_queued(
-    db: AsyncSession, comparison: QuantizationComparison
-) -> QuantizationComparison:
-    comparison.status = JobStatus.QUEUED
-    await db.commit()
-    await db.refresh(comparison)
-    return comparison
-
-
 async def cancel_quantization_comparison(
     db: AsyncSession, comparison_id: uuid.UUID
 ) -> QuantizationComparison:
     comparison = await get_quantization_comparison(db, comparison_id)
-    if comparison.status in TERMINAL_STATUSES:
-        raise ConflictError(
-            f"Quantization comparison {comparison_id} is already "
-            f"{comparison.status.value} and cannot be cancelled"
-        )
-
-    comparison.status = JobStatus.CANCELLED
-    await db.commit()
-    await db.refresh(comparison)
+    await _cancel(db, comparison, "Quantization comparison")
     return comparison

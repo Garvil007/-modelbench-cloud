@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 # A small, fixed set of factual prompts with keywords expected in a
@@ -19,7 +21,10 @@ QUALITY_EVAL_SET: list[dict] = [
         "prompt": "What is the chemical symbol for water? Answer with just the symbol.",
         "keywords": ["h2o", "h₂o"],
     },
-    {"prompt": "How many days are in a week? Answer with just the number.", "keywords": ["7", "seven"]},
+    {
+        "prompt": "How many days are in a week? Answer with just the number.",
+        "keywords": ["7", "seven"],
+    },
 ]
 
 
@@ -29,16 +34,22 @@ class QualityEvalOutcome:
     per_prompt: list[dict]
 
 
-def score_quality(generations: list[str]) -> QualityEvalOutcome:
-    """Scores a list of generated answers (same order as QUALITY_EVAL_SET)
-    by whether any expected keyword appears, case-insensitively. Score is
+def _contains_word(text: str, keyword: str) -> bool:
+    """Whole words only, so that "17" is not a correct answer to "7"."""
+    return re.search(rf"(?<!\w){re.escape(keyword)}(?!\w)", text) is not None
+
+
+def score_quality(generations: Sequence[str | None]) -> QualityEvalOutcome:
+    """Scores a list of generated answers (same order as QUALITY_EVAL_SET,
+    None where generation failed, which counts as a miss) by whether any
+    expected keyword appears as a whole word, case-insensitively. Score is
     the fraction of prompts matched -- a simple, auditable proxy, not a
     claim of general output quality."""
     per_prompt = []
     matched = 0
     for item, text in zip(QUALITY_EVAL_SET, generations, strict=False):
-        lowered = text.lower()
-        hit = any(kw in lowered for kw in item["keywords"])
+        lowered = (text or "").lower()
+        hit = any(_contains_word(lowered, keyword) for keyword in item["keywords"])
         matched += int(hit)
         per_prompt.append({"prompt": item["prompt"], "answer": text, "matched": hit})
     score = matched / len(QUALITY_EVAL_SET) if QUALITY_EVAL_SET else 0.0

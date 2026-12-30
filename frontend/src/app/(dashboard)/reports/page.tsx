@@ -23,7 +23,7 @@ export default function ReportsPage() {
         description="Turn a completed benchmark into a report to read, share or export."
       />
 
-      <div className="flex flex-col gap-8 px-6 pb-6">
+      <div className="flex flex-col gap-8 px-4 pb-6 sm:px-6">
         <ReportForm
           onCreated={(report) => {
             setSelectedId(report.id);

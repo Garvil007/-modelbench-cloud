@@ -1,188 +1,155 @@
 "use client";
 
 import { useState } from "react";
-import type { RegisteredModel } from "@/lib/huggingface-types";
-import type { InferenceEngine } from "@/lib/inference-types";
-import type { LoadTestCreate } from "@/lib/load-test-types";
-import { EngineOptions, defaultEngineId } from "@/components/data-display/engine-options";
+import { Field } from "@/components/evaluation/shared";
+import { NumberField } from "@/components/forms/number-field";
+import { defaultTarget, RunTarget } from "@/components/forms/run-target";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import type { Workspace } from "@/hooks/use-workspace";
+import type { LoadTestCreate } from "@/lib/load-test-types";
 
-const selectClassName =
-  "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30";
-
-interface LoadTestWizardProps {
-  models: RegisteredModel[];
-  engines: InferenceEngine[];
-  concurrencyOptions: number[];
-  submitting: boolean;
-  onStart: (payload: LoadTestCreate) => void;
-}
+const DEFAULTS = { requests: 10, inputTokens: 64, maxOutputTokens: 128 };
+type Workload = Record<keyof typeof DEFAULTS, number | null>;
+const DEFAULT_LEVEL_COUNT = 4;
 
 export function LoadTestWizard({
-  models,
-  engines,
+  workspace,
   concurrencyOptions,
   submitting,
   onStart,
-}: LoadTestWizardProps) {
-  const [modelId, setModelId] = useState(models[0]?.id ?? "");
-  const [engineId, setEngineId] = useState(defaultEngineId(engines));
+}: {
+  workspace: Workspace;
+  concurrencyOptions: number[];
+  submitting: boolean;
+  onStart: (payload: LoadTestCreate) => void;
+}) {
+  const [target, setTarget] = useState(() => defaultTarget(workspace));
   const [name, setName] = useState("");
-  const [selectedLevels, setSelectedLevels] = useState<number[]>(concurrencyOptions.slice(0, 4));
-  const [numRequests, setNumRequests] = useState(10);
-  const [inputTokens, setInputTokens] = useState(64);
-  const [outputTokens, setOutputTokens] = useState(128);
+  const [levels, setLevels] = useState(concurrencyOptions.slice(0, DEFAULT_LEVEL_COUNT));
+  const [workload, setWorkload] = useState<Workload>(DEFAULTS);
+
+  const { requests, inputTokens, maxOutputTokens } = workload;
+  const isValid =
+    levels.length > 0 && Object.values(workload).every((value) => value !== null);
+  const hasIdleSlots = requests !== null && levels.some((level) => level > requests);
+
+  function set(key: keyof Workload) {
+    return (value: number | null) =>
+      setWorkload((current) => ({ ...current, [key]: value }));
+  }
 
   function toggleLevel(level: number) {
-    setSelectedLevels((prev) =>
-      prev.includes(level) ? prev.filter((l) => l !== level) : [...prev, level].sort((a, b) => a - b)
+    setLevels((current) =>
+      current.includes(level)
+        ? current.filter((item) => item !== level)
+        : [...current, level].sort((a, b) => a - b)
     );
   }
 
-  function handleStart() {
-    if (!modelId || !engineId || selectedLevels.length === 0) return;
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!requests || !inputTokens || !maxOutputTokens) return;
     onStart({
-      model_id: modelId,
-      inference_engine_id: engineId,
-      name: name || null,
-      concurrency_levels: selectedLevels,
+      model_id: target.modelId,
+      inference_engine_id: target.engineId,
+      name: name.trim() || null,
+      concurrency_levels: levels,
       input_tokens: inputTokens,
-      output_tokens: outputTokens,
-      num_requests: numRequests,
+      output_tokens: maxOutputTokens,
+      num_requests: requests,
     });
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <form onSubmit={handleSubmit} className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>1. Model &amp; engine</CardTitle>
+          <CardTitle>1. Model and engine</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="lt-name">Run name (optional)</Label>
+          <RunTarget
+            workspace={workspace}
+            {...target}
+            onModelChange={(modelId) => setTarget((current) => ({ ...current, modelId }))}
+            onEngineChange={(engineId) =>
+              setTarget((current) => ({ ...current, engineId }))
+            }
+          />
+          <Field label="Run name (optional)" htmlFor="load-name">
             <Input
-              id="lt-name"
+              id="load-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              maxLength={255}
               placeholder="e.g. vLLM concurrency sweep"
+              onChange={(event) => setName(event.target.value)}
             />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="lt-model">Model</Label>
-            <select
-              id="lt-model"
-              className={selectClassName}
-              value={modelId}
-              onChange={(e) => setModelId(e.target.value)}
-            >
-              {models.length === 0 && <option value="">No registered models</option>}
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="lt-engine">Inference engine</Label>
-            <select
-              id="lt-engine"
-              className={selectClassName}
-              value={engineId}
-              onChange={(e) => setEngineId(e.target.value)}
-            >
-              {engines.length === 0 && <option value="">No engines configured</option>}
-              <EngineOptions engines={engines} />
-            </select>
-          </div>
+          </Field>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>2. Concurrency sweep</CardTitle>
+          <CardTitle>2. Workload</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label>Concurrency levels to compare</Label>
-            <p className="text-xs text-muted-foreground">
-              Capped to what this machine can reasonably schedule client-side.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium">Concurrency levels</legend>
+            <div className="flex flex-wrap gap-2">
               {concurrencyOptions.map((level) => (
-                <button
+                <Button
                   key={level}
                   type="button"
+                  size="sm"
+                  variant={levels.includes(level) ? "default" : "outline"}
+                  aria-pressed={levels.includes(level)}
                   onClick={() => toggleLevel(level)}
-                  className={`rounded-md border px-2.5 py-1 text-sm transition-colors ${
-                    selectedLevels.includes(level)
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-input bg-transparent"
-                  }`}
                 >
                   {level}
-                </button>
+                </Button>
               ))}
             </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <Field label="Requests / level" value={numRequests} onChange={setNumRequests} min={1} max={1000} />
-            <Field label="Input tokens" value={inputTokens} onChange={setInputTokens} min={1} max={32000} />
-            <Field label="Output tokens" value={outputTokens} onChange={setOutputTokens} min={1} max={32000} />
+            <p className="text-xs text-muted-foreground">
+              The same workload runs once per level, one level after the other.
+            </p>
+          </fieldset>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <NumberField
+              label="Requests per level"
+              hint={
+                hasIdleSlots
+                  ? "Fewer requests than the highest level: it is never fully used."
+                  : undefined
+              }
+              initial={DEFAULTS.requests}
+              min={1}
+              max={1000}
+              onChange={set("requests")}
+            />
+            <NumberField
+              label="Input tokens"
+              initial={DEFAULTS.inputTokens}
+              min={1}
+              max={32000}
+              onChange={set("inputTokens")}
+            />
+            <NumberField
+              label="Max output tokens"
+              initial={DEFAULTS.maxOutputTokens}
+              min={1}
+              max={32000}
+              onChange={set("maxOutputTokens")}
+            />
           </div>
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2">
-        <CardContent className="flex flex-col gap-3 pt-6">
-          <p className="text-xs text-muted-foreground">
-            Runs the same workload at each selected concurrency level in turn, one real benchmark
-            per level, so throughput/latency/error-rate are directly comparable across them.
-          </p>
-          <div>
-            <Button
-              onClick={handleStart}
-              disabled={submitting || !modelId || !engineId || selectedLevels.length === 0}
-            >
-              {submitting ? "Starting..." : "Start load test"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label>{label}</Label>
-      <Input
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </div>
+      <div className="lg:col-span-2">
+        <Button type="submit" disabled={submitting || !isValid}>
+          {submitting ? "Starting…" : "Start load test"}
+        </Button>
+      </div>
+    </form>
   );
 }

@@ -1,4 +1,6 @@
-from app.benchmark.metrics import RequestObservation, aggregate_metrics
+import pytest
+
+from app.benchmark.metrics import RequestObservation, _percentile, aggregate_metrics
 
 
 def _obs(
@@ -79,10 +81,18 @@ def test_latency_percentiles_match_nearest_rank_over_ten_samples() -> None:
     metrics = aggregate_metrics(observations, duration_seconds=1.0)
 
     assert metrics.latency_avg_ms == 55.0
-    assert metrics.latency_p50_ms == 60.0
-    assert metrics.latency_p90_ms == 100.0
+    assert metrics.latency_p50_ms == 50.0
+    assert metrics.latency_p90_ms == 90.0
     assert metrics.latency_p95_ms == 100.0
     assert metrics.latency_p99_ms == 100.0
+
+
+@pytest.mark.parametrize(
+    ("count", "fraction", "expected"),
+    [(1, 0.5, 1), (4, 0.5, 2), (5, 0.5, 3), (20, 0.95, 19), (100, 0.55, 55), (100, 0.99, 99)],
+)
+def test_percentile_is_the_smallest_value_covering_the_fraction(count, fraction, expected):
+    assert _percentile([float(n) for n in range(1, count + 1)], fraction) == expected
 
 
 def test_ttft_metrics_exclude_failed_and_ttft_less_requests() -> None:
@@ -95,7 +105,7 @@ def test_ttft_metrics_exclude_failed_and_ttft_less_requests() -> None:
     metrics = aggregate_metrics(observations, duration_seconds=1.0)
 
     assert metrics.ttft_avg_ms == 10.0
-    assert metrics.ttft_p50_ms in {5.0, 15.0}
+    assert metrics.ttft_p50_ms == 5.0
 
 
 def test_empty_observations_report_zeroed_metrics_not_fabricated_values() -> None:

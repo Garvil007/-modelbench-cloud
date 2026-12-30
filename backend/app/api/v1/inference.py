@@ -3,6 +3,7 @@ import logging
 
 import celery.exceptions
 from fastapi import APIRouter, Depends
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import limit_jobs
@@ -36,11 +37,16 @@ async def generate(
     await crud.get_model(db, payload.model_id)
     options = await dispatch_options(db, payload.engine_id)
 
-    async_result = celery_client.send_task(
-        "inference.generate",
-        args=[str(payload.engine_id), payload.prompt, payload.temperature, payload.max_tokens],
-        **options,
-    )
+    args = [str(payload.engine_id), payload.prompt, payload.temperature, payload.max_tokens]
+    try:
+        async_result = await run_in_threadpool(
+            celery_client.send_task, "inference.generate", args=args, **options
+        )
+    except Exception as exc:
+        logger.exception("Failed to dispatch a generation")
+        raise UpstreamServiceError(
+            "The job queue is not reachable, so nothing was generated", status_code=503
+        ) from exc
     try:
         result = await asyncio.to_thread(async_result.get, timeout=GENERATE_TIMEOUT_SECONDS)
     except celery.exceptions.TimeoutError as exc:

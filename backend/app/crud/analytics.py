@@ -26,6 +26,7 @@ HARDWARE_NOT_RECORDED = "Not recorded"
 QUICK_CHECK_KEY = "quick_check"
 QUICK_CHECK_LABEL = "Quantization quick check"
 # The worker stores this in place of an answer it could not generate.
+# Written by older workers. Newer ones store null for a failed generation.
 FAILED_ANSWER_PREFIX = "<error:"
 
 ConfigKey = tuple[uuid.UUID, uuid.UUID, str | None]
@@ -206,12 +207,16 @@ def _run_source(job: BenchmarkJob) -> RunSource:
     return "quantization" if job.quantization_comparison_id else "benchmark"
 
 
+def _is_failed_answer(answer: str | None) -> bool:
+    return answer is None or answer.startswith(FAILED_ANSWER_PREFIX)
+
+
 def _quality_scores(job: BenchmarkJob, evaluations: list[QualityScore]) -> list[QualityScore]:
     quick = job.quantization_result
     if quick is None or quick.quality_score is None:
         return evaluations
     prompts = (quick.quality_details or {}).get("per_prompt") or []
-    if any(str(item.get("answer", "")).startswith(FAILED_ANSWER_PREFIX) for item in prompts):
+    if any(_is_failed_answer(item.get("answer", "")) for item in prompts):
         # The score counts failed generations as wrong answers.
         return evaluations
     return [

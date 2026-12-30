@@ -3,5 +3,7 @@
 -r requirements.txt
 torch==2.6.0
 transformers==4.57.1
-## Optional: only needed for INT8/INT4 quantization comparisons on a CUDA device.
-bitsandbytes==0.45.0
+## Needed for INT8/INT4 quantization, on a CUDA device only. bitsandbytes older
+## than 0.48 does not import with the triton version torch 2.6 installs.
+accelerate==1.10.1
+bitsandbytes==0.48.1

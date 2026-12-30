@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgresql://modelbench:modelbench@localhost:5432/modelbench
+  REDIS_URL: redis://localhost:6379/0
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [backend, workers]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: modelbench
+          POSTGRES_PASSWORD: modelbench
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "*/requirements*.txt"
+      - name: Create the schema
+        working-directory: backend
+        run: |
+          python -m venv /tmp/schema
+          /tmp/schema/bin/pip install -q -r requirements.txt
+          /tmp/schema/bin/alembic upgrade head
+          /tmp/schema/bin/alembic check
+      - run: pip install -r requirements-dev.txt
+        working-directory: ${{ matrix.package }}
+      - run: ruff check app tests
+        working-directory: ${{ matrix.package }}
+      - if: matrix.package == 'backend'
+        run: |
+          mypy app
+          ruff check --config pyproject.toml ../scripts
+        working-directory: backend
+      - run: python -m pytest
+        working-directory: ${{ matrix.package }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: [python, frontend]
+    env:
+      E2E_EMAIL: e2e@example.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: docker compose up --build --detach --wait --wait-timeout 300 frontend worker
+      - name: Create a throwaway account
+        run: |
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "E2E_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker compose exec -T -e MODELBENCH_USER_PASSWORD="$password" api \
+            python -m app.cli create-user --email "$E2E_EMAIL" --role admin
+      - run: npm ci && npx playwright install --with-deps chromium-headless-shell
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+      - if: failure()
+        run: docker compose logs --tail 200

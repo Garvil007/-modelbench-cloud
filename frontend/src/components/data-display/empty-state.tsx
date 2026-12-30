@@ -4,11 +4,12 @@ interface EmptyStateProps {
   icon: LucideIcon;
   title: string;
   description: string;
+  action?: React.ReactNode;
 }
 
-export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-16 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border px-4 py-12 text-center">
       <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent">
         <Icon className="h-5 w-5 text-accent-foreground" />
       </div>
@@ -16,6 +17,7 @@ export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) 
         <p className="text-sm font-medium">{title}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
       </div>
+      {action}
     </div>
   );
 }

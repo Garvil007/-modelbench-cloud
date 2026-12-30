@@ -84,7 +84,9 @@ beforeEach(() => {
   posted = [];
   routes = {
     "/api/v1/models": [{ id: "m-1", name: "tiny" }],
-    "/api/v1/engines": [{ id: "e-1", name: "local", engine_type: "vllm" }],
+    "/api/v1/engines": [
+      { id: "e-1", name: "local", engine_type: "vllm", is_active: true, is_demo: false },
+    ],
     "/api/v1/quantization-comparisons/supported-configs": {
       engine_type: "vllm",
       supported_methods: ["awq"],

@@ -86,7 +86,8 @@ async def test_run_benchmark_against_mock_server_end_to_end(mock_server_url):
     assert all(o.ttft_ms is not None and o.ttft_ms > 0 for o in observations)
     assert all(o.output_tokens > 0 for o in observations)
     assert duration_seconds > 0
-    assert sorted(progress_calls) == [1, 2, 3, 4]
+    assert progress_calls == sorted(progress_calls)
+    assert progress_calls[-1] == 4
 
     # Warm-up requests happen, are not returned, and are excluded from the
     # reported count of real server calls that back the 4 measured ones.

@@ -44,7 +44,9 @@ def dispatched(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     """Records dispatches so no live worker picks up these test runs."""
     calls: list[tuple] = []
     monkeypatch.setattr(
-        evaluations_api.celery_client, "send_task", lambda name, args: calls.append((name, args))
+        evaluations_api.celery_client,
+        "send_task",
+        lambda name, args, ignore_result: calls.append((name, args)),
     )
     return calls
 

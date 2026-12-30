@@ -1,6 +1,11 @@
-import type { BenchmarkJob, BenchmarkJobStatus, BenchmarkResult } from "@/lib/benchmark-types";
+import type {
+  BenchmarkJob,
+  BenchmarkJobStatus,
+  BenchmarkResult,
+} from "@/lib/benchmark-types";
 
-export type QuantizationMethod = "fp32" | "fp16" | "bf16" | "int8" | "int4" | "awq" | "gptq";
+export type QuantizationMethod =
+  "fp32" | "fp16" | "bf16" | "int8" | "int4" | "awq" | "gptq";
 
 export const QUANTIZATION_METHOD_LABELS: Record<QuantizationMethod, string> = {
   fp32: "FP32",
@@ -11,6 +16,10 @@ export const QUANTIZATION_METHOD_LABELS: Record<QuantizationMethod, string> = {
   awq: "AWQ",
   gptq: "GPTQ",
 };
+
+export function methodLabel(method: string): string {
+  return QUANTIZATION_METHOD_LABELS[method as QuantizationMethod] ?? method.toUpperCase();
+}
 
 export interface QuantizationComparisonCreate {
   model_id: string;
@@ -97,9 +106,3 @@ export interface SupportedQuantization {
   supported_methods: string[];
   notes: string;
 }
-
-export const QUANTIZATION_TERMINAL_STATUSES: BenchmarkJobStatus[] = [
-  "completed",
-  "failed",
-  "cancelled",
-];

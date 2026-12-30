@@ -19,9 +19,10 @@ test("a benchmark runs on a worker and shows measured results", async ({ page })
   await engine.selectOption({ label: "tiny-gpt2-cpu (transformers)" });
   await page.getByRole("button", { name: "Start benchmark" }).click();
 
-  await expect(page.getByText("Live progress")).toBeVisible();
+  const progress = page.getByRole("region", { name: "Live progress" });
+  await expect(progress).toBeVisible();
   // The first run downloads the model.
-  await expect(page.getByText("Completed", { exact: true })).toBeVisible({
+  await expect(progress.getByText("Completed", { exact: true })).toBeVisible({
     timeout: 150_000,
   });
   await expect(page.getByText("Results", { exact: true })).toBeVisible();

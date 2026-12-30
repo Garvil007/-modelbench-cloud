@@ -24,7 +24,7 @@ A metric that was not measured is null, shown as "—", and never counted as zer
 | GPU memory | Peak of the GPU monitoring samples taken while requests were measured (whole device). Without samples, the model process's own reading. Empty for CPU runs |
 | GPU utilization | Average of the same samples |
 | Process RAM | The worker process, for engines that run inside it |
-| Time per output token | (average latency − average TTFT) / (output tokens per request − 1). Token counts are estimated from text |
+| Time per output token | (average latency − average TTFT) / (output tokens per request − 1). Token counts come from the engine, or are estimated if it reports none |
 | Quality | The quantization quick check of the same run, or the latest evaluation pass rate for the same model, engine and quantization |
 
 GPU monitoring samples are deleted after a day by default, so the worker saves their

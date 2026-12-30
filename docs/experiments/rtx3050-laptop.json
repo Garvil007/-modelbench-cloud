@@ -1,0 +1,5592 @@
+{
+ "started_at": "2026-12-29T07:29:39.703524Z",
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "gpu_repeats": [
+  {
+   "job": {
+    "id": "f61b01a9-b0ef-41b5-8b8f-336a30ea9c66",
+    "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+    "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+    "configuration_id": null,
+    "load_test_id": null,
+    "quantization_comparison_id": null,
+    "gpu_device_id": null,
+    "hardware_configuration": null,
+    "quantization": null,
+    "batch_size": 1,
+    "concurrency": 1,
+    "input_tokens": 128,
+    "output_tokens": 64,
+    "num_requests": 20,
+    "max_output_tokens": 64,
+    "temperature": 0.0,
+    "prompt_dataset": "general",
+    "completed_requests": 20,
+    "is_demo": false,
+    "status": "completed",
+    "error_message": null,
+    "created_at": "2026-12-29T07:30:22.428086Z",
+    "started_at": "2026-12-29T07:30:22.445966Z",
+    "completed_at": "2026-12-29T07:31:55.775712Z"
+   },
+   "result": {
+    "total_requests": 20,
+    "successful_requests": 20,
+    "failed_requests": 0,
+    "error_rate": 0.0,
+    "total_tokens_generated": 1280,
+    "input_token_count": 2880,
+    "duration_seconds": 78.11764415900006,
+    "throughput_tokens_per_sec": 16.38554277692627,
+    "total_tokens_per_sec": 53.25301402501037,
+    "requests_per_sec": 0.25602410588947294,
+    "latency_avg_ms": 3905.791337199935,
+    "latency_p50_ms": 3502.537385999858,
+    "latency_p90_ms": 4338.212676999774,
+    "latency_p95_ms": 5151.383782999801,
+    "latency_p99_ms": 7792.282559999876,
+    "ttft_avg_ms": 70.50077439994311,
+    "ttft_p50_ms": 63.122297000063554,
+    "ttft_p90_ms": 81.2059390000286,
+    "ttft_p95_ms": 83.84888299997328,
+    "ttft_p99_ms": 164.78875199982213,
+    "queue_wait_avg_ms": 35569.064251899974,
+    "queue_wait_p95_ms": 70335.48716599989,
+    "hardware_metadata": {
+     "dtype": "auto",
+     "device": "cuda",
+     "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+     "cpu_count": 16,
+     "engine_type": "transformers",
+     "gpu_summary": {
+      "samples": 15,
+      "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "peak_memory_mb": 1783.06640625,
+      "peak_memory_percent": 43.53189468383789,
+      "avg_utilization_percent": 37.4
+     },
+     "token_counts": "engine",
+     "python_version": "3.12.16",
+     "resource_usage": {
+      "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "memory_mb": 2579.015625,
+      "cpu_percent": 100.1,
+      "gpu_memory_mb": 958.47900390625,
+      "gpu_utilization_percent": null
+     }
+    },
+    "raw_samples": [
+     3132.3561240001254,
+     3179.37886899972,
+     3318.5952379999435,
+     3377.4449800002913,
+     3417.844624999816,
+     3449.2960399998083,
+     3460.5381779997515,
+     3476.2548670000797,
+     3499.612111999795,
+     3502.537385999858,
+     3607.661234000261,
+     3680.9307100002115,
+     3736.1482510000315,
+     3772.1191020000333,
+     3899.4547319998674,
+     4008.892258999822,
+     4314.883016999829,
+     4338.212676999774,
+     5151.383782999801,
+     7792.282559999876
+    ],
+    "raw_ttft_samples": [
+     49.9609559997225,
+     56.671102000109386,
+     58.81090999992011,
+     59.1348879997895,
+     59.1916189996482,
+     60.41460000005827,
+     62.31076999983998,
+     63.03018199969301,
+     63.07783800002653,
+     63.122297000063554,
+     63.59098999973867,
+     64.58455700021659,
+     68.64886699986528,
+     69.45372000018324,
+     71.27866800010452,
+     72.37127000007604,
+     74.51867999998285,
+     81.2059390000286,
+     83.84888299997328,
+     164.78875199982213
+    ],
+    "created_at": "2026-12-29T07:31:55.772780Z"
+   },
+   "metrics": [],
+   "evaluation_results": []
+  },
+  {
+   "job": {
+    "id": "13b791ca-3be9-4df4-88c6-c9a628ecc75f",
+    "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+    "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+    "configuration_id": null,
+    "load_test_id": null,
+    "quantization_comparison_id": null,
+    "gpu_device_id": null,
+    "hardware_configuration": null,
+    "quantization": null,
+    "batch_size": 1,
+    "concurrency": 1,
+    "input_tokens": 128,
+    "output_tokens": 64,
+    "num_requests": 20,
+    "max_output_tokens": 64,
+    "temperature": 0.0,
+    "prompt_dataset": "general",
+    "completed_requests": 20,
+    "is_demo": false,
+    "status": "completed",
+    "error_message": null,
+    "created_at": "2026-12-29T07:31:57.641698Z",
+    "started_at": "2026-12-29T07:31:57.667771Z",
+    "completed_at": "2026-12-29T07:33:21.583202Z"
+   },
+   "result": {
+    "total_requests": 20,
+    "successful_requests": 20,
+    "failed_requests": 0,
+    "error_rate": 0.0,
+    "total_tokens_generated": 1280,
+    "input_token_count": 2880,
+    "duration_seconds": 70.6285198380001,
+    "throughput_tokens_per_sec": 18.12299058419917,
+    "total_tokens_per_sec": 58.8997193986473,
+    "requests_per_sec": 0.283171727878112,
+    "latency_avg_ms": 3531.345191299988,
+    "latency_p50_ms": 3522.570524999992,
+    "latency_p90_ms": 3741.4772879997145,
+    "latency_p95_ms": 3811.071025000274,
+    "latency_p99_ms": 3988.789246000124,
+    "ttft_avg_ms": 70.70104935000927,
+    "ttft_p50_ms": 61.19660600006682,
+    "ttft_p90_ms": 100.13286499997776,
+    "ttft_p95_ms": 114.80797400008669,
+    "ttft_p99_ms": 133.97831299971585,
+    "queue_wait_avg_ms": 32807.42210879993,
+    "queue_wait_p95_ms": 62827.204559000165,
+    "hardware_metadata": {
+     "dtype": "auto",
+     "device": "cuda",
+     "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+     "cpu_count": 16,
+     "engine_type": "transformers",
+     "gpu_summary": {
+      "samples": 15,
+      "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "peak_memory_mb": 1641.81640625,
+      "peak_memory_percent": 40.08340835571289,
+      "avg_utilization_percent": 32.53333333333333
+     },
+     "token_counts": "engine",
+     "python_version": "3.12.16",
+     "resource_usage": {
+      "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "memory_mb": 2544.078125,
+      "cpu_percent": 100.0,
+      "gpu_memory_mb": 958.47900390625,
+      "gpu_utilization_percent": null
+     }
+    },
+    "raw_samples": [
+     3112.3640159999013,
+     3136.8476190000365,
+     3259.1869249999945,
+     3312.0646310003394,
+     3392.6579399999355,
+     3393.4361960000388,
+     3416.417729999921,
+     3492.4887450001734,
+     3516.5795469997647,
+     3522.570524999992,
+     3526.6191209998397,
+     3600.032327000008,
+     3671.905524000067,
+     3673.023228999682,
+     3677.588440999898,
+     3682.2128240000893,
+     3699.570926999968,
+     3741.4772879997145,
+     3811.071025000274,
+     3988.789246000124
+    ],
+    "raw_ttft_samples": [
+     52.91668199970445,
+     53.129784999782714,
+     55.536251999910746,
+     56.135394999728305,
+     57.346321000295575,
+     59.29957900025329,
+     60.643819000233634,
+     60.70584400004009,
+     61.00943100000222,
+     61.19660600006682,
+     61.408246000155486,
+     62.25328600021385,
+     62.57279400006155,
+     73.07296199996927,
+     73.82283600009032,
+     74.90120600004957,
+     79.15079099984723,
+     100.13286499997776,
+     114.80797400008669,
+     133.97831299971585
+    ],
+    "created_at": "2026-12-29T07:33:21.580767Z"
+   },
+   "metrics": [],
+   "evaluation_results": []
+  },
+  {
+   "job": {
+    "id": "e525b15a-17b1-417f-a6d1-3d517f9f913a",
+    "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+    "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+    "configuration_id": null,
+    "load_test_id": null,
+    "quantization_comparison_id": null,
+    "gpu_device_id": null,
+    "hardware_configuration": null,
+    "quantization": null,
+    "batch_size": 1,
+    "concurrency": 1,
+    "input_tokens": 128,
+    "output_tokens": 64,
+    "num_requests": 20,
+    "max_output_tokens": 64,
+    "temperature": 0.0,
+    "prompt_dataset": "general",
+    "completed_requests": 20,
+    "is_demo": false,
+    "status": "completed",
+    "error_message": null,
+    "created_at": "2026-12-29T07:33:22.905385Z",
+    "started_at": "2026-12-29T07:33:22.923664Z",
+    "completed_at": "2026-12-29T07:34:49.976181Z"
+   },
+   "result": {
+    "total_requests": 20,
+    "successful_requests": 20,
+    "failed_requests": 0,
+    "error_rate": 0.0,
+    "total_tokens_generated": 1280,
+    "input_token_count": 2880,
+    "duration_seconds": 73.93233572200006,
+    "throughput_tokens_per_sec": 17.31312811234652,
+    "total_tokens_per_sec": 56.26766636512618,
+    "requests_per_sec": 0.27051762675541435,
+    "latency_avg_ms": 3696.5428411000175,
+    "latency_p50_ms": 3635.6495940003697,
+    "latency_p90_ms": 4047.609000999728,
+    "latency_p95_ms": 4049.87636199985,
+    "latency_p99_ms": 4057.3753719995693,
+    "ttft_avg_ms": 63.95284100003664,
+    "ttft_p50_ms": 60.686422000344464,
+    "ttft_p90_ms": 72.13282000020627,
+    "ttft_p95_ms": 79.12458000009792,
+    "ttft_p99_ms": 95.84867100011252,
+    "queue_wait_avg_ms": 35049.225810899974,
+    "queue_wait_p95_ms": 66786.45932800008,
+    "hardware_metadata": {
+     "dtype": "auto",
+     "device": "cuda",
+     "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+     "cpu_count": 16,
+     "engine_type": "transformers",
+     "gpu_summary": {
+      "samples": 15,
+      "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "peak_memory_mb": 1508.25390625,
+      "peak_memory_percent": 36.82260513305664,
+      "avg_utilization_percent": 33.13333333333333
+     },
+     "token_counts": "engine",
+     "python_version": "3.12.16",
+     "resource_usage": {
+      "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "memory_mb": 2555.33984375,
+      "cpu_percent": 100.1,
+      "gpu_memory_mb": 958.47900390625,
+      "gpu_utilization_percent": null
+     }
+    },
+    "raw_samples": [
+     3441.828426000029,
+     3445.686016000309,
+     3464.886166999804,
+     3517.539439000302,
+     3556.853384000078,
+     3577.3673900002905,
+     3583.323640999879,
+     3585.946602000149,
+     3627.21660599982,
+     3635.6495940003697,
+     3662.0522670000355,
+     3703.5073100000773,
+     3744.9015789998157,
+     3753.387092000139,
+     3760.1438179999604,
+     3767.610884000078,
+     3948.095872000067,
+     4047.609000999728,
+     4049.87636199985,
+     4057.3753719995693
+    ],
+    "raw_ttft_samples": [
+     53.680594000070414,
+     55.18133999976271,
+     56.73976899970512,
+     57.310187999974005,
+     58.10727400012183,
+     58.44203500009826,
+     59.04434500007483,
+     60.09029599999849,
+     60.27241099991443,
+     60.686422000344464,
+     61.132211000312964,
+     61.17959499988501,
+     61.592354999902454,
+     62.117722000039066,
+     63.4742020001795,
+     71.03642099991703,
+     71.86356900001556,
+     72.13282000020627,
+     79.12458000009792,
+     95.84867100011252
+    ],
+    "created_at": "2026-12-29T07:34:49.974537Z"
+   },
+   "metrics": [],
+   "evaluation_results": []
+  }
+ ],
+ "quantization": {
+  "comparison": {
+   "id": "8c036362-7a70-4eaf-a339-13e19199e021",
+   "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+   "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+   "name": null,
+   "quantization_methods": [
+    "fp32",
+    "fp16",
+    "bf16",
+    "int8",
+    "int4"
+   ],
+   "baseline_quantization": "fp16",
+   "input_tokens": 128,
+   "output_tokens": 64,
+   "num_requests": 10,
+   "max_output_tokens": 64,
+   "temperature": 0.0,
+   "prompt_dataset": "general",
+   "run_quality_eval": true,
+   "current_quantization": null,
+   "status": "completed",
+   "error_message": null,
+   "created_at": "2026-12-29T07:34:50.018427Z",
+   "started_at": "2026-12-29T07:34:50.062223Z",
+   "completed_at": "2026-12-29T07:43:09.675068Z"
+  },
+  "methods": [
+   {
+    "quantization": "fp32",
+    "job": {
+     "id": "822962f0-ea2a-486f-bf9a-e55cf709f06b",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": null,
+     "quantization_comparison_id": "8c036362-7a70-4eaf-a339-13e19199e021",
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": "fp32",
+     "batch_size": 1,
+     "concurrency": 1,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 10,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 0,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:34:50.073245Z",
+     "started_at": "2026-12-29T07:34:50.073245Z",
+     "completed_at": "2026-12-29T07:35:58.129333Z"
+    },
+    "benchmark_result": {
+     "total_requests": 10,
+     "successful_requests": 10,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 640,
+     "input_token_count": 1440,
+     "duration_seconds": 46.137511918999735,
+     "throughput_tokens_per_sec": 13.871575934211652,
+     "total_tokens_per_sec": 45.08262178618787,
+     "requests_per_sec": 0.21674337397205706,
+     "latency_avg_ms": 4613.647104999927,
+     "latency_p50_ms": 4639.176096000028,
+     "latency_p90_ms": 4888.62372199992,
+     "latency_p95_ms": 4900.221748999684,
+     "latency_p99_ms": 4900.221748999684,
+     "ttft_avg_ms": 100.85551169995597,
+     "ttft_p50_ms": 100.78257299983306,
+     "ttft_p90_ms": 104.4935209997675,
+     "ttft_p95_ms": 118.87044800005242,
+     "ttft_p99_ms": 118.87044800005242,
+     "queue_wait_avg_ms": 0.0,
+     "queue_wait_p95_ms": 0.0,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 9,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 2522.50390625,
+       "peak_memory_percent": 61.58456802368164,
+       "avg_utilization_percent": 31.77777777777778
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2799.4921875,
+       "cpu_percent": 99.9,
+       "gpu_memory_mb": 1893.7109375,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      4097.79007599991,
+      4332.442347999859,
+      4509.589228000095,
+      4526.339647999976,
+      4639.176096000028,
+      4665.332169000067,
+      4707.689762999962,
+      4869.266250999772,
+      4888.62372199992,
+      4900.221748999684
+     ],
+     "raw_ttft_samples": [
+      89.92880599998898,
+      91.35521200005314,
+      95.36847100025625,
+      98.61266500001875,
+      100.78257299983306,
+      101.97648599978493,
+      102.79508899975554,
+      104.37184600004912,
+      104.4935209997675,
+      118.87044800005242
+     ],
+     "created_at": "2026-12-29T07:35:58.124321Z"
+    },
+    "quantization_result": {
+     "quantization_method": "fp32",
+     "supported": true,
+     "skip_reason": null,
+     "model_load_time_seconds": 4.223210976000246,
+     "gpu_memory_mb": 1893.7109375,
+     "peak_gpu_memory_mb": 1907.16552734375,
+     "model_size_disk_gb": 0.9309373302385211,
+     "quality_score": 1.0,
+     "quality_details": {
+      "per_prompt": [
+       {
+        "answer": "Paris",
+        "prompt": "What is the capital of France? Answer in one word.",
+        "matched": true
+       },
+       {
+        "answer": "19",
+        "prompt": "What is 12 plus 7? Answer with just the number.",
+        "matched": true
+       },
+       {
+        "answer": "The sky is usually blue. This is because of the Earth's atmosphere, which scatters and absorbs different colors of light as it passes through the air. Blue",
+        "prompt": "Complete the sentence: The sky is usually this color:",
+        "matched": true
+       },
+       {
+        "answer": "H2O",
+        "prompt": "What is the chemical symbol for water? Answer with just the symbol.",
+        "matched": true
+       },
+       {
+        "answer": "7",
+        "prompt": "How many days are in a week? Answer with just the number.",
+        "matched": true
+       }
+      ]
+     },
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2799.4921875,
+       "cpu_percent": 99.9,
+       "gpu_memory_mb": 1893.7109375,
+       "gpu_utilization_percent": null
+      }
+     },
+     "created_at": "2026-12-29T07:35:58.133476Z"
+    }
+   },
+   {
+    "quantization": "fp16",
+    "job": {
+     "id": "3340075d-f5e0-4c64-8916-ad76db85f6e3",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": null,
+     "quantization_comparison_id": "8c036362-7a70-4eaf-a339-13e19199e021",
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": "fp16",
+     "batch_size": 1,
+     "concurrency": 1,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 10,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 0,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:35:58.146567Z",
+     "started_at": "2026-12-29T07:35:58.146567Z",
+     "completed_at": "2026-12-29T07:36:53.221905Z"
+    },
+    "benchmark_result": {
+     "total_requests": 10,
+     "successful_requests": 10,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 640,
+     "input_token_count": 1440,
+     "duration_seconds": 38.657158062000235,
+     "throughput_tokens_per_sec": 16.55579540983165,
+     "total_tokens_per_sec": 53.80633508195286,
+     "requests_per_sec": 0.2586843032786195,
+     "latency_avg_ms": 3865.633711300052,
+     "latency_p50_ms": 3812.936465999883,
+     "latency_p90_ms": 4160.49185699967,
+     "latency_p95_ms": 4411.851974000001,
+     "latency_p99_ms": 4411.851974000001,
+     "ttft_avg_ms": 65.72307109995563,
+     "ttft_p50_ms": 64.28694700025517,
+     "ttft_p90_ms": 66.16920999977083,
+     "ttft_p95_ms": 77.53815799969743,
+     "ttft_p99_ms": 77.53815799969743,
+     "queue_wait_avg_ms": 0.0,
+     "queue_wait_p95_ms": 0.0,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 8,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1508.50390625,
+       "peak_memory_percent": 36.82870864868164,
+       "avg_utilization_percent": 33.25
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2476.11328125,
+       "cpu_percent": 100.0,
+       "gpu_memory_mb": 958.47900390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      3393.201631000011,
+      3674.0314880003098,
+      3760.234035999929,
+      3791.3580710001042,
+      3812.936465999883,
+      3854.494930000328,
+      3894.3581730000005,
+      3903.378487000282,
+      4160.49185699967,
+      4411.851974000001
+     ],
+     "raw_ttft_samples": [
+      62.70770500032086,
+      63.00934799992319,
+      64.18984999982058,
+      64.2661249999037,
+      64.28694700025517,
+      64.79870200018922,
+      64.92567599980248,
+      65.33898999987287,
+      66.16920999977083,
+      77.53815799969743
+     ],
+     "created_at": "2026-12-29T07:36:53.220427Z"
+    },
+    "quantization_result": {
+     "quantization_method": "fp16",
+     "supported": true,
+     "skip_reason": null,
+     "model_load_time_seconds": 1.7683780309998838,
+     "gpu_memory_mb": 958.47900390625,
+     "peak_gpu_memory_mb": 965.90625,
+     "model_size_disk_gb": 0.9309373302385211,
+     "quality_score": 1.0,
+     "quality_details": {
+      "per_prompt": [
+       {
+        "answer": "Paris",
+        "prompt": "What is the capital of France? Answer in one word.",
+        "matched": true
+       },
+       {
+        "answer": "19",
+        "prompt": "What is 12 plus 7? Answer with just the number.",
+        "matched": true
+       },
+       {
+        "answer": "The sky is usually blue. This is because of the scattering of sunlight by tiny particles in the Earth's atmosphere, such as water vapor and nitrogen oxides.",
+        "prompt": "Complete the sentence: The sky is usually this color:",
+        "matched": true
+       },
+       {
+        "answer": "H2O",
+        "prompt": "What is the chemical symbol for water? Answer with just the symbol.",
+        "matched": true
+       },
+       {
+        "answer": "7",
+        "prompt": "How many days are in a week? Answer with just the number.",
+        "matched": true
+       }
+      ]
+     },
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2476.11328125,
+       "cpu_percent": 100.0,
+       "gpu_memory_mb": 958.47900390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "created_at": "2026-12-29T07:36:53.225526Z"
+    }
+   },
+   {
+    "quantization": "bf16",
+    "job": {
+     "id": "5d276f66-054a-45c2-a3bf-c2585750162d",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": null,
+     "quantization_comparison_id": "8c036362-7a70-4eaf-a339-13e19199e021",
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": "bf16",
+     "batch_size": 1,
+     "concurrency": 1,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 10,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 0,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:36:53.234189Z",
+     "started_at": "2026-12-29T07:36:53.234189Z",
+     "completed_at": "2026-12-29T07:37:45.670732Z"
+    },
+    "benchmark_result": {
+     "total_requests": 10,
+     "successful_requests": 10,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 640,
+     "input_token_count": 1440,
+     "duration_seconds": 37.79333234199976,
+     "throughput_tokens_per_sec": 16.934204007429308,
+     "total_tokens_per_sec": 55.03616302414525,
+     "requests_per_sec": 0.26459693761608294,
+     "latency_avg_ms": 3779.2470953000243,
+     "latency_p50_ms": 3781.793781000033,
+     "latency_p90_ms": 4123.330338999949,
+     "latency_p95_ms": 4182.375435999802,
+     "latency_p99_ms": 4182.375435999802,
+     "ttft_avg_ms": 64.84015959999851,
+     "ttft_p50_ms": 63.609903000269696,
+     "ttft_p90_ms": 68.53108299992527,
+     "ttft_p95_ms": 76.18630299975848,
+     "ttft_p99_ms": 76.18630299975848,
+     "queue_wait_avg_ms": 0.0,
+     "queue_wait_p95_ms": 0.0,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 8,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1545.12890625,
+       "peak_memory_percent": 37.72287368774414,
+       "avg_utilization_percent": 33.625
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2689.26953125,
+       "cpu_percent": 100.2,
+       "gpu_memory_mb": 958.47900390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      3410.3602810000666,
+      3451.0979639999277,
+      3606.4950530003443,
+      3632.625683000242,
+      3781.793781000033,
+      3818.8316659998236,
+      3872.225282999807,
+      3913.335467000252,
+      4123.330338999949,
+      4182.375435999802
+     ],
+     "raw_ttft_samples": [
+      57.680542000071,
+      61.2958379997508,
+      62.22682999987228,
+      62.60966899981213,
+      63.609903000269696,
+      64.30220500033101,
+      65.42882300027486,
+      66.53039999991961,
+      68.53108299992527,
+      76.18630299975848
+     ],
+     "created_at": "2026-12-29T07:37:45.667756Z"
+    },
+    "quantization_result": {
+     "quantization_method": "bf16",
+     "supported": true,
+     "skip_reason": null,
+     "model_load_time_seconds": 1.274299879999944,
+     "gpu_memory_mb": 958.47900390625,
+     "peak_gpu_memory_mb": 965.90625,
+     "model_size_disk_gb": 0.9309373302385211,
+     "quality_score": 1.0,
+     "quality_details": {
+      "per_prompt": [
+       {
+        "answer": "Paris",
+        "prompt": "What is the capital of France? Answer in one word.",
+        "matched": true
+       },
+       {
+        "answer": "19",
+        "prompt": "What is 12 plus 7? Answer with just the number.",
+        "matched": true
+       },
+       {
+        "answer": "The sky is usually blue.",
+        "prompt": "Complete the sentence: The sky is usually this color:",
+        "matched": true
+       },
+       {
+        "answer": "H2O",
+        "prompt": "What is the chemical symbol for water? Answer with just the symbol.",
+        "matched": true
+       },
+       {
+        "answer": "7",
+        "prompt": "How many days are in a week? Answer with just the number.",
+        "matched": true
+       }
+      ]
+     },
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2689.26953125,
+       "cpu_percent": 100.2,
+       "gpu_memory_mb": 958.47900390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "created_at": "2026-12-29T07:37:45.674872Z"
+    }
+   },
+   {
+    "quantization": "int8",
+    "job": {
+     "id": "3b89ecfe-2372-456f-9831-7c0f2f61a9ee",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": null,
+     "quantization_comparison_id": "8c036362-7a70-4eaf-a339-13e19199e021",
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": "int8",
+     "batch_size": 1,
+     "concurrency": 1,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 10,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 0,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:37:45.684698Z",
+     "started_at": "2026-12-29T07:37:45.684698Z",
+     "completed_at": "2026-12-29T07:42:01.205847Z"
+    },
+    "benchmark_result": {
+     "total_requests": 10,
+     "successful_requests": 10,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 640,
+     "input_token_count": 1440,
+     "duration_seconds": 181.8143276689998,
+     "throughput_tokens_per_sec": 3.520074617909901,
+     "total_tokens_per_sec": 11.440242508207179,
+     "requests_per_sec": 0.055001165904842206,
+     "latency_avg_ms": 18181.352954400016,
+     "latency_p50_ms": 18277.56122799974,
+     "latency_p90_ms": 18513.329254999917,
+     "latency_p95_ms": 18568.929819000004,
+     "latency_p99_ms": 18568.929819000004,
+     "ttft_avg_ms": 353.96204420003414,
+     "ttft_p50_ms": 355.0035020002724,
+     "ttft_p90_ms": 411.5694160000203,
+     "ttft_p95_ms": 415.3575870000168,
+     "ttft_p99_ms": 415.3575870000168,
+     "queue_wait_avg_ms": 0.0,
+     "queue_wait_p95_ms": 0.0,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 36,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1188.62890625,
+       "peak_memory_percent": 29.01926040649414,
+       "avg_utilization_percent": 34.666666666666664
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2739.48046875,
+       "cpu_percent": 99.8,
+       "gpu_memory_mb": 610.41748046875,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      17295.40677299974,
+      17902.795962000255,
+      17988.017281999873,
+      18099.369801000194,
+      18277.56122799974,
+      18334.67353900005,
+      18408.55915200018,
+      18424.88673300022,
+      18513.329254999917,
+      18568.929819000004
+     ],
+     "raw_ttft_samples": [
+      285.2966949999427,
+      298.3892590000323,
+      338.340638000318,
+      344.67131199971845,
+      355.0035020002724,
+      361.2260690001676,
+      361.34444599974813,
+      368.4215180001047,
+      411.5694160000203,
+      415.3575870000168
+     ],
+     "created_at": "2026-12-29T07:42:01.202285Z"
+    },
+    "quantization_result": {
+     "quantization_method": "int8",
+     "supported": true,
+     "skip_reason": null,
+     "model_load_time_seconds": 6.355753112999992,
+     "gpu_memory_mb": 610.35791015625,
+     "peak_gpu_memory_mb": 620.7041015625,
+     "model_size_disk_gb": 0.9309373302385211,
+     "quality_score": 1.0,
+     "quality_details": {
+      "per_prompt": [
+       {
+        "answer": "Paris",
+        "prompt": "What is the capital of France? Answer in one word.",
+        "matched": true
+       },
+       {
+        "answer": "19",
+        "prompt": "What is 12 plus 7? Answer with just the number.",
+        "matched": true
+       },
+       {
+        "answer": "The sky is usually blue. This is because the Earth's atmosphere scatters and absorbs different colors of light as it passes through it. Blue light is scattered more",
+        "prompt": "Complete the sentence: The sky is usually this color:",
+        "matched": true
+       },
+       {
+        "answer": "H2O",
+        "prompt": "What is the chemical symbol for water? Answer with just the symbol.",
+        "matched": true
+       },
+       {
+        "answer": "7",
+        "prompt": "How many days are in a week? Answer with just the number.",
+        "matched": true
+       }
+      ]
+     },
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2739.48046875,
+       "cpu_percent": 99.8,
+       "gpu_memory_mb": 610.41748046875,
+       "gpu_utilization_percent": null
+      }
+     },
+     "created_at": "2026-12-29T07:42:01.210214Z"
+    }
+   },
+   {
+    "quantization": "int4",
+    "job": {
+     "id": "6ac47241-9259-4403-b9ff-7a82c8a0715a",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": null,
+     "quantization_comparison_id": "8c036362-7a70-4eaf-a339-13e19199e021",
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": "int4",
+     "batch_size": 1,
+     "concurrency": 1,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 10,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 0,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:42:01.219325Z",
+     "started_at": "2026-12-29T07:42:01.219325Z",
+     "completed_at": "2026-12-29T07:43:09.661555Z"
+    },
+    "benchmark_result": {
+     "total_requests": 10,
+     "successful_requests": 10,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 640,
+     "input_token_count": 1440,
+     "duration_seconds": 47.33739458399987,
+     "throughput_tokens_per_sec": 13.519966732945655,
+     "total_tokens_per_sec": 43.939891882073375,
+     "requests_per_sec": 0.21124948020227585,
+     "latency_avg_ms": 4733.655487099986,
+     "latency_p50_ms": 4698.386627000218,
+     "latency_p90_ms": 5027.919220000058,
+     "latency_p95_ms": 5114.996484999665,
+     "latency_p99_ms": 5114.996484999665,
+     "ttft_avg_ms": 105.04471869994632,
+     "ttft_p50_ms": 93.73547799987136,
+     "ttft_p90_ms": 133.28059399964332,
+     "ttft_p95_ms": 168.43129000017143,
+     "ttft_p99_ms": 168.43129000017143,
+     "queue_wait_avg_ms": 0.0,
+     "queue_wait_p95_ms": 0.0,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 9,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1064.75390625,
+       "peak_memory_percent": 25.99496841430664,
+       "avg_utilization_percent": 35.111111111111114
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2740.26171875,
+       "cpu_percent": 99.9,
+       "gpu_memory_mb": 459.98291015625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      4288.75921100007,
+      4510.746129999916,
+      4557.562815999972,
+      4628.165256999637,
+      4698.386627000218,
+      4748.613299999761,
+      4792.940723000356,
+      4968.465102000209,
+      5027.919220000058,
+      5114.996484999665
+     ],
+     "raw_ttft_samples": [
+      85.44089899987739,
+      86.2246030001188,
+      87.15501899996525,
+      88.47562099981587,
+      93.73547799987136,
+      94.48762600004557,
+      98.50709500005905,
+      114.70896199989511,
+      133.28059399964332,
+      168.43129000017143
+     ],
+     "created_at": "2026-12-29T07:43:09.660299Z"
+    },
+    "quantization_result": {
+     "quantization_method": "int4",
+     "supported": true,
+     "skip_reason": null,
+     "model_load_time_seconds": 3.633640062000268,
+     "gpu_memory_mb": 459.98291015625,
+     "peak_gpu_memory_mb": 474.125,
+     "model_size_disk_gb": 0.9309373302385211,
+     "quality_score": 0.8,
+     "quality_details": {
+      "per_prompt": [
+       {
+        "answer": "Paris",
+        "prompt": "What is the capital of France? Answer in one word.",
+        "matched": true
+       },
+       {
+        "answer": "19",
+        "prompt": "What is 12 plus 7? Answer with just the number.",
+        "matched": true
+       },
+       {
+        "answer": "The sky is usually this color: shades of blue, from the darkest areas of the ocean to the brightest parts of the sky.",
+        "prompt": "Complete the sentence: The sky is usually this color:",
+        "matched": true
+       },
+       {
+        "answer": "H2O",
+        "prompt": "What is the chemical symbol for water? Answer with just the symbol.",
+        "matched": true
+       },
+       {
+        "answer": "5",
+        "prompt": "How many days are in a week? Answer with just the number.",
+        "matched": false
+       }
+      ]
+     },
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2740.26171875,
+       "cpu_percent": 99.9,
+       "gpu_memory_mb": 459.98291015625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "created_at": "2026-12-29T07:43:09.669917Z"
+    }
+   }
+  ],
+  "comparison_table": [
+   {
+    "quantization": "fp32",
+    "supported": true,
+    "skip_reason": null,
+    "model_load_time_seconds": 4.223210976000246,
+    "gpu_memory_mb": 1893.7109375,
+    "peak_gpu_memory_mb": 1907.16552734375,
+    "model_size_disk_gb": 0.9309373302385211,
+    "quality_score": 1.0,
+    "throughput_tokens_per_sec": 13.871575934211652,
+    "latency_p95_ms": 4900.221748999684,
+    "ttft_avg_ms": 100.85551169995597,
+    "is_baseline": false,
+    "pct_vs_baseline": {
+     "model_load_time_seconds": 138.8183353314076,
+     "gpu_memory_mb": 97.57458742259796,
+     "peak_gpu_memory_mb": 97.44830591413503,
+     "model_size_disk_gb": 0.0,
+     "quality_score": 0.0,
+     "throughput_tokens_per_sec": -16.213171334709628,
+     "latency_p95_ms": 11.069495936802765,
+     "ttft_avg_ms": 53.45526313974097
+    }
+   },
+   {
+    "quantization": "fp16",
+    "supported": true,
+    "skip_reason": null,
+    "model_load_time_seconds": 1.7683780309998838,
+    "gpu_memory_mb": 958.47900390625,
+    "peak_gpu_memory_mb": 965.90625,
+    "model_size_disk_gb": 0.9309373302385211,
+    "quality_score": 1.0,
+    "throughput_tokens_per_sec": 16.55579540983165,
+    "latency_p95_ms": 4411.851974000001,
+    "ttft_avg_ms": 65.72307109995563,
+    "is_baseline": true,
+    "pct_vs_baseline": {
+     "model_load_time_seconds": 0.0,
+     "gpu_memory_mb": 0.0,
+     "peak_gpu_memory_mb": 0.0,
+     "model_size_disk_gb": 0.0,
+     "quality_score": 0.0,
+     "throughput_tokens_per_sec": 0.0,
+     "latency_p95_ms": 0.0,
+     "ttft_avg_ms": 0.0
+    }
+   },
+   {
+    "quantization": "bf16",
+    "supported": true,
+    "skip_reason": null,
+    "model_load_time_seconds": 1.274299879999944,
+    "gpu_memory_mb": 958.47900390625,
+    "peak_gpu_memory_mb": 965.90625,
+    "model_size_disk_gb": 0.9309373302385211,
+    "quality_score": 1.0,
+    "throughput_tokens_per_sec": 16.934204007429308,
+    "latency_p95_ms": 4182.375435999802,
+    "ttft_avg_ms": 64.84015959999851,
+    "is_baseline": false,
+    "pct_vs_baseline": {
+     "model_load_time_seconds": -27.939622769492107,
+     "gpu_memory_mb": 0.0,
+     "peak_gpu_memory_mb": 0.0,
+     "model_size_disk_gb": 0.0,
+     "quality_score": 0.0,
+     "throughput_tokens_per_sec": 2.285656401461334,
+     "latency_p95_ms": -5.2013653076430035,
+     "ttft_avg_ms": -1.3433813806636214
+    }
+   },
+   {
+    "quantization": "int8",
+    "supported": true,
+    "skip_reason": null,
+    "model_load_time_seconds": 6.355753112999992,
+    "gpu_memory_mb": 610.35791015625,
+    "peak_gpu_memory_mb": 620.7041015625,
+    "model_size_disk_gb": 0.9309373302385211,
+    "quality_score": 1.0,
+    "throughput_tokens_per_sec": 3.520074617909901,
+    "latency_p95_ms": 18568.929819000004,
+    "ttft_avg_ms": 353.96204420003414,
+    "is_baseline": false,
+    "pct_vs_baseline": {
+     "model_load_time_seconds": 259.4114494515799,
+     "gpu_memory_mb": -36.32015853568454,
+     "peak_gpu_memory_mb": -35.73868048141318,
+     "model_size_disk_gb": 0.0,
+     "quality_score": 0.0,
+     "throughput_tokens_per_sec": -78.73811236022217,
+     "latency_p95_ms": 320.8874170854038,
+     "ttft_avg_ms": 438.56589212288515
+    }
+   },
+   {
+    "quantization": "int4",
+    "supported": true,
+    "skip_reason": null,
+    "model_load_time_seconds": 3.633640062000268,
+    "gpu_memory_mb": 459.98291015625,
+    "peak_gpu_memory_mb": 474.125,
+    "model_size_disk_gb": 0.9309373302385211,
+    "quality_score": 0.8,
+    "throughput_tokens_per_sec": 13.519966732945655,
+    "latency_p95_ms": 5114.996484999665,
+    "ttft_avg_ms": 105.04471869994632,
+    "is_baseline": false,
+    "pct_vs_baseline": {
+     "model_load_time_seconds": 105.47869280787884,
+     "gpu_memory_mb": -52.00907810378688,
+     "peak_gpu_memory_mb": -50.913973276391985,
+     "model_size_disk_gb": 0.0,
+     "quality_score": -19.999999999999996,
+     "throughput_tokens_per_sec": -18.33695453305233,
+     "latency_p95_ms": 15.937626990738737,
+     "ttft_avg_ms": 59.82929120915232
+    }
+   }
+  ]
+ },
+ "load_test": {
+  "load_test": {
+   "id": "4185faee-e98f-4e31-a3ff-c2821bc2d289",
+   "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+   "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+   "name": "Qwen2.5-0.5B on GPU, FP16",
+   "concurrency_levels": [
+    1,
+    2,
+    4,
+    8
+   ],
+   "input_tokens": 128,
+   "output_tokens": 64,
+   "num_requests": 16,
+   "max_output_tokens": 64,
+   "temperature": 0.0,
+   "prompt_dataset": "general",
+   "current_concurrency": null,
+   "status": "completed",
+   "error_message": null,
+   "created_at": "2026-12-29T07:43:10.341296Z",
+   "started_at": "2026-12-29T07:43:10.419545Z",
+   "completed_at": "2026-12-29T07:49:55.327876Z"
+  },
+  "levels": [
+   {
+    "concurrency": 1,
+    "job": {
+     "id": "0e3ad7b6-28f5-4edc-af8d-3ce9748611f9",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": "4185faee-e98f-4e31-a3ff-c2821bc2d289",
+     "quantization_comparison_id": null,
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": null,
+     "batch_size": 1,
+     "concurrency": 1,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 16,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 16,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:43:10.430154Z",
+     "started_at": "2026-12-29T07:43:10.430154Z",
+     "completed_at": "2026-12-29T07:44:22.314579Z"
+    },
+    "result": {
+     "total_requests": 16,
+     "successful_requests": 16,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 1024,
+     "input_token_count": 2304,
+     "duration_seconds": 58.23647806700001,
+     "throughput_tokens_per_sec": 17.583480903874488,
+     "total_tokens_per_sec": 57.14631293759208,
+     "requests_per_sec": 0.2747418891230389,
+     "latency_avg_ms": 3639.702456312506,
+     "latency_p50_ms": 3561.262531000011,
+     "latency_p90_ms": 3984.9920790002216,
+     "latency_p95_ms": 4112.077595000301,
+     "latency_p99_ms": 4112.077595000301,
+     "ttft_avg_ms": 64.08234968742477,
+     "ttft_p50_ms": 62.82710299956307,
+     "ttft_p90_ms": 75.44951799991395,
+     "ttft_p95_ms": 79.71217900012562,
+     "ttft_p99_ms": 79.71217900012562,
+     "queue_wait_avg_ms": 27411.431511249986,
+     "queue_wait_p95_ms": 54720.23492200015,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 12,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1524.69140625,
+       "peak_memory_percent": 37.22391128540039,
+       "avg_utilization_percent": 35.916666666666664
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2761.3984375,
+       "cpu_percent": 100.0,
+       "gpu_memory_mb": 958.47900390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      3279.2081689999577,
+      3330.165640999894,
+      3396.0600969999177,
+      3397.291803000371,
+      3460.4153099999166,
+      3484.1177739999694,
+      3515.0678840000182,
+      3561.262531000011,
+      3654.1831980002826,
+      3655.4450700000416,
+      3792.327207999733,
+      3833.8219039997057,
+      3874.618244999965,
+      3904.1847929997857,
+      3984.9920790002216,
+      4112.077595000301
+     ],
+     "raw_ttft_samples": [
+      55.21108299990374,
+      57.532256999820675,
+      57.902001999991626,
+      60.11137700033942,
+      60.16044599982706,
+      61.281463999875996,
+      62.23601600004258,
+      62.82710299956307,
+      63.11383799993564,
+      63.93209599991678,
+      64.28484699972614,
+      65.37202800018349,
+      67.73043699968184,
+      68.46090399994864,
+      75.44951799991395,
+      79.71217900012562
+     ],
+     "created_at": "2026-12-29T07:44:22.312450Z"
+    }
+   },
+   {
+    "concurrency": 2,
+    "job": {
+     "id": "b5033280-6e65-48ae-a7c9-ec5c3965506f",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": "4185faee-e98f-4e31-a3ff-c2821bc2d289",
+     "quantization_comparison_id": null,
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": null,
+     "batch_size": 1,
+     "concurrency": 2,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 16,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 16,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:44:22.322816Z",
+     "started_at": "2026-12-29T07:44:22.322816Z",
+     "completed_at": "2026-12-29T07:45:46.480947Z"
+    },
+    "result": {
+     "total_requests": 16,
+     "successful_requests": 16,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 1024,
+     "input_token_count": 2304,
+     "duration_seconds": 69.71159159999979,
+     "throughput_tokens_per_sec": 14.689092251338055,
+     "total_tokens_per_sec": 47.73954981684868,
+     "requests_per_sec": 0.2295170664271571,
+     "latency_avg_ms": 8703.277930937504,
+     "latency_p50_ms": 8715.106840000317,
+     "latency_p90_ms": 9266.88597400016,
+     "latency_p95_ms": 9451.298488000248,
+     "latency_p99_ms": 9451.298488000248,
+     "ttft_avg_ms": 137.65668418750465,
+     "ttft_p50_ms": 131.68404999987615,
+     "ttft_p90_ms": 158.64800400004242,
+     "ttft_p95_ms": 189.3567960000837,
+     "ttft_p99_ms": 189.3567960000837,
+     "queue_wait_avg_ms": 30359.941915812444,
+     "queue_wait_p95_ms": 61779.59460500006,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 14,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1692.56640625,
+       "peak_memory_percent": 41.32242202758789,
+       "avg_utilization_percent": 35.642857142857146
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2762.3203125,
+       "cpu_percent": 149.7,
+       "gpu_memory_mb": 966.60400390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      7929.695449999599,
+      8115.494489999946,
+      8208.390196999972,
+      8386.221547999867,
+      8444.754432999616,
+      8477.764254000249,
+      8708.640830999684,
+      8715.106840000317,
+      8739.197643999887,
+      8774.953224,
+      8831.57927100001,
+      9040.91194700004,
+      9043.601819000287,
+      9117.950485000165,
+      9266.88597400016,
+      9451.298488000248
+     ],
+     "raw_ttft_samples": [
+      118.65573400018548,
+      124.36399500029438,
+      126.6948920001596,
+      128.53687100005118,
+      129.0817609997248,
+      129.27602199988542,
+      130.61283099978027,
+      131.68404999987615,
+      132.20209099972635,
+      134.02771099981692,
+      137.8576039996915,
+      140.6085360003999,
+      141.50734100030604,
+      149.39270800005033,
+      158.64800400004242,
+      189.3567960000837
+     ],
+     "created_at": "2026-12-29T07:45:46.478593Z"
+    }
+   },
+   {
+    "concurrency": 4,
+    "job": {
+     "id": "ff16191c-6e54-4472-93e3-e61467fb6853",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": "4185faee-e98f-4e31-a3ff-c2821bc2d289",
+     "quantization_comparison_id": null,
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": null,
+     "batch_size": 1,
+     "concurrency": 4,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 16,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 16,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:45:46.489899Z",
+     "started_at": "2026-12-29T07:45:46.489899Z",
+     "completed_at": "2026-12-29T07:47:28.159585Z"
+    },
+    "result": {
+     "total_requests": 16,
+     "successful_requests": 16,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 1024,
+     "input_token_count": 2304,
+     "duration_seconds": 87.48857860700036,
+     "throughput_tokens_per_sec": 11.704384918628282,
+     "total_tokens_per_sec": 38.03925098554192,
+     "requests_per_sec": 0.1828810143535669,
+     "latency_avg_ms": 21820.737759999956,
+     "latency_p50_ms": 21860.723580000013,
+     "latency_p90_ms": 22243.38100399973,
+     "latency_p95_ms": 22317.443525999806,
+     "latency_p99_ms": 22317.443525999806,
+     "ttft_avg_ms": 354.80339093743396,
+     "ttft_p50_ms": 349.5072129999244,
+     "ttft_p90_ms": 380.6272249998983,
+     "ttft_p95_ms": 383.28153000020393,
+     "ttft_p99_ms": 383.28153000020393,
+     "queue_wait_avg_ms": 32761.231413374986,
+     "queue_wait_p95_ms": 66039.17209499968,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 17,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1588.37890625,
+       "peak_memory_percent": 38.77878189086914,
+       "avg_utilization_percent": 34.05882352941177
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2927.78515625,
+       "cpu_percent": 206.0,
+       "gpu_memory_mb": 983.04150390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      21053.307677000248,
+      21281.49562899989,
+      21442.130591000023,
+      21495.88019299972,
+      21690.701634000106,
+      21697.43758100003,
+      21726.27612400038,
+      21860.723580000013,
+      21893.642585999714,
+      21918.33392699982,
+      21941.549072999806,
+      22118.959165999968,
+      22219.181215999924,
+      22231.360653000138,
+      22243.38100399973,
+      22317.443525999806
+     ],
+     "raw_ttft_samples": [
+      324.0486750000855,
+      337.1673900001042,
+      338.2573330000014,
+      338.7853039998845,
+      341.350601999693,
+      345.5864979996477,
+      347.7425609999045,
+      349.5072129999244,
+      354.17674100017393,
+      361.358086999644,
+      363.9634430001024,
+      364.01613199996063,
+      369.51517999978023,
+      377.4703409999347,
+      380.6272249998983,
+      383.28153000020393
+     ],
+     "created_at": "2026-12-29T07:47:28.157411Z"
+    }
+   },
+   {
+    "concurrency": 8,
+    "job": {
+     "id": "b5340f82-b152-482a-a79d-e27e0315a14d",
+     "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+     "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+     "configuration_id": null,
+     "load_test_id": "4185faee-e98f-4e31-a3ff-c2821bc2d289",
+     "quantization_comparison_id": null,
+     "gpu_device_id": null,
+     "hardware_configuration": null,
+     "quantization": null,
+     "batch_size": 1,
+     "concurrency": 8,
+     "input_tokens": 128,
+     "output_tokens": 64,
+     "num_requests": 16,
+     "max_output_tokens": 64,
+     "temperature": 0.0,
+     "prompt_dataset": "general",
+     "completed_requests": 16,
+     "is_demo": false,
+     "status": "completed",
+     "error_message": null,
+     "created_at": "2026-12-29T07:47:28.166099Z",
+     "started_at": "2026-12-29T07:47:28.166099Z",
+     "completed_at": "2026-12-29T07:49:55.325956Z"
+    },
+    "result": {
+     "total_requests": 16,
+     "successful_requests": 16,
+     "failed_requests": 0,
+     "error_rate": 0.0,
+     "total_tokens_generated": 1024,
+     "input_token_count": 2304,
+     "duration_seconds": 133.99921737899967,
+     "throughput_tokens_per_sec": 7.641835676575235,
+     "total_tokens_per_sec": 24.835965948869514,
+     "requests_per_sec": 0.11940368244648805,
+     "latency_avg_ms": 66945.54939099998,
+     "latency_p50_ms": 66732.68334100021,
+     "latency_p90_ms": 67610.193513,
+     "latency_p95_ms": 67654.15999699963,
+     "latency_p99_ms": 67654.15999699963,
+     "ttft_avg_ms": 1062.8473673125143,
+     "ttft_p50_ms": 1054.5144920001803,
+     "ttft_p90_ms": 1124.5346680002513,
+     "ttft_p95_ms": 1144.484551000005,
+     "ttft_p99_ms": 1144.484551000005,
+     "queue_wait_avg_ms": 33224.14608631251,
+     "queue_wait_p95_ms": 66722.8716569998,
+     "hardware_metadata": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "gpu_summary": {
+       "samples": 26,
+       "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "peak_memory_mb": 1835.75390625,
+       "peak_memory_percent": 44.81821060180664,
+       "avg_utilization_percent": 25.03846153846154
+      },
+      "token_counts": "engine",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2921.55078125,
+       "cpu_percent": 205.0,
+       "gpu_memory_mb": 1015.54150390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "raw_samples": [
+      66167.36610899988,
+      66271.71006500021,
+      66301.5991770003,
+      66388.51231699983,
+      66483.87099399997,
+      66631.57815999966,
+      66683.81768300015,
+      66732.68334100021,
+      67260.23734499994,
+      67290.80034099979,
+      67299.94452500023,
+      67368.15102500032,
+      67418.42643399969,
+      67565.73922999996,
+      67610.193513,
+      67654.15999699963
+     ],
+     "raw_ttft_samples": [
+      1023.2526059999145,
+      1028.278236999995,
+      1033.2020300002114,
+      1039.8038650000672,
+      1046.6365269999187,
+      1046.927203999985,
+      1051.297722000072,
+      1054.5144920001803,
+      1057.6096099998722,
+      1060.9172300000864,
+      1064.0242380000018,
+      1065.9939600000143,
+      1080.884266999874,
+      1083.1966699997793,
+      1124.5346680002513,
+      1144.484551000005
+     ],
+     "created_at": "2026-12-29T07:49:55.323539Z"
+    }
+   }
+  ]
+ },
+ "evaluations": [
+  {
+   "run": {
+    "id": "b3fdc821-54e7-4bbb-903e-00f34d650856",
+    "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+    "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+    "dataset_id": "26fdd6dc-4d16-4301-9acc-8bea81775e59",
+    "baseline_run_id": null,
+    "judge_engine_id": null,
+    "name": "Basic knowledge, FP16",
+    "quantization": "fp16",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens": 32,
+    "seed": 42,
+    "consistency_samples": 1,
+    "semantic_enabled": false,
+    "status": "completed",
+    "current_phase": null,
+    "total_examples": 24,
+    "completed_examples": 24,
+    "error_message": null,
+    "environment": {
+     "dtype": "float16",
+     "judge": {
+      "status": "disabled"
+     },
+     "device": "cuda",
+     "hardware": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 2918.35546875,
+       "cpu_percent": 98.9,
+       "gpu_memory_mb": 1015.54150390625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "embedding": {
+      "status": "disabled"
+     },
+     "engine_name": "qwen2.5-0.5b-cuda",
+     "engine_type": "transformers",
+     "load_metrics": {
+      "gpu_memory_mb": 1015.54150390625,
+      "load_time_seconds": 2.2164464070001486,
+      "model_size_disk_gb": 0.9309373302385211,
+      "peak_gpu_memory_mb": 1018.677734375
+     },
+     "seed_applied": true,
+     "served_model": "Qwen/Qwen2.5-0.5B-Instruct",
+     "prompt_format": "chat_template",
+     "scorer_version": "1",
+     "quantization_applied": true
+    },
+    "summary": {
+     "total": 24,
+     "metrics": {
+      "rouge_l": {
+       "n": 24,
+       "mean": 0.4538720538720538
+      },
+      "consistency": {
+       "n": 0,
+       "mean": null
+      },
+      "exact_match": {
+       "n": 24,
+       "mean": 0.3333333333333333
+      },
+      "judge_score": {
+       "n": 0,
+       "mean": null
+      },
+      "output_chars": {
+       "n": 24,
+       "mean": 48.166666666666664
+      },
+      "output_words": {
+       "n": 24,
+       "mean": 9.083333333333334
+      },
+      "output_tokens": {
+       "n": 24,
+       "mean": 14.291666666666666
+      },
+      "structured_valid": {
+       "n": 0,
+       "mean": null
+      },
+      "semantic_similarity": {
+       "n": 0,
+       "mean": null
+      }
+     },
+     "outcomes": {
+      "error": 0,
+      "failed": 16,
+      "passed": 8,
+      "unscored": 0
+     },
+     "truncated": 7,
+     "latency_ms": {
+      "n": 24,
+      "p50": 547.065418000102,
+      "p95": 1829.10353879995,
+      "mean": 794.7021103750179
+     }
+    },
+    "created_at": "2026-12-29T07:49:57.404009Z",
+    "started_at": "2026-12-29T07:49:57.470931Z",
+    "completed_at": "2026-12-29T07:50:19.704263Z"
+   },
+   "responses": {
+    "items": [
+     {
+      "example": {
+       "id": "06b51e65-447c-4fc7-af06-ecd9c6920010",
+       "position": 0,
+       "prompt": "What is 17 + 25? Only the number.",
+       "expected_output": "42",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 0,
+       "response_text": "The sum of 17 and 25 is:\n\n42\n\nThis can be calculated as follows:\n17 + 25 = (10",
+       "extra_samples": [],
+       "latency_ms": 1907.9320109999571,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.1111111111111111,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 78,
+        "output_words": 19,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e447731c-dfb9-477e-8f30-e5ec4126aac6",
+       "position": 1,
+       "prompt": "What is 9 times 8? Only the number.",
+       "expected_output": "72",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 1,
+       "response_text": "The result of multiplying 9 and 8 is 72.",
+       "extra_samples": [],
+       "latency_ms": 795.1155240002663,
+       "tokens_generated": 15,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 40,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "db62e54a-29a5-4f13-9746-1c4951c8842b",
+       "position": 2,
+       "prompt": "What is 100 minus 37? Only the number.",
+       "expected_output": "63",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 2,
+       "response_text": "The result of subtracting 37 from 100 is:\n\n-63\n\nThis can be calculated as follows:\n100 - 3",
+       "extra_samples": [],
+       "latency_ms": 1817.355834999944,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.1111111111111111,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 90,
+        "output_words": 18,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fc8a4fe8-5008-439f-8550-2639ccc9f3a3",
+       "position": 3,
+       "prompt": "What is 144 divided by 12? Only the number.",
+       "expected_output": "12",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 3,
+       "response_text": "The result of dividing 144 by 12 is 12.",
+       "extra_samples": [],
+       "latency_ms": 1094.2875719997573,
+       "tokens_generated": 18,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 39,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fd5b93b4-9f40-401f-ae99-0563b0660bb8",
+       "position": 4,
+       "prompt": "How many minutes are in two hours? Only the number.",
+       "expected_output": "120",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 4,
+       "response_text": "2 hours is equal to 120 minutes.",
+       "extra_samples": [],
+       "latency_ms": 744.775706999917,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 32,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "a714d9c6-67a9-4c07-96b7-76d883446cbf",
+       "position": 5,
+       "prompt": "How many sides does a hexagon have? Only the number.",
+       "expected_output": "6",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 5,
+       "response_text": "A hexagon has 6 sides.",
+       "extra_samples": [],
+       "latency_ms": 445.3410719997919,
+       "tokens_generated": 9,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.3333333333333333,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 22,
+        "output_words": 5,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3e7a68ca-cec7-4183-a83a-14e5c64c710d",
+       "position": 6,
+       "prompt": "How many letters are in the English alphabet? Only the number.",
+       "expected_output": "26",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 6,
+       "response_text": "There are 26 letters in the English alphabet.",
+       "extra_samples": [],
+       "latency_ms": 608.4313020000991,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2222222222222222,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 45,
+        "output_words": 8,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "cdf4f4af-a152-4837-ac67-ac11657721f4",
+       "position": 7,
+       "prompt": "In which year did World War II end? Only the year.",
+       "expected_output": "1945",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 7,
+       "response_text": "World War II ended in 1945, also known as the Second World War. This war lasted from September 1939 to December ",
+       "extra_samples": [],
+       "latency_ms": 1683.7297930001114,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09090909090909091,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 112,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "548eafb7-7242-43e8-81ca-aa550d4de983",
+       "position": 8,
+       "prompt": "What is the capital of Japan? One word.",
+       "expected_output": "Tokyo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 8,
+       "response_text": "Tokyo.",
+       "extra_samples": [],
+       "latency_ms": 252.35962899978404,
+       "tokens_generated": 4,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e0550c1e-0bb3-4b35-940c-4076f37f91a0",
+       "position": 9,
+       "prompt": "What is the capital of Canada? One word.",
+       "expected_output": "Ottawa",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 9,
+       "response_text": " Ottawa",
+       "extra_samples": [],
+       "latency_ms": 157.58480300019073,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "98816840-6da7-4b27-9670-f39e0ab7e394",
+       "position": 10,
+       "prompt": "What is the capital of Egypt? One word.",
+       "expected_output": "Cairo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 10,
+       "response_text": "Cairo",
+       "extra_samples": [],
+       "latency_ms": 201.0089200002767,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "5e18d574-ec5b-40ee-a721-f1a92be78751",
+       "position": 11,
+       "prompt": "Which planet is closest to the Sun? One word.",
+       "expected_output": "Mercury",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 11,
+       "response_text": "Mercury",
+       "extra_samples": [],
+       "latency_ms": 192.18106400012402,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "af8d5d84-61aa-4467-9cee-270541ca3d4e",
+       "position": 12,
+       "prompt": "Which planet is the largest in the Solar System? One word.",
+       "expected_output": "Jupiter",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 12,
+       "response_text": "Jupiter",
+       "extra_samples": [],
+       "latency_ms": 148.3600070000648,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "36d6c920-198e-4734-97aa-a2e9b01612f1",
+       "position": 13,
+       "prompt": "What is the chemical symbol for gold? Only the symbol.",
+       "expected_output": "Au",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 13,
+       "response_text": "Au",
+       "extra_samples": [],
+       "latency_ms": 111.32498200004193,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 2,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "2763ff03-0109-418a-89b4-b07103bae313",
+       "position": 14,
+       "prompt": "What is the chemical symbol for sodium? Only the symbol.",
+       "expected_output": "Na",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 14,
+       "response_text": "The chemical symbol for sodium is Na.",
+       "extra_samples": [],
+       "latency_ms": 485.6995340001049,
+       "tokens_generated": 9,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 37,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "4940a464-0d33-4a4a-a553-4e4502d8fa68",
+       "position": 15,
+       "prompt": "Which gas do plants take in for photosynthesis? Only its chemical formula.",
+       "expected_output": "CO2",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 15,
+       "response_text": "Plants take in carbon dioxide (CO2) and water (H2O) for photosynthesis. The complete chemical equation for photosynthesis is:\n\n6 CO",
+       "extra_samples": [],
+       "latency_ms": 1700.2984470000229,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09523809523809523,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 131,
+        "output_words": 20,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "bcb010a3-34cd-4cc3-8398-2047e0881d8e",
+       "position": 16,
+       "prompt": "What is the opposite of 'hot'? One word.",
+       "expected_output": "Cold",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 16,
+       "response_text": "Cold.",
+       "extra_samples": [],
+       "latency_ms": 171.35381399975813,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "67b0a750-a3ef-40fe-b6b0-5e6c80f9339a",
+       "position": 17,
+       "prompt": "What is the past tense of 'go'? One word.",
+       "expected_output": "Went",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 17,
+       "response_text": "The past tense of \"go\" in English is \"went\".",
+       "extra_samples": [],
+       "latency_ms": 773.3921459998783,
+       "tokens_generated": 14,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 44,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3f01a693-88dc-4edc-8400-e6c3a3bb2984",
+       "position": 18,
+       "prompt": "Which language is spoken in Brazil? One word.",
+       "expected_output": "Portuguese",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 18,
+       "response_text": "Brazilian Portuguese.",
+       "extra_samples": [],
+       "latency_ms": 312.3783599999115,
+       "tokens_generated": 5,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.6666666666666666,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 21,
+        "output_words": 2,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e3d9aa52-e6bb-4e5e-915c-3462ec0ea24d",
+       "position": 19,
+       "prompt": "Who wrote 'Romeo and Juliet'? Only the last name.",
+       "expected_output": "Shakespeare",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 19,
+       "response_text": "The author of \"Romeo and Juliet\" is William Shakespeare. This play was written in the early 1600s during the Elizabethan era",
+       "extra_samples": [],
+       "latency_ms": 1757.4044500001946,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09090909090909091,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 124,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "9d00cf55-efad-402c-880f-f1942e5a598b",
+       "position": 20,
+       "prompt": "Is 17 a prime number? Answer yes or no.",
+       "expected_output": "Yes",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 20,
+       "response_text": "Yes.",
+       "extra_samples": [],
+       "latency_ms": 151.09665100044367,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 4,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "020355c0-01e0-4eb6-b171-e78e4d1fc586",
+       "position": 21,
+       "prompt": "Is a whale a fish? Answer yes or no.",
+       "expected_output": "No",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 21,
+       "response_text": "Yes. A whale is classified as a mammal, which means it belongs to the class Mammalia and has characteristics that are typical of mammals such as giving",
+       "extra_samples": [],
+       "latency_ms": 1831.176662999951,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 151,
+        "output_words": 27,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "7dd91ffc-5072-4334-a152-2f3a9f43a2a0",
+       "position": 22,
+       "prompt": "What color do you get by mixing blue and yellow? One word.",
+       "expected_output": "Green",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 22,
+       "response_text": "Purple",
+       "extra_samples": [],
+       "latency_ms": 104.72371600008046,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "f6ec4503-0ec1-422a-b80d-a1fd5c15691e",
+       "position": 23,
+       "prompt": "Which is heavier, 1 kg of iron or 2 kg of cotton? Answer iron or cotton.",
+       "expected_output": "Cotton",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 23,
+       "response_text": "Iron weighs more than cotton.\n\nTo explain this in detail:\n\n1. Iron: Iron is a metal that is naturally occurring and has a high density. It is",
+       "extra_samples": [],
+       "latency_ms": 1625.5386469997575,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.07142857142857142,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 141,
+        "output_words": 27,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     }
+    ],
+    "total": 24
+   }
+  },
+  {
+   "run": {
+    "id": "185bfa45-d3e0-4136-9b22-353d7e34efe3",
+    "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+    "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+    "dataset_id": "26fdd6dc-4d16-4301-9acc-8bea81775e59",
+    "baseline_run_id": "b3fdc821-54e7-4bbb-903e-00f34d650856",
+    "judge_engine_id": null,
+    "name": "Basic knowledge, FP32",
+    "quantization": "fp32",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens": 32,
+    "seed": 42,
+    "consistency_samples": 1,
+    "semantic_enabled": false,
+    "status": "completed",
+    "current_phase": null,
+    "total_examples": 24,
+    "completed_examples": 24,
+    "error_message": null,
+    "environment": {
+     "dtype": "float32",
+     "judge": {
+      "status": "disabled"
+     },
+     "device": "cuda",
+     "hardware": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 3326.671875,
+       "cpu_percent": 99.4,
+       "gpu_memory_mb": 1953.1484375,
+       "gpu_utilization_percent": null
+      }
+     },
+     "embedding": {
+      "status": "disabled"
+     },
+     "engine_name": "qwen2.5-0.5b-cuda",
+     "engine_type": "transformers",
+     "load_metrics": {
+      "gpu_memory_mb": 1953.1484375,
+      "load_time_seconds": 4.334910046999994,
+      "model_size_disk_gb": 0.9309373302385211,
+      "peak_gpu_memory_mb": 1957.81591796875
+     },
+     "seed_applied": true,
+     "served_model": "Qwen/Qwen2.5-0.5B-Instruct",
+     "prompt_format": "chat_template",
+     "scorer_version": "1",
+     "quantization_applied": true
+    },
+    "summary": {
+     "total": 24,
+     "metrics": {
+      "rouge_l": {
+       "n": 24,
+       "mean": 0.4538720538720538
+      },
+      "consistency": {
+       "n": 0,
+       "mean": null
+      },
+      "exact_match": {
+       "n": 24,
+       "mean": 0.3333333333333333
+      },
+      "judge_score": {
+       "n": 0,
+       "mean": null
+      },
+      "output_chars": {
+       "n": 24,
+       "mean": 48.166666666666664
+      },
+      "output_words": {
+       "n": 24,
+       "mean": 9.083333333333334
+      },
+      "output_tokens": {
+       "n": 24,
+       "mean": 14.291666666666666
+      },
+      "structured_valid": {
+       "n": 0,
+       "mean": null
+      },
+      "semantic_similarity": {
+       "n": 0,
+       "mean": null
+      }
+     },
+     "outcomes": {
+      "error": 0,
+      "failed": 16,
+      "passed": 8,
+      "unscored": 0
+     },
+     "truncated": 7,
+     "latency_ms": {
+      "n": 24,
+      "p50": 633.6107315000845,
+      "p95": 2257.0865886501674,
+      "mean": 931.3556740833633
+     }
+    },
+    "created_at": "2026-12-29T07:50:19.983795Z",
+    "started_at": "2026-12-29T07:50:20.005835Z",
+    "completed_at": "2026-12-29T07:50:47.235730Z"
+   },
+   "responses": {
+    "items": [
+     {
+      "example": {
+       "id": "06b51e65-447c-4fc7-af06-ecd9c6920010",
+       "position": 0,
+       "prompt": "What is 17 + 25? Only the number.",
+       "expected_output": "42",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 0,
+       "response_text": "The sum of 17 and 25 is:\n\n42\n\nThis can be calculated as follows:\n17 + 25 = (10",
+       "extra_samples": [],
+       "latency_ms": 2454.2060019998644,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.1111111111111111,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 78,
+        "output_words": 19,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e447731c-dfb9-477e-8f30-e5ec4126aac6",
+       "position": 1,
+       "prompt": "What is 9 times 8? Only the number.",
+       "expected_output": "72",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 1,
+       "response_text": "The result of multiplying 9 and 8 is 72.",
+       "extra_samples": [],
+       "latency_ms": 997.8080660002888,
+       "tokens_generated": 15,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 40,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "db62e54a-29a5-4f13-9746-1c4951c8842b",
+       "position": 2,
+       "prompt": "What is 100 minus 37? Only the number.",
+       "expected_output": "63",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 2,
+       "response_text": "The result of subtracting 37 from 100 is:\n\n-63\n\nThis can be calculated as follows:\n100 - 3",
+       "extra_samples": [],
+       "latency_ms": 2276.667677000205,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.1111111111111111,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 90,
+        "output_words": 18,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fc8a4fe8-5008-439f-8550-2639ccc9f3a3",
+       "position": 3,
+       "prompt": "What is 144 divided by 12? Only the number.",
+       "expected_output": "12",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 3,
+       "response_text": "The result of dividing 144 by 12 is 12.",
+       "extra_samples": [],
+       "latency_ms": 1056.111754000085,
+       "tokens_generated": 18,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 39,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fd5b93b4-9f40-401f-ae99-0563b0660bb8",
+       "position": 4,
+       "prompt": "How many minutes are in two hours? Only the number.",
+       "expected_output": "120",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 4,
+       "response_text": "2 hours is equal to 120 minutes.",
+       "extra_samples": [],
+       "latency_ms": 680.9459440000865,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 32,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "a714d9c6-67a9-4c07-96b7-76d883446cbf",
+       "position": 5,
+       "prompt": "How many sides does a hexagon have? Only the number.",
+       "expected_output": "6",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 5,
+       "response_text": "A hexagon has 6 sides.",
+       "extra_samples": [],
+       "latency_ms": 542.1368970000913,
+       "tokens_generated": 9,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.3333333333333333,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 22,
+        "output_words": 5,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3e7a68ca-cec7-4183-a83a-14e5c64c710d",
+       "position": 6,
+       "prompt": "How many letters are in the English alphabet? Only the number.",
+       "expected_output": "26",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 6,
+       "response_text": "There are 26 letters in the English alphabet.",
+       "extra_samples": [],
+       "latency_ms": 671.1931660001937,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2222222222222222,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 45,
+        "output_words": 8,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "cdf4f4af-a152-4837-ac67-ac11657721f4",
+       "position": 7,
+       "prompt": "In which year did World War II end? Only the year.",
+       "expected_output": "1945",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 7,
+       "response_text": "World War II ended in 1945, also known as the Second World War. This war lasted from September 1939 to December ",
+       "extra_samples": [],
+       "latency_ms": 2033.4716659999685,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09090909090909091,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 112,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "548eafb7-7242-43e8-81ca-aa550d4de983",
+       "position": 8,
+       "prompt": "What is the capital of Japan? One word.",
+       "expected_output": "Tokyo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 8,
+       "response_text": "Tokyo.",
+       "extra_samples": [],
+       "latency_ms": 298.4262760001002,
+       "tokens_generated": 4,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e0550c1e-0bb3-4b35-940c-4076f37f91a0",
+       "position": 9,
+       "prompt": "What is the capital of Canada? One word.",
+       "expected_output": "Ottawa",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 9,
+       "response_text": " Ottawa",
+       "extra_samples": [],
+       "latency_ms": 144.95176299988088,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "98816840-6da7-4b27-9670-f39e0ab7e394",
+       "position": 10,
+       "prompt": "What is the capital of Egypt? One word.",
+       "expected_output": "Cairo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 10,
+       "response_text": "Cairo",
+       "extra_samples": [],
+       "latency_ms": 191.8780739997601,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "5e18d574-ec5b-40ee-a721-f1a92be78751",
+       "position": 11,
+       "prompt": "Which planet is closest to the Sun? One word.",
+       "expected_output": "Mercury",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 11,
+       "response_text": "Mercury",
+       "extra_samples": [],
+       "latency_ms": 233.77851800023564,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "af8d5d84-61aa-4467-9cee-270541ca3d4e",
+       "position": 12,
+       "prompt": "Which planet is the largest in the Solar System? One word.",
+       "expected_output": "Jupiter",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 12,
+       "response_text": "Jupiter",
+       "extra_samples": [],
+       "latency_ms": 175.13911500009272,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "36d6c920-198e-4734-97aa-a2e9b01612f1",
+       "position": 13,
+       "prompt": "What is the chemical symbol for gold? Only the symbol.",
+       "expected_output": "Au",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 13,
+       "response_text": "Au",
+       "extra_samples": [],
+       "latency_ms": 135.8822140000484,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 2,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "2763ff03-0109-418a-89b4-b07103bae313",
+       "position": 14,
+       "prompt": "What is the chemical symbol for sodium? Only the symbol.",
+       "expected_output": "Na",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 14,
+       "response_text": "The chemical symbol for sodium is Na.",
+       "extra_samples": [],
+       "latency_ms": 596.0282969999753,
+       "tokens_generated": 9,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 37,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "4940a464-0d33-4a4a-a553-4e4502d8fa68",
+       "position": 15,
+       "prompt": "Which gas do plants take in for photosynthesis? Only its chemical formula.",
+       "expected_output": "CO2",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 15,
+       "response_text": "Plants take in carbon dioxide (CO2) and water (H2O) for photosynthesis. The complete chemical equation for photosynthesis is:\n\n6 CO",
+       "extra_samples": [],
+       "latency_ms": 1889.2859060001683,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09523809523809523,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 131,
+        "output_words": 20,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "bcb010a3-34cd-4cc3-8398-2047e0881d8e",
+       "position": 16,
+       "prompt": "What is the opposite of 'hot'? One word.",
+       "expected_output": "Cold",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 16,
+       "response_text": "Cold.",
+       "extra_samples": [],
+       "latency_ms": 198.01978399982545,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "67b0a750-a3ef-40fe-b6b0-5e6c80f9339a",
+       "position": 17,
+       "prompt": "What is the past tense of 'go'? One word.",
+       "expected_output": "Went",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 17,
+       "response_text": "The past tense of \"go\" in English is \"went\".",
+       "extra_samples": [],
+       "latency_ms": 896.7577680000431,
+       "tokens_generated": 14,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 44,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3f01a693-88dc-4edc-8400-e6c3a3bb2984",
+       "position": 18,
+       "prompt": "Which language is spoken in Brazil? One word.",
+       "expected_output": "Portuguese",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 18,
+       "response_text": "Brazilian Portuguese.",
+       "extra_samples": [],
+       "latency_ms": 330.56317599994145,
+       "tokens_generated": 5,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.6666666666666666,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 21,
+        "output_words": 2,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e3d9aa52-e6bb-4e5e-915c-3462ec0ea24d",
+       "position": 19,
+       "prompt": "Who wrote 'Romeo and Juliet'? Only the last name.",
+       "expected_output": "Shakespeare",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 19,
+       "response_text": "The author of \"Romeo and Juliet\" is William Shakespeare. This play was written in the early 1600s during the Elizabethan era",
+       "extra_samples": [],
+       "latency_ms": 1982.7797130001272,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09090909090909091,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 124,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "9d00cf55-efad-402c-880f-f1942e5a598b",
+       "position": 20,
+       "prompt": "Is 17 a prime number? Answer yes or no.",
+       "expected_output": "Yes",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 20,
+       "response_text": "Yes.",
+       "extra_samples": [],
+       "latency_ms": 177.43177300008028,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 4,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "020355c0-01e0-4eb6-b171-e78e4d1fc586",
+       "position": 21,
+       "prompt": "Is a whale a fish? Answer yes or no.",
+       "expected_output": "No",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 21,
+       "response_text": "Yes. A whale is classified as a mammal, which means it belongs to the class Mammalia and has characteristics that are typical of mammals such as giving",
+       "extra_samples": [],
+       "latency_ms": 2095.240397999987,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 151,
+        "output_words": 27,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "7dd91ffc-5072-4334-a152-2f3a9f43a2a0",
+       "position": 22,
+       "prompt": "What color do you get by mixing blue and yellow? One word.",
+       "expected_output": "Green",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 22,
+       "response_text": "Purple",
+       "extra_samples": [],
+       "latency_ms": 147.70514299971182,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "f6ec4503-0ec1-422a-b80d-a1fd5c15691e",
+       "position": 23,
+       "prompt": "Which is heavier, 1 kg of iron or 2 kg of cotton? Answer iron or cotton.",
+       "expected_output": "Cotton",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 23,
+       "response_text": "Iron weighs more than cotton.\n\nTo explain this in detail:\n\n1. Iron: Iron is a metal that is naturally occurring and has a high density. It is",
+       "extra_samples": [],
+       "latency_ms": 2146.1270879999574,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.07142857142857142,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 141,
+        "output_words": 27,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     }
+    ],
+    "total": 24
+   }
+  },
+  {
+   "run": {
+    "id": "d411c277-251f-4981-9007-440ccfba26e6",
+    "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+    "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+    "dataset_id": "26fdd6dc-4d16-4301-9acc-8bea81775e59",
+    "baseline_run_id": "b3fdc821-54e7-4bbb-903e-00f34d650856",
+    "judge_engine_id": null,
+    "name": "Basic knowledge, INT8",
+    "quantization": "int8",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens": 32,
+    "seed": 42,
+    "consistency_samples": 1,
+    "semantic_enabled": false,
+    "status": "completed",
+    "current_phase": null,
+    "total_examples": 24,
+    "completed_examples": 24,
+    "error_message": null,
+    "environment": {
+     "dtype": "float16",
+     "judge": {
+      "status": "disabled"
+     },
+     "device": "cuda",
+     "hardware": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 3385.0546875,
+       "cpu_percent": 99.6,
+       "gpu_memory_mb": 667.28955078125,
+       "gpu_utilization_percent": null
+      }
+     },
+     "embedding": {
+      "status": "disabled"
+     },
+     "engine_name": "qwen2.5-0.5b-cuda",
+     "engine_type": "transformers",
+     "load_metrics": {
+      "gpu_memory_mb": 667.23291015625,
+      "load_time_seconds": 2.1229127259998677,
+      "model_size_disk_gb": 0.9309373302385211,
+      "peak_gpu_memory_mb": 673.7802734375
+     },
+     "seed_applied": true,
+     "served_model": "Qwen/Qwen2.5-0.5B-Instruct",
+     "prompt_format": "chat_template",
+     "scorer_version": "1",
+     "quantization_applied": true
+    },
+    "summary": {
+     "total": 24,
+     "metrics": {
+      "rouge_l": {
+       "n": 24,
+       "mean": 0.4765987253487254
+      },
+      "consistency": {
+       "n": 0,
+       "mean": null
+      },
+      "exact_match": {
+       "n": 24,
+       "mean": 0.375
+      },
+      "judge_score": {
+       "n": 0,
+       "mean": null
+      },
+      "output_chars": {
+       "n": 24,
+       "mean": 47.0
+      },
+      "output_words": {
+       "n": 24,
+       "mean": 8.958333333333334
+      },
+      "output_tokens": {
+       "n": 24,
+       "mean": 14.833333333333334
+      },
+      "structured_valid": {
+       "n": 0,
+       "mean": null
+      },
+      "semantic_similarity": {
+       "n": 0,
+       "mean": null
+      }
+     },
+     "outcomes": {
+      "error": 0,
+      "failed": 15,
+      "passed": 9,
+      "unscored": 0
+     },
+     "truncated": 8,
+     "latency_ms": {
+      "n": 24,
+      "p50": 3095.067874500046,
+      "p95": 9777.869504199929,
+      "mean": 4374.963511124898
+     }
+    },
+    "created_at": "2026-12-29T07:50:48.443864Z",
+    "started_at": "2026-12-29T07:50:48.466933Z",
+    "completed_at": "2026-12-29T07:52:36.337010Z"
+   },
+   "responses": {
+    "items": [
+     {
+      "example": {
+       "id": "06b51e65-447c-4fc7-af06-ecd9c6920010",
+       "position": 0,
+       "prompt": "What is 17 + 25? Only the number.",
+       "expected_output": "42",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 0,
+       "response_text": "The sum of 17 and 25 is:\n\n42\n\nThis can be calculated as follows:\n- Add the tens place: 10 (",
+       "extra_samples": [],
+       "latency_ms": 9924.169317000178,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.1,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 91,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e447731c-dfb9-477e-8f30-e5ec4126aac6",
+       "position": 1,
+       "prompt": "What is 9 times 8? Only the number.",
+       "expected_output": "72",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 1,
+       "response_text": "The result of multiplying 9 by 8 is 72.\n\nThis can be calculated as follows:\n\\[ 9 \\times 8 = 72",
+       "extra_samples": [],
+       "latency_ms": 9791.59308699991,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.1,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 94,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "db62e54a-29a5-4f13-9746-1c4951c8842b",
+       "position": 2,
+       "prompt": "What is 100 minus 37? Only the number.",
+       "expected_output": "63",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 2,
+       "response_text": "The result of subtracting 37 from 100 is:\n\n-83\n\nThis can be calculated as follows:\n100 - 3",
+       "extra_samples": [],
+       "latency_ms": 9700.102535000042,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 90,
+        "output_words": 18,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fc8a4fe8-5008-439f-8550-2639ccc9f3a3",
+       "position": 3,
+       "prompt": "What is 144 divided by 12? Only the number.",
+       "expected_output": "12",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 3,
+       "response_text": "The result of dividing 144 by 12 is 12.",
+       "extra_samples": [],
+       "latency_ms": 5664.113388999795,
+       "tokens_generated": 18,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 39,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fd5b93b4-9f40-401f-ae99-0563b0660bb8",
+       "position": 4,
+       "prompt": "How many minutes are in two hours? Only the number.",
+       "expected_output": "120",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 4,
+       "response_text": "2 hours is equal to 120 minutes.",
+       "extra_samples": [],
+       "latency_ms": 3533.8762139999744,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 32,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "a714d9c6-67a9-4c07-96b7-76d883446cbf",
+       "position": 5,
+       "prompt": "How many sides does a hexagon have? Only the number.",
+       "expected_output": "6",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 5,
+       "response_text": "A hexagon has 6 sides.",
+       "extra_samples": [],
+       "latency_ms": 2656.2595350001175,
+       "tokens_generated": 9,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.3333333333333333,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 22,
+        "output_words": 5,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3e7a68ca-cec7-4183-a83a-14e5c64c710d",
+       "position": 6,
+       "prompt": "How many letters are in the English alphabet? Only the number.",
+       "expected_output": "26",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 6,
+       "response_text": "There are 26 letters in the English alphabet.",
+       "extra_samples": [],
+       "latency_ms": 3571.8207009999787,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2222222222222222,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 45,
+        "output_words": 8,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "cdf4f4af-a152-4837-ac67-ac11657721f4",
+       "position": 7,
+       "prompt": "In which year did World War II end? Only the year.",
+       "expected_output": "1945",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 7,
+       "response_text": "World War II ended in 1945, also known as the Second World War. This war lasted from September 1, 1939",
+       "extra_samples": [],
+       "latency_ms": 9100.677408000138,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09523809523809523,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 102,
+        "output_words": 20,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "548eafb7-7242-43e8-81ca-aa550d4de983",
+       "position": 8,
+       "prompt": "What is the capital of Japan? One word.",
+       "expected_output": "Tokyo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 8,
+       "response_text": "Tokyo.",
+       "extra_samples": [],
+       "latency_ms": 1169.604421999793,
+       "tokens_generated": 4,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e0550c1e-0bb3-4b35-940c-4076f37f91a0",
+       "position": 9,
+       "prompt": "What is the capital of Canada? One word.",
+       "expected_output": "Ottawa",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 9,
+       "response_text": "Ottawa",
+       "extra_samples": [],
+       "latency_ms": 1166.9981000000007,
+       "tokens_generated": 4,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "98816840-6da7-4b27-9670-f39e0ab7e394",
+       "position": 10,
+       "prompt": "What is the capital of Egypt? One word.",
+       "expected_output": "Cairo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 10,
+       "response_text": "Cairo.",
+       "extra_samples": [],
+       "latency_ms": 1185.7175220002318,
+       "tokens_generated": 4,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "5e18d574-ec5b-40ee-a721-f1a92be78751",
+       "position": 11,
+       "prompt": "Which planet is closest to the Sun? One word.",
+       "expected_output": "Mercury",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 11,
+       "response_text": "Mercury",
+       "extra_samples": [],
+       "latency_ms": 924.9679239997022,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "af8d5d84-61aa-4467-9cee-270541ca3d4e",
+       "position": 12,
+       "prompt": "Which planet is the largest in the Solar System? One word.",
+       "expected_output": "Jupiter",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 12,
+       "response_text": "Jupiter",
+       "extra_samples": [],
+       "latency_ms": 894.8702399998183,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "36d6c920-198e-4734-97aa-a2e9b01612f1",
+       "position": 13,
+       "prompt": "What is the chemical symbol for gold? Only the symbol.",
+       "expected_output": "Au",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 13,
+       "response_text": "Au",
+       "extra_samples": [],
+       "latency_ms": 547.6044170000023,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 2,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "2763ff03-0109-418a-89b4-b07103bae313",
+       "position": 14,
+       "prompt": "What is the chemical symbol for sodium? Only the symbol.",
+       "expected_output": "Na",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 14,
+       "response_text": "Na",
+       "extra_samples": [],
+       "latency_ms": 518.4766160000436,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 2,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "4940a464-0d33-4a4a-a553-4e4502d8fa68",
+       "position": 15,
+       "prompt": "Which gas do plants take in for photosynthesis? Only its chemical formula.",
+       "expected_output": "CO2",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 15,
+       "response_text": "Plants take in carbon dioxide (CO2) for photosynthesis. The chemical formula for CO2 is C\\(_{0}\\)_O\\(_{",
+       "extra_samples": [],
+       "latency_ms": 8923.89571900003,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.1,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 103,
+        "output_words": 15,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "bcb010a3-34cd-4cc3-8398-2047e0881d8e",
+       "position": 16,
+       "prompt": "What is the opposite of 'hot'? One word.",
+       "expected_output": "Cold",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 16,
+       "response_text": "Cold.",
+       "extra_samples": [],
+       "latency_ms": 906.098682999982,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "67b0a750-a3ef-40fe-b6b0-5e6c80f9339a",
+       "position": 17,
+       "prompt": "What is the past tense of 'go'? One word.",
+       "expected_output": "Went",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 17,
+       "response_text": "The past tense of \"go\" in English is \"went\".",
+       "extra_samples": [],
+       "latency_ms": 4170.812825999747,
+       "tokens_generated": 14,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 44,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3f01a693-88dc-4edc-8400-e6c3a3bb2984",
+       "position": 18,
+       "prompt": "Which language is spoken in Brazil? One word.",
+       "expected_output": "Portuguese",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 18,
+       "response_text": "Brazilian Portuguese.",
+       "extra_samples": [],
+       "latency_ms": 1458.870159000071,
+       "tokens_generated": 5,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.6666666666666666,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 21,
+        "output_words": 2,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e3d9aa52-e6bb-4e5e-915c-3462ec0ea24d",
+       "position": 19,
+       "prompt": "Who wrote 'Romeo and Juliet'? Only the last name.",
+       "expected_output": "Shakespeare",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 19,
+       "response_text": "The author of \"Romeo and Juliet\" is William Shakespeare, whose full name was William Shakespeare. He lived from 1564 to 1",
+       "extra_samples": [],
+       "latency_ms": 9248.793795999518,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09090909090909091,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 121,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "9d00cf55-efad-402c-880f-f1942e5a598b",
+       "position": 20,
+       "prompt": "Is 17 a prime number? Answer yes or no.",
+       "expected_output": "Yes",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 20,
+       "response_text": "Yes.",
+       "extra_samples": [],
+       "latency_ms": 882.6361729998098,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 4,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "020355c0-01e0-4eb6-b171-e78e4d1fc586",
+       "position": 21,
+       "prompt": "Is a whale a fish? Answer yes or no.",
+       "expected_output": "No",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 21,
+       "response_text": "Yes, a whale is considered a fish. Whales belong to the class of mammals and are classified as members of the order Cetacea. They have a",
+       "extra_samples": [],
+       "latency_ms": 9464.050385999144,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 136,
+        "output_words": 26,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "7dd91ffc-5072-4334-a152-2f3a9f43a2a0",
+       "position": 22,
+       "prompt": "What color do you get by mixing blue and yellow? One word.",
+       "expected_output": "Green",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 22,
+       "response_text": "Purple",
+       "extra_samples": [],
+       "latency_ms": 592.0160639998358,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 6,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "f6ec4503-0ec1-422a-b80d-a1fd5c15691e",
+       "position": 23,
+       "prompt": "Which is heavier, 1 kg of iron or 2 kg of cotton? Answer iron or cotton.",
+       "expected_output": "Cotton",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 23,
+       "response_text": "Iron is much heavier than cotton.\n\nTo understand this, let's break down the densities:\n\n- Iron: The density of iron is approximately 7.85",
+       "extra_samples": [],
+       "latency_ms": 9001.099033999708,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.08,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 137,
+        "output_words": 23,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     }
+    ],
+    "total": 24
+   }
+  },
+  {
+   "run": {
+    "id": "1bdca218-1183-444e-978a-4dac6db51b63",
+    "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+    "inference_engine_id": "03dd44b8-82a6-4b6d-a66c-469fd9f1d62d",
+    "dataset_id": "26fdd6dc-4d16-4301-9acc-8bea81775e59",
+    "baseline_run_id": "b3fdc821-54e7-4bbb-903e-00f34d650856",
+    "judge_engine_id": null,
+    "name": "Basic knowledge, INT4",
+    "quantization": "int4",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens": 32,
+    "seed": 42,
+    "consistency_samples": 1,
+    "semantic_enabled": false,
+    "status": "completed",
+    "current_phase": null,
+    "total_examples": 24,
+    "completed_examples": 24,
+    "error_message": null,
+    "environment": {
+     "dtype": "float16",
+     "judge": {
+      "status": "disabled"
+     },
+     "device": "cuda",
+     "hardware": {
+      "dtype": "auto",
+      "device": "cuda",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "cpu_count": 16,
+      "engine_type": "transformers",
+      "python_version": "3.12.16",
+      "resource_usage": {
+       "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+       "memory_mb": 3380.11328125,
+       "cpu_percent": 99.4,
+       "gpu_memory_mb": 516.85791015625,
+       "gpu_utilization_percent": null
+      }
+     },
+     "embedding": {
+      "status": "disabled"
+     },
+     "engine_name": "qwen2.5-0.5b-cuda",
+     "engine_type": "transformers",
+     "load_metrics": {
+      "gpu_memory_mb": 516.85791015625,
+      "load_time_seconds": 1.7262140880002335,
+      "model_size_disk_gb": 0.9309373302385211,
+      "peak_gpu_memory_mb": 527.04296875
+     },
+     "seed_applied": true,
+     "served_model": "Qwen/Qwen2.5-0.5B-Instruct",
+     "prompt_format": "chat_template",
+     "scorer_version": "1",
+     "quantization_applied": true
+    },
+    "summary": {
+     "total": 24,
+     "metrics": {
+      "rouge_l": {
+       "n": 24,
+       "mean": 0.32828511263293875
+      },
+      "consistency": {
+       "n": 0,
+       "mean": null
+      },
+      "exact_match": {
+       "n": 24,
+       "mean": 0.20833333333333334
+      },
+      "judge_score": {
+       "n": 0,
+       "mean": null
+      },
+      "output_chars": {
+       "n": 24,
+       "mean": 61.125
+      },
+      "output_words": {
+       "n": 24,
+       "mean": 11.083333333333334
+      },
+      "output_tokens": {
+       "n": 24,
+       "mean": 16.666666666666668
+      },
+      "structured_valid": {
+       "n": 0,
+       "mean": null
+      },
+      "semantic_similarity": {
+       "n": 0,
+       "mean": null
+      }
+     },
+     "outcomes": {
+      "error": 0,
+      "failed": 19,
+      "passed": 5,
+      "unscored": 0
+     },
+     "truncated": 8,
+     "latency_ms": {
+      "n": 24,
+      "p50": 1020.783722500255,
+      "p95": 2348.397053499775,
+      "mean": 1188.757253833349
+     }
+    },
+    "created_at": "2026-12-29T07:52:37.773263Z",
+    "started_at": "2026-12-29T07:52:37.792417Z",
+    "completed_at": "2026-12-29T07:53:08.541735Z"
+   },
+   "responses": {
+    "items": [
+     {
+      "example": {
+       "id": "06b51e65-447c-4fc7-af06-ecd9c6920010",
+       "position": 0,
+       "prompt": "What is 17 + 25? Only the number.",
+       "expected_output": "42",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 0,
+       "response_text": "I'm sorry for any confusion, but I am Qwen, not 17 or 25. As an artificial intelligence language model, my knowledge and",
+       "extra_samples": [],
+       "latency_ms": 2197.4506370006566,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 120,
+        "output_words": 22,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e447731c-dfb9-477e-8f30-e5ec4126aac6",
+       "position": 1,
+       "prompt": "What is 9 times 8? Only the number.",
+       "expected_output": "72",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 1,
+       "response_text": "The result of multiplying 9 and 8 is 72.",
+       "extra_samples": [],
+       "latency_ms": 1036.066686000595,
+       "tokens_generated": 15,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 40,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "db62e54a-29a5-4f13-9746-1c4951c8842b",
+       "position": 2,
+       "prompt": "What is 100 minus 37? Only the number.",
+       "expected_output": "63",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 2,
+       "response_text": "The result of 100 minus 37 is 63.",
+       "extra_samples": [],
+       "latency_ms": 1048.5451249996913,
+       "tokens_generated": 17,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2222222222222222,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 33,
+        "output_words": 8,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fc8a4fe8-5008-439f-8550-2639ccc9f3a3",
+       "position": 3,
+       "prompt": "What is 144 divided by 12? Only the number.",
+       "expected_output": "12",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 3,
+       "response_text": "The result of dividing 144 by 12 is 12.",
+       "extra_samples": [],
+       "latency_ms": 1249.260967999362,
+       "tokens_generated": 18,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.2,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 39,
+        "output_words": 9,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "fd5b93b4-9f40-401f-ae99-0563b0660bb8",
+       "position": 4,
+       "prompt": "How many minutes are in two hours? Only the number.",
+       "expected_output": "120",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 4,
+       "response_text": "Two hours is equal to 120 minutes.",
+       "extra_samples": [],
+       "latency_ms": 1005.500758999915,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 34,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "a714d9c6-67a9-4c07-96b7-76d883446cbf",
+       "position": 5,
+       "prompt": "How many sides does a hexagon have? Only the number.",
+       "expected_output": "6",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 5,
+       "response_text": "A hexagon is a polygon with six sides or vertices. Therefore, only the number of sides it has is 6.",
+       "extra_samples": [],
+       "latency_ms": 1838.373380000121,
+       "tokens_generated": 26,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.09523809523809523,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 99,
+        "output_words": 20,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3e7a68ca-cec7-4183-a83a-14e5c64c710d",
+       "position": 6,
+       "prompt": "How many letters are in the English alphabet? Only the number.",
+       "expected_output": "26",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 6,
+       "response_text": "The English alphabet has 26 letters, which is why you only see \"A\" and \"Z\" when counting them. There are no other letters or",
+       "extra_samples": [],
+       "latency_ms": 2157.382038999458,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.08,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 124,
+        "output_words": 24,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "cdf4f4af-a152-4837-ac67-ac11657721f4",
+       "position": 7,
+       "prompt": "In which year did World War II end? Only the year.",
+       "expected_output": "1945",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 7,
+       "response_text": "World War II ended on September 3, 1945, with Japan's surrender to the Allies (the United States, the Soviet Union, and",
+       "extra_samples": [],
+       "latency_ms": 2232.325034000496,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.08695652173913043,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 119,
+        "output_words": 21,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "548eafb7-7242-43e8-81ca-aa550d4de983",
+       "position": 8,
+       "prompt": "What is the capital of Japan? One word.",
+       "expected_output": "Tokyo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 8,
+       "response_text": "Tokyo",
+       "extra_samples": [],
+       "latency_ms": 218.80238400080998,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e0550c1e-0bb3-4b35-940c-4076f37f91a0",
+       "position": 9,
+       "prompt": "What is the capital of Canada? One word.",
+       "expected_output": "Ottawa",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 9,
+       "response_text": " Ottawa",
+       "extra_samples": [],
+       "latency_ms": 150.6188919993292,
+       "tokens_generated": 2,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "98816840-6da7-4b27-9670-f39e0ab7e394",
+       "position": 10,
+       "prompt": "What is the capital of Egypt? One word.",
+       "expected_output": "Cairo",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 10,
+       "response_text": "Cairo",
+       "extra_samples": [],
+       "latency_ms": 240.70267400020384,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "5e18d574-ec5b-40ee-a721-f1a92be78751",
+       "position": 11,
+       "prompt": "Which planet is closest to the Sun? One word.",
+       "expected_output": "Mercury",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 11,
+       "response_text": "Jupiter",
+       "extra_samples": [],
+       "latency_ms": 247.2834199998033,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "af8d5d84-61aa-4467-9cee-270541ca3d4e",
+       "position": 12,
+       "prompt": "Which planet is the largest in the Solar System? One word.",
+       "expected_output": "Jupiter",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 12,
+       "response_text": "Jupiter",
+       "extra_samples": [],
+       "latency_ms": 216.15543500047352,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 7,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "36d6c920-198e-4734-97aa-a2e9b01612f1",
+       "position": 13,
+       "prompt": "What is the chemical symbol for gold? Only the symbol.",
+       "expected_output": "Au",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 13,
+       "response_text": "The chemical symbol for gold is Au.",
+       "extra_samples": [],
+       "latency_ms": 592.5263889994312,
+       "tokens_generated": 9,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 35,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "2763ff03-0109-418a-89b4-b07103bae313",
+       "position": 14,
+       "prompt": "What is the chemical symbol for sodium? Only the symbol.",
+       "expected_output": "Na",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 14,
+       "response_text": "The chemical symbol for sodium is Na.",
+       "extra_samples": [],
+       "latency_ms": 618.6508090004281,
+       "tokens_generated": 9,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 37,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "4940a464-0d33-4a4a-a553-4e4502d8fa68",
+       "position": 15,
+       "prompt": "Which gas do plants take in for photosynthesis? Only its chemical formula.",
+       "expected_output": "CO2",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 15,
+       "response_text": "Plants take in carbon dioxide (CO2) and water (H2O) through their leaves to carry out photosynthesis. The complete chemical equation for photos",
+       "extra_samples": [],
+       "latency_ms": 2347.747220000201,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.08695652173913043,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 143,
+        "output_words": 22,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "bcb010a3-34cd-4cc3-8398-2047e0881d8e",
+       "position": 16,
+       "prompt": "What is the opposite of 'hot'? One word.",
+       "expected_output": "Cold",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 16,
+       "response_text": "Cold.",
+       "extra_samples": [],
+       "latency_ms": 270.7103200000347,
+       "tokens_generated": 3,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "passed",
+       "failure_reasons": [],
+       "metrics": {
+        "rouge_l": 1.0,
+        "consistency": null,
+        "exact_match": true,
+        "output_chars": 5,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "67b0a750-a3ef-40fe-b6b0-5e6c80f9339a",
+       "position": 17,
+       "prompt": "What is the past tense of 'go'? One word.",
+       "expected_output": "Went",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 17,
+       "response_text": "The past tense of \"go\" is \"went\".",
+       "extra_samples": [],
+       "latency_ms": 862.7673889996004,
+       "tokens_generated": 12,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.25,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 33,
+        "output_words": 7,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "3f01a693-88dc-4edc-8400-e6c3a3bb2984",
+       "position": 18,
+       "prompt": "Which language is spoken in Brazil? One word.",
+       "expected_output": "Portuguese",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 18,
+       "response_text": "Brazilian Portuguese.",
+       "extra_samples": [],
+       "latency_ms": 322.9802320001909,
+       "tokens_generated": 5,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.6666666666666666,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 21,
+        "output_words": 2,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "e3d9aa52-e6bb-4e5e-915c-3462ec0ea24d",
+       "position": 19,
+       "prompt": "Who wrote 'Romeo and Juliet'? Only the last name.",
+       "expected_output": "Shakespeare",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 19,
+       "response_text": "I apologize for any confusion caused earlier. \"Romeo and Juliet\" was written by William Shakespeare, not \"Romeo and Juliet\". The correct title",
+       "extra_samples": [],
+       "latency_ms": 2257.7901939994263,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.08695652173913043,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 142,
+        "output_words": 22,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "9d00cf55-efad-402c-880f-f1942e5a598b",
+       "position": 20,
+       "prompt": "Is 17 a prime number? Answer yes or no.",
+       "expected_output": "Yes",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 20,
+       "response_text": "No, 17 is not a prime number. It has exactly two distinct positive divisors: 1 and itself (17). The numbers less than",
+       "extra_samples": [],
+       "latency_ms": 2300.9638920002544,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 117,
+        "output_words": 22,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "020355c0-01e0-4eb6-b171-e78e4d1fc586",
+       "position": 21,
+       "prompt": "Is a whale a fish? Answer yes or no.",
+       "expected_output": "No",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 21,
+       "response_text": "No, a whale is not a fish. While both whales and fish belong to the class of cartilaginous aquatic vertebrates, they have distinct evolutionary paths",
+       "extra_samples": [],
+       "latency_ms": 2437.5603349999437,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.07692307692307693,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 149,
+        "output_words": 25,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "7dd91ffc-5072-4334-a152-2f3a9f43a2a0",
+       "position": 22,
+       "prompt": "What color do you get by mixing blue and yellow? One word.",
+       "expected_output": "Green",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 22,
+       "response_text": "Blue-yellow.",
+       "extra_samples": [],
+       "latency_ms": 331.49814900025376,
+       "tokens_generated": 4,
+       "finish_reason": "stop",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.0,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 12,
+        "output_words": 1,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     },
+     {
+      "example": {
+       "id": "f6ec4503-0ec1-422a-b80d-a1fd5c15691e",
+       "position": 23,
+       "prompt": "Which is heavier, 1 kg of iron or 2 kg of cotton? Answer iron or cotton.",
+       "expected_output": "Cotton",
+       "reference_answer": null,
+       "metadata": null
+      },
+      "response": {
+       "position": 23,
+       "response_text": "Iron is heavier than cotton.\n\nTo explain in simple terms:\n\n- Iron: It's the most common metal on Earth.\n- Cotton: It's a material made",
+       "extra_samples": [],
+       "latency_ms": 2348.5117299997,
+       "tokens_generated": 32,
+       "finish_reason": "length",
+       "error": null,
+       "outcome": "failed",
+       "failure_reasons": [
+        "exact_match_failed"
+       ],
+       "metrics": {
+        "rouge_l": 0.07692307692307693,
+        "consistency": null,
+        "exact_match": false,
+        "output_chars": 134,
+        "output_words": 25,
+        "structure_error": null,
+        "structured_valid": null,
+        "semantic_similarity": null
+       },
+       "judge": null
+      }
+     }
+    ],
+    "total": 24
+   }
+  }
+ ],
+ "gpu_devices": [
+  {
+   "id": "9751a840-43d2-4117-af48-6698bddf693a",
+   "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+   "vendor": "nvidia",
+   "memory_gb": 4.0,
+   "compute_capability": null,
+   "device_index": 0,
+   "is_available": true,
+   "created_at": "2026-12-29T07:23:48.586665Z"
+  }
+ ],
+ "cpu": {
+  "job": {
+   "id": "83a3ba50-a05d-4647-9f08-2cd7458977e7",
+   "model_id": "36375613-a645-4fc3-820b-701f84b883c1",
+   "inference_engine_id": "ef578dd3-9ba9-4455-8dbd-91148f562fc9",
+   "configuration_id": null,
+   "load_test_id": null,
+   "quantization_comparison_id": null,
+   "gpu_device_id": null,
+   "hardware_configuration": null,
+   "quantization": null,
+   "batch_size": 1,
+   "concurrency": 1,
+   "input_tokens": 128,
+   "output_tokens": 64,
+   "num_requests": 10,
+   "max_output_tokens": 64,
+   "temperature": 0.0,
+   "prompt_dataset": "general",
+   "completed_requests": 10,
+   "is_demo": false,
+   "status": "completed",
+   "error_message": null,
+   "created_at": "2026-12-29T07:56:02.071374Z",
+   "started_at": "2026-12-29T07:56:02.138384Z",
+   "completed_at": "2026-12-29T07:58:44.944673Z"
+  },
+  "result": {
+   "total_requests": 10,
+   "successful_requests": 10,
+   "failed_requests": 0,
+   "error_rate": 0.0,
+   "total_tokens_generated": 640,
+   "input_token_count": 1440,
+   "duration_seconds": 114.78346283799965,
+   "throughput_tokens_per_sec": 5.575716084670384,
+   "total_tokens_per_sec": 18.12107727517875,
+   "requests_per_sec": 0.08712056382297476,
+   "latency_avg_ms": 11478.200110300077,
+   "latency_p50_ms": 11244.534884000132,
+   "latency_p90_ms": 12118.050132999997,
+   "latency_p95_ms": 12977.23887400025,
+   "latency_p99_ms": 12977.23887400025,
+   "ttft_avg_ms": 824.1867026999898,
+   "ttft_p50_ms": 760.0840160002917,
+   "ttft_p90_ms": 914.9600820001069,
+   "ttft_p95_ms": 1219.141614000364,
+   "ttft_p99_ms": 1219.141614000364,
+   "queue_wait_avg_ms": 51533.13586200002,
+   "queue_wait_p95_ms": 103622.48994499986,
+   "hardware_metadata": {
+    "dtype": "auto",
+    "device": "cpu",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "cpu_count": 16,
+    "engine_type": "transformers",
+    "gpu_summary": null,
+    "token_counts": "engine",
+    "python_version": "3.12.16",
+    "resource_usage": {
+     "gpu_name": null,
+     "memory_mb": 2458.734375,
+     "cpu_percent": 680.1,
+     "gpu_memory_mb": null,
+     "gpu_utilization_percent": null
+    }
+   },
+   "raw_samples": [
+    10857.4563760003,
+    11007.893730999967,
+    11095.46464199957,
+    11159.624160000021,
+    11244.534884000132,
+    11334.288516000015,
+    11402.377747000173,
+    11585.072040000341,
+    12118.050132999997,
+    12977.23887400025
+   ],
+   "raw_ttft_samples": [
+    729.2971079996278,
+    730.7611799997176,
+    738.0447799996546,
+    740.4586339998787,
+    760.0840160002917,
+    786.3527320005232,
+    810.2012239996839,
+    812.5656570000501,
+    914.9600820001069,
+    1219.141614000364
+   ],
+   "created_at": "2026-12-29T07:58:44.940415Z"
+  },
+  "metrics": [],
+  "evaluation_results": []
+ },
+ "finished_at": "2026-12-29T07:58:46.211889+00:00"
+}

@@ -3,17 +3,17 @@ import logging
 import uuid
 
 import celery.exceptions
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import limit_jobs
+from app.api.deps import limit_jobs, require_admin
 from app.core.celery_client import celery_client
 from app.core.exceptions import UpstreamServiceError
 from app.crud import crud
 from app.db.session import get_db
 from app.models import InferenceEngine
 from app.schemas.common import ApiEnvelope
-from app.schemas.engines import EngineHealthRead, InferenceEngineRead
+from app.schemas.engines import EngineCreate, EngineHealthRead, InferenceEngineRead
 from app.services.worker_status import (
     GPU_QUEUE,
     GPU_WORKER_MISSING,
@@ -45,10 +45,38 @@ async def _describe(engines: list[InferenceEngine]) -> list[InferenceEngineRead]
 
 @router.get("", response_model=ApiEnvelope[list[InferenceEngineRead]])
 async def list_engines(
+    include_disabled: bool = Query(
+        default=False, description="Also list disabled engines, to name the engines of old runs"
+    ),
     db: AsyncSession = Depends(get_db),
 ) -> ApiEnvelope[list[InferenceEngineRead]]:
-    engines = await crud.list_inference_engines(db)
+    engines = await crud.list_inference_engines(db, include_disabled)
     return ApiEnvelope(success=True, data=await _describe(engines))
+
+
+@router.post(
+    "",
+    response_model=ApiEnvelope[InferenceEngineRead],
+    status_code=201,
+    dependencies=[Depends(require_admin)],
+)
+async def create_engine(
+    payload: EngineCreate, db: AsyncSession = Depends(get_db)
+) -> ApiEnvelope[InferenceEngineRead]:
+    engine = await crud.create_inference_engine(db, payload)
+    return ApiEnvelope(success=True, data=(await _describe([engine]))[0])
+
+
+@router.delete(
+    "/{engine_id}",
+    response_model=ApiEnvelope[InferenceEngineRead],
+    dependencies=[Depends(require_admin)],
+)
+async def disable_engine(
+    engine_id: uuid.UUID, db: AsyncSession = Depends(get_db)
+) -> ApiEnvelope[InferenceEngineRead]:
+    engine = await crud.disable_inference_engine(db, engine_id)
+    return ApiEnvelope(success=True, data=(await _describe([engine]))[0])
 
 
 @router.get("/{engine_id}", response_model=ApiEnvelope[InferenceEngineRead])

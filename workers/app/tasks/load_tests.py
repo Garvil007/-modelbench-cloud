@@ -47,9 +47,18 @@ def _set_load_test(load_test_id: str, status: str, **extra_cols: object) -> None
     assignments = ", ".join([f"{col} = :{col}" for col in extra_cols])
     sep = ", " if assignments else ""
     with engine.begin() as conn:
+        # Never overwrites a cancellation that landed while the test was working.
         conn.execute(
-            text(f"UPDATE load_tests SET status = :status{sep}{assignments} WHERE id = :id"),
-            {"status": status, "id": load_test_id, **extra_cols},
+            text(
+                f"UPDATE load_tests SET status = :status{sep}{assignments} "
+                "WHERE id = :id AND (status <> 'cancelled' OR :is_cancelling)"
+            ),
+            {
+                "status": status,
+                "id": load_test_id,
+                "is_cancelling": status == "cancelled",
+                **extra_cols,
+            },
         )
 
 
@@ -100,9 +109,9 @@ def run_load_test(self, load_test_id: str) -> None:
     turn, so throughput, latency and error rate can be compared across
     them. Each level is a real, independently measured benchmark run (via
     the same run_benchmark used for a single job) -- never a fabricated or
-    extrapolated number. Stopping safely means: finish in-flight requests
-    at the current level, save that level's real result, then stop before
-    starting the next level.
+    extrapolated number. Stopping safely means: requests in flight finish,
+    the interrupted level is marked cancelled (a partial level is not
+    comparable), and finished levels keep their results.
     """
     load_test = _load_load_test_row(load_test_id)
     if load_test is None or load_test["status"] == "cancelled":

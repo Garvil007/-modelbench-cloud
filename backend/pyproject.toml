@@ -5,7 +5,8 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 # UP046: pydantic v2 generic models still require typing.Generic[T], not PEP 695 syntax
-ignore = ["UP046"]
+# B008: calling Depends() and Query() in defaults is how FastAPI declares parameters
+ignore = ["UP046", "B008"]
 
 [tool.black]
 line-length = 100

@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.enums import JobStatus, QuantizationMethod
+from app.models.enums import JobStatus, PromptDataset, QuantizationMethod
 from app.schemas.benchmarks import BenchmarkJobRead, BenchmarkResultRead
 
 MAX_METHODS_PER_COMPARISON = len(QuantizationMethod)
@@ -22,7 +22,7 @@ class QuantizationComparisonCreate(BaseModel):
     num_requests: int = Field(default=10, gt=0, le=10_000)
     max_output_tokens: int | None = Field(default=None, gt=0, le=1_000_000)
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    prompt_dataset: str = Field(default="general", max_length=50)
+    prompt_dataset: PromptDataset = "general"
     run_quality_eval: bool = Field(default=True)
 
     @field_validator("quantization_methods")

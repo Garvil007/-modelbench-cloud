@@ -19,7 +19,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function Loading() {
-  return <div className="px-6 pt-6 text-sm text-muted-foreground">Loading…</div>;
+  return <div className="px-4 pt-6 sm:px-6 text-sm text-muted-foreground">Loading…</div>;
 }
 
 function HuggingFaceModelDetail() {
@@ -40,10 +40,13 @@ function HuggingFaceModelDetail() {
     async function load() {
       setLoading(true);
       try {
-        const data = await apiFetch<HFModelDetail>(`/api/v1/huggingface/models/${hfModelId}`);
+        const data = await apiFetch<HFModelDetail>(
+          `/api/v1/huggingface/models/${hfModelId}`
+        );
         if (!cancelled) setModel(data);
       } catch (err) {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : "Model not found");
+        if (!cancelled)
+          setError(err instanceof ApiError ? err.message : "Model not found");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -76,7 +79,7 @@ function HuggingFaceModelDetail() {
 
   if (error || !model) {
     return (
-      <div className="flex flex-col gap-4 px-6 pt-6">
+      <div className="flex flex-col gap-4 px-4 pt-6 sm:px-6">
         <p className="text-sm text-destructive">{error ?? "Model not found"}</p>
         <Button variant="outline" size="sm" onClick={() => router.push("/models")}>
           <ArrowLeft className="h-4 w-4" />
@@ -97,14 +100,18 @@ function HuggingFaceModelDetail() {
               <ArrowLeft className="h-4 w-4" />
               Back
             </Button>
-            <Button size="sm" disabled={registering || registered} onClick={() => void handleRegister()}>
+            <Button
+              size="sm"
+              disabled={registering || registered}
+              onClick={() => void handleRegister()}
+            >
               {registered ? "Registered" : registering ? "Registering…" : "Register"}
             </Button>
           </div>
         }
       />
 
-      <div className="flex flex-col gap-6 px-6">
+      <div className="flex flex-col gap-6 px-4 pb-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">Hugging Face (not yet registered)</Badge>
           {model.task ? <Badge variant="outline">{model.task}</Badge> : null}
@@ -139,7 +146,9 @@ function HuggingFaceModelDetail() {
           <Field label="License" value={model.license} />
           <Field
             label="Model formats"
-            value={model.model_formats.length > 0 ? model.model_formats.join(", ") : "Unknown"}
+            value={
+              model.model_formats.length > 0 ? model.model_formats.join(", ") : "Unknown"
+            }
           />
           <Field
             label="Quantization available"
@@ -151,13 +160,24 @@ function HuggingFaceModelDetail() {
           />
           <Field
             label="Estimated memory"
-            value={model.estimated_memory_gb ? `~${model.estimated_memory_gb} GB (estimate)` : "Unknown"}
+            value={
+              model.estimated_memory_gb
+                ? `~${model.estimated_memory_gb} GB (estimate)`
+                : "Unknown"
+            }
           />
-          <Field label="Downloads" value={model.downloads ? model.downloads.toLocaleString() : null} />
+          <Field
+            label="Downloads"
+            value={model.downloads ? model.downloads.toLocaleString() : null}
+          />
           <Field label="Likes" value={model.likes} />
           <Field
             label="Last modified"
-            value={model.last_modified ? new Date(model.last_modified).toLocaleDateString() : null}
+            value={
+              model.last_modified
+                ? new Date(model.last_modified).toLocaleDateString()
+                : null
+            }
           />
         </div>
 

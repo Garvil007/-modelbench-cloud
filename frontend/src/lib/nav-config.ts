@@ -89,6 +89,12 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/** Also true on the pages below an item, such as one model's page. */
+export function isActiveItem(item: NavItem, pathname: string): boolean {
+  if (item.href === "/") return pathname === "/";
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
 export function getNavItem(href: string): NavItem | undefined {
-  return NAV_ITEMS.find((item) => item.href === href);
+  return NAV_ITEMS.find((item) => isActiveItem(item, href));
 }

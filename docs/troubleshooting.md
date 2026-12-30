@@ -38,7 +38,9 @@ curl http://localhost:8000/api/v1/health
 | Job stays "queued" | No worker is connected, or it is busy with another job. Check `worker` in the health response and the worker's log. |
 | `This engine needs a GPU worker, and none is connected` | Start one: [GPU worker](deployment.md#4-gpu-worker-optional). |
 | `... is not in this worker's ALLOWED_MODEL_IDS` or `ALLOWED_ENGINE_HOSTS` | Add it to that worker's settings, if you trust it, and restart the worker. |
-| Job stays "running" after a worker was stopped | The run is lost. Cancel it and start it again. |
+| `The job queue is not reachable` | Redis is down. Nothing was started. Check `redis` in the health response. |
+| `ImportError` or a C compiler error with INT8 or INT4 | `bitsandbytes` needs the versions in `workers/requirements-transformers.txt` and a C compiler. The GPU image has both. |
+| `The worker stopped before this run finished` | The worker was stopped, restarted or killed, often for lack of memory. Start the run again. A connected worker reports this about two minutes after the stop; without one, the run stays "running" until a worker connects or you cancel it. |
 | First run is slow | The model is being downloaded. It is kept in the `models` volume. |
 | vLLM on the same machine is not reachable from the worker | Inside a container, `localhost` is the container. Use `http://host.docker.internal:PORT/v1`. |
 

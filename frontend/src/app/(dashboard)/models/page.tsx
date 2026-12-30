@@ -10,6 +10,8 @@ import {
   DiscoveredModelCard,
 } from "@/components/data-display/model-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ErrorNote } from "@/components/evaluation/shared";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/hooks/use-api";
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -106,7 +108,8 @@ export default function ModelsPage() {
         else if (!(err instanceof DOMException))
           setDiscoverError("Search failed. Try again.");
       } finally {
-        setDiscoverLoading(false);
+        // A newer search is loading when this one was cancelled.
+        if (!controller.signal.aborted) setDiscoverLoading(false);
       }
     }, 350);
 
@@ -147,7 +150,7 @@ export default function ModelsPage() {
         description="Models available to benchmark, and the Hugging Face catalog to discover new ones."
       />
 
-      <div className="flex flex-col gap-4 px-6">
+      <div className="flex flex-col gap-4 px-4 pb-6 sm:px-6">
         <Tabs value={tab} onValueChange={(v) => setTab(v as "workspace" | "discover")}>
           <TabsList>
             <TabsTrigger value="workspace">Workspace</TabsTrigger>
@@ -160,6 +163,8 @@ export default function ModelsPage() {
                 value={workspaceSearch}
                 onChange={(e) => setWorkspaceSearch(e.target.value)}
                 placeholder="Search registered models…"
+                aria-label="Search registered models"
+                type="search"
                 className="max-w-sm"
               />
 
@@ -170,14 +175,23 @@ export default function ModelsPage() {
                   ))}
                 </div>
               ) : workspaceError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {workspaceError}
-                </p>
+                <ErrorNote>{workspaceError}</ErrorNote>
               ) : filteredWorkspace.length === 0 ? (
                 <EmptyState
                   icon={Boxes}
-                  title="No models registered"
-                  description="Register a Hugging Face model from the Discover tab to start comparing latency, throughput, and quality across engines and quantization formats."
+                  title={
+                    workspaceModels.length ? "No matching models" : "No models registered"
+                  }
+                  description={
+                    workspaceModels.length
+                      ? "No registered model has this name."
+                      : "Find a model on Hugging Face and register it to benchmark it."
+                  }
+                  action={
+                    <Button size="sm" onClick={() => setTab("discover")}>
+                      Discover models
+                    </Button>
+                  }
                 />
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -201,11 +215,13 @@ export default function ModelsPage() {
                       resetAndSearch();
                     }}
                     placeholder="Search Hugging Face models…"
+                    aria-label="Search Hugging Face models"
                     className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                   />
                 </div>
 
                 <select
+                  aria-label="Task"
                   value={task}
                   onChange={(e) => {
                     setTask(e.target.value);
@@ -227,6 +243,7 @@ export default function ModelsPage() {
                     resetAndSearch();
                   }}
                   placeholder="Architecture (e.g. Llama)"
+                  aria-label="Architecture"
                   className="w-44"
                 />
 
@@ -237,6 +254,7 @@ export default function ModelsPage() {
                     resetAndSearch();
                   }}
                   placeholder="Min params (B)"
+                  aria-label="Minimum parameters, in billions"
                   inputMode="decimal"
                   className="w-32"
                 />
@@ -247,14 +265,13 @@ export default function ModelsPage() {
                     resetAndSearch();
                   }}
                   placeholder="Max params (B)"
+                  aria-label="Maximum parameters, in billions"
                   inputMode="decimal"
                   className="w-32"
                 />
               </div>
 
-              {discoverError ? (
-                <p className="text-sm text-destructive">{discoverError}</p>
-              ) : null}
+              {discoverError ? <ErrorNote>{discoverError}</ErrorNote> : null}
 
               {discoverLoading ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -262,7 +279,8 @@ export default function ModelsPage() {
                     <CardSkeleton key={i} />
                   ))}
                 </div>
-              ) : !result || result.items.length === 0 ? (
+              ) : discoverError && !result ? null : !result ||
+                result.items.length === 0 ? (
                 <EmptyState
                   icon={Search}
                   title="No matching models"
@@ -289,6 +307,8 @@ export default function ModelsPage() {
                     </span>
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
+                        aria-label="Previous page"
                         onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
                         disabled={offset === 0}
                         className="flex h-7 w-7 items-center justify-center rounded-md border border-border disabled:opacity-40"
@@ -296,6 +316,8 @@ export default function ModelsPage() {
                         <ChevronLeft className="h-4 w-4" />
                       </button>
                       <button
+                        type="button"
+                        aria-label="Next page"
                         onClick={() => setOffset(offset + PAGE_SIZE)}
                         disabled={!result.has_more}
                         className="flex h-7 w-7 items-center justify-center rounded-md border border-border disabled:opacity-40"

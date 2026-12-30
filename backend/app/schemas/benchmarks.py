@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models.enums import JobStatus
+from app.models.enums import JobStatus, PromptDataset
 
 
 class BenchmarkJobCreate(BaseModel):
@@ -20,7 +20,7 @@ class BenchmarkJobCreate(BaseModel):
     num_requests: int = Field(default=10, gt=0, le=10_000)
     max_output_tokens: int | None = Field(default=None, gt=0, le=1_000_000)
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    prompt_dataset: str = Field(default="general", max_length=50)
+    prompt_dataset: PromptDataset = "general"
     # Set for made-up or mock-server runs. Reports label them as demo data.
     is_demo: bool = False
 
@@ -38,6 +38,9 @@ class BenchmarkJobRead(BaseModel):
     model_id: uuid.UUID
     inference_engine_id: uuid.UUID
     configuration_id: uuid.UUID | None
+    # Set for a job that is one step of a load test or a quantization comparison.
+    load_test_id: uuid.UUID | None
+    quantization_comparison_id: uuid.UUID | None
     gpu_device_id: uuid.UUID | None
     hardware_configuration: str | None
     quantization: str | None

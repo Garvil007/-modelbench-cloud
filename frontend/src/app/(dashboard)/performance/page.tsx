@@ -36,6 +36,7 @@ import type {
   GroupBy,
 } from "@/lib/analytics-types";
 import { cn } from "@/lib/utils";
+import { DemoBadge } from "@/components/reports/demo-badge";
 
 const RUN_LIMIT = 1000;
 const DEFAULT_DAYS = "90";
@@ -47,11 +48,24 @@ const BEST_TILES: { metric: MetricKey; label: string; better: "higher" | "lower"
   { metric: "ttft_p95_ms", label: "Lowest TTFT P95", better: "lower" },
 ];
 
-function Tile({ label, value, note }: { label: string; value: string; note: string }) {
+function Tile({
+  label,
+  value,
+  note,
+  isDemo = false,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  isDemo?: boolean;
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-card p-4">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-2xl font-semibold tracking-tight">{value}</span>
+      <span className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+        {value}
+        {isDemo && <DemoBadge />}
+      </span>
       <span className="text-xs text-muted-foreground">{note}</span>
     </div>
   );
@@ -73,6 +87,7 @@ function SummaryTiles({ runs }: { runs: AnalyticsRun[] }) {
             key={metric}
             label={label}
             value={formatMetric(metric, best?.[metric])}
+            isDemo={best?.is_demo}
             note={
               best
                 ? `${configLabel(best)}, concurrency ${best.concurrency}`
@@ -127,7 +142,7 @@ function Analysis({
         </div>
       )}
       <Tabs defaultValue="trends" className="gap-4">
-        <TabsList>
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="trends">Trends</TabsTrigger>
           <TabsTrigger value="compare">Compare</TabsTrigger>
           <TabsTrigger value="scaling">Scaling</TabsTrigger>
@@ -160,7 +175,11 @@ function Analysis({
 
 /** Prefers a real GPU reading, then falls back to what the runs do have. */
 function defaultMemoryMetric(runs: AnalyticsRun[]): MemoryMetric {
-  const options: MemoryMetric[] = ["gpu_memory_percent", "gpu_memory_mb", "process_memory_mb"];
+  const options: MemoryMetric[] = [
+    "gpu_memory_percent",
+    "gpu_memory_mb",
+    "process_memory_mb",
+  ];
   return options.find((metric) => runs.some((run) => run[metric] != null)) ?? options[0];
 }
 
@@ -176,7 +195,9 @@ export default function PerformancePage() {
 
   const allRuns = data?.runs ?? [];
   const matching = applyFilters(allRuns, filters);
-  const inScope = selected.size ? matching.filter((run) => selected.has(run.id)) : matching;
+  const inScope = selected.size
+    ? matching.filter((run) => selected.has(run.id))
+    : matching;
   const memoryMetric = chosenMemory ?? defaultMemoryMetric(allRuns);
   const clearSelection = () => setSelected(NO_SELECTION);
 
@@ -186,7 +207,7 @@ export default function PerformancePage() {
         title="Performance"
         description="Compare completed benchmark runs, follow trends and find what limits inference."
       />
-      <div className="flex flex-col gap-4 px-6">
+      <div className="flex flex-col gap-4 px-4 pb-6 sm:px-6">
         <FilterBar
           runs={allRuns}
           days={days}
@@ -202,8 +223,8 @@ export default function PerformancePage() {
         {!data && isLoading && <ChartSkeleton />}
         {data && data.total > data.runs.length && (
           <p role="note" className="text-sm text-muted-foreground">
-            Showing the latest {data.runs.length} of {data.total} runs. Choose a shorter date range
-            to see every run in it.
+            Showing the latest {data.runs.length} of {data.total} runs. Choose a shorter
+            date range to see every run in it.
           </p>
         )}
         {data && allRuns.length === 0 && (
@@ -215,7 +236,10 @@ export default function PerformancePage() {
         )}
         {allRuns.length > 0 && (
           <div
-            className={cn("flex flex-col gap-4 transition-opacity", isLoading && "opacity-60")}
+            className={cn(
+              "flex flex-col gap-4 transition-opacity",
+              isLoading && "opacity-60"
+            )}
             aria-busy={isLoading}
           >
             {matching.length > 0 && (

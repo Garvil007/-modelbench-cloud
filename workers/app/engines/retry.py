@@ -22,9 +22,7 @@ def stream_errors() -> Iterator[None]:
     try:
         yield
     except httpx.HTTPStatusError as exc:
-        raise EngineGenerationError(
-            f"Engine endpoint returned {exc.response.status_code}"
-        ) from exc
+        raise EngineGenerationError(f"Engine endpoint returned {exc.response.status_code}") from exc
     except httpx.TransportError as exc:
         raise EngineConnectionError(str(exc)) from exc
 

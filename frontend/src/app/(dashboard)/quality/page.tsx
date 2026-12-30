@@ -19,6 +19,7 @@ import { RunPanel, RunStatus } from "@/components/evaluation/run-panel";
 import { ErrorNote } from "@/components/evaluation/shared";
 import { EmptyState } from "@/components/data-display/empty-state";
 import { TableRowsSkeleton } from "@/components/data-display/loading-state";
+import { DemoBadge } from "@/components/reports/demo-badge";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -27,6 +28,7 @@ const POLL_INTERVAL_MS = 1500;
 interface Catalog {
   models: RegisteredModel[];
   engines: InferenceEngine[];
+  demoEngineIds: ReadonlySet<string>;
 }
 
 export default function QualityEvaluationPage() {
@@ -42,11 +44,17 @@ export default function QualityEvaluationPage() {
       try {
         const [models, engines, datasetList, runList] = await Promise.all([
           apiFetch<RegisteredModel[]>("/api/v1/models?limit=200"),
-          apiFetch<InferenceEngine[]>("/api/v1/engines"),
+          apiFetch<InferenceEngine[]>("/api/v1/engines?include_disabled=true"),
           apiFetch<EvaluationDataset[]>("/api/v1/evaluation-datasets"),
           apiFetch<EvaluationRun[]>("/api/v1/evaluations?limit=200"),
         ]);
-        setCatalog({ models, engines });
+        setCatalog({
+          models,
+          engines: engines.filter((engine) => engine.is_active),
+          demoEngineIds: new Set(
+            engines.filter((engine) => engine.is_demo).map((engine) => engine.id)
+          ),
+        });
         setDatasets(datasetList);
         setRuns(runList);
         setDatasetId(datasetList[0]?.id ?? "");
@@ -109,7 +117,7 @@ export default function QualityEvaluationPage() {
         description="Compare a model's responses across inference engines and quantizations on a fixed dataset."
       />
 
-      <div className="flex flex-col gap-6 px-6 pb-6">
+      <div className="flex flex-col gap-6 px-4 pb-6 sm:px-6">
         {error && <ErrorNote>{error}</ErrorNote>}
         {!catalog && !error && <TableRowsSkeleton rows={3} />}
         {catalog && (
@@ -164,6 +172,9 @@ export default function QualityEvaluationPage() {
                     >
                       <span>{runLabel(run)}</span>
                       <RunStatus status={run.status} />
+                      {catalog?.demoEngineIds.has(run.inference_engine_id) && (
+                        <DemoBadge />
+                      )}
                       <span className="text-xs text-muted-foreground">
                         {new Date(run.created_at).toLocaleString()}
                       </span>

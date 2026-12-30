@@ -5,7 +5,7 @@ import csv
 import io
 import uuid
 from collections.abc import AsyncIterator
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -73,8 +73,8 @@ class Seed:
             "num_requests": 4,
             "concurrency": 2,
             "status": JobStatus.COMPLETED,
-            "started_at": datetime(2026, 12, 28, 9, 0, 0),
-            "completed_at": datetime(2026, 12, 28, 9, 5, 7),
+            "started_at": datetime(2026, 12, 28, 9, 0, 0, tzinfo=UTC),
+            "completed_at": datetime(2026, 12, 28, 9, 5, 7, tzinfo=UTC),
         }
         return BenchmarkJob(**{**defaults, **overrides})
 

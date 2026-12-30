@@ -11,6 +11,8 @@ from app.core.exceptions import InvalidInputError
 
 MAX_EXAMPLES = 2_000
 MAX_TEXT_CHARS = 32_000
+# Deeper data parses here but cannot be written back out as a response.
+MAX_METADATA_DEPTH = 50
 TEXT_FIELDS = ("prompt", "expected_output", "reference_answer")
 ALLOWED_FIELDS = {*TEXT_FIELDS, "metadata"}
 
@@ -38,11 +40,28 @@ def _reject_constant(name: str) -> None:
     raise ValueError(f"{name} is not valid JSON")
 
 
+def _is_deeper_than(value: object, limit: int) -> bool:
+    """Walks level by level instead of recursing, so depth cannot exhaust the stack."""
+    level = [value]
+    for _ in range(limit + 1):
+        level = [
+            child
+            for item in level
+            if isinstance(item, dict | list)
+            for child in (item.values() if isinstance(item, dict) else item)
+        ]
+        if not level:
+            return False
+    return True
+
+
 def _validate_metadata(metadata: object) -> str | None:
     if metadata is None:
         return None
     if not isinstance(metadata, dict):
         return "'metadata' must be an object"
+    if _is_deeper_than(metadata, MAX_METADATA_DEPTH):
+        return f"'metadata' is nested more than {MAX_METADATA_DEPTH} levels deep"
     if metadata.get("response_format") not in (None, "json", "text"):
         return "'metadata.response_format' must be 'json' or 'text'"
     if "json_schema" in metadata:

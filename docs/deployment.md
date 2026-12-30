@@ -114,13 +114,13 @@ The worker refuses to start without CUDA. Once it runs, the Settings page shows
 
 An engine goes to the GPU worker when its `device` starts with `cuda`:
 
-```sql
-INSERT INTO inference_engines
-  (id, name, engine_type, model_path, dtype, device,
-   timeout_seconds, max_retries, is_active, created_at, updated_at)
-VALUES (gen_random_uuid(), 'my-model-gpu', 'transformers', 'owner/model',
-        'auto', 'cuda', 120, 1, true, now(), now());
+```json
+{ "name": "my-model-gpu", "engine_type": "transformers",
+  "model_path": "owner/model", "device": "cuda" }
 ```
+
+Add it on the Settings page as an administrator, or send this to
+`POST /api/v1/engines`; see [the API documentation](api.md#adding-an-engine).
 
 Add `owner/model` to the worker's `ALLOWED_MODEL_IDS` as well. For a vLLM or
 SGLang server, set `endpoint_url` instead of `model_path`, and list its host in
@@ -174,7 +174,7 @@ They cover sign-in, CORS, every page, the reported GPU state, and sign-out.
   user or changing the password ends them at once. Changing `JWT_SECRET` signs
   everyone out. Signing out only removes the token from that browser.
 - **Roles:** every signed-in user sees all models and results. Only an `admin`
-  can delete datasets.
+  can add or disable engines and delete datasets.
 - **Rate limits** are kept in Redis. If Redis is down, sign-in is refused and
   other requests are let through.
 

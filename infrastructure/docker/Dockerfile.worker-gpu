@@ -14,13 +14,20 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     NVIDIA_VISIBLE_DEVICES=all \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
+# triton, which bitsandbytes needs for INT8/INT4, compiles a helper with gcc.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN useradd --create-home --uid 10001 app \
     && mkdir /models && chown app /models
 WORKDIR /app
 
 COPY workers/requirements.txt workers/requirements-transformers.txt ./
 # The Linux torch wheel on PyPI is the CUDA 12.4 build.
-RUN pip install --no-cache-dir -r requirements-transformers.txt
+# About 3 GB. The cache mount keeps finished downloads if the build is interrupted.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --timeout 120 --retries 10 -r requirements-transformers.txt
 
 COPY workers/app ./app
 

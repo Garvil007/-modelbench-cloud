@@ -95,8 +95,8 @@ in both.
 
 The summary warns when something other than the tested change differs: settings,
 sampling, reported model, scorer version, hardware or prompt format. **The prompt format matters
-when comparing engines:** the vLLM adapter uses the server's chat template, while
-Transformers and SGLang receive the raw prompt. Semantic or judge scores measured
+when comparing engines:** vLLM and Transformers use the model's chat template, while
+SGLang receives the raw prompt. Semantic or judge scores measured
 with different models are not compared.
 
 ## LLM judge (optional)

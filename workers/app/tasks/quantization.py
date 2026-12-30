@@ -52,9 +52,14 @@ def _set_comparison(comparison_id: str, status: str, **extra_cols: object) -> No
         conn.execute(
             text(
                 f"UPDATE quantization_comparisons SET status = :status{sep}{assignments} "
-                "WHERE id = :id"
+                "WHERE id = :id AND (status <> 'cancelled' OR :is_cancelling)"
             ),
-            {"status": status, "id": comparison_id, **extra_cols},
+            {
+                "status": status,
+                "id": comparison_id,
+                "is_cancelling": status == "cancelled",
+                **extra_cols,
+            },
         )
 
 
@@ -178,8 +183,11 @@ def run_quantization_comparison(self, comparison_id: str) -> None:
 
     _set_comparison(comparison_id, "running", started_at=_now())
 
+    def should_cancel() -> bool:
+        return _current_comparison_status(comparison_id) == "cancelled"
+
     for quantization in comparison["quantization_methods"]:
-        if _current_comparison_status(comparison_id) == "cancelled":
+        if should_cancel():
             _set_comparison(comparison_id, "cancelled", completed_at=_now())
             return
 
@@ -197,6 +205,7 @@ def run_quantization_comparison(self, comparison_id: str) -> None:
                     temperature=comparison["temperature"],
                     num_requests=comparison["num_requests"],
                     run_quality_eval=comparison["run_quality_eval"],
+                    should_cancel=should_cancel,
                 )
             )
         except Exception as exc:
@@ -214,6 +223,11 @@ def run_quantization_comparison(self, comparison_id: str) -> None:
                 engine_config,
             )
             continue
+
+        if should_cancel():
+            set_job_status(job_id, "cancelled", completed_at=_now())
+            _set_comparison(comparison_id, "cancelled", completed_at=_now())
+            return
 
         if not run_result.supported:
             set_job_status(

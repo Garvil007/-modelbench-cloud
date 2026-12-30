@@ -1,139 +1,142 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { FlaskConical } from "lucide-react";
-import { errorMessage } from "@/hooks/use-api";
-import { apiFetch, ApiError } from "@/lib/api-client";
-import type { RegisteredModel } from "@/lib/huggingface-types";
-import type { InferenceEngine } from "@/lib/inference-types";
-import type {
-  BenchmarkJob,
-  BenchmarkJobCreate,
-  BenchmarkJobDetail,
-  GpuDevice,
-} from "@/lib/benchmark-types";
-import { TERMINAL_STATUSES } from "@/lib/benchmark-types";
-import { PageHeader } from "@/components/layout/page-header";
-import { TableRowsSkeleton } from "@/components/data-display/loading-state";
-import { EmptyState } from "@/components/data-display/empty-state";
-import { BenchmarkWizard } from "@/components/benchmark/benchmark-wizard";
+import Link from "next/link";
+import { useState } from "react";
+import { BenchmarkHistory } from "@/components/benchmark/benchmark-history";
 import {
   BenchmarkProgress,
   BenchmarkResultsView,
 } from "@/components/benchmark/benchmark-results";
-
-const POLL_INTERVAL_MS = 1500;
+import { BenchmarkWizard } from "@/components/benchmark/benchmark-wizard";
+import { TableRowsSkeleton } from "@/components/data-display/loading-state";
+import { SetupNeeded } from "@/components/data-display/setup-needed";
+import { ErrorNote } from "@/components/evaluation/shared";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { errorMessage, useApi, useHeldApi } from "@/hooks/use-api";
+import { usePolledJob } from "@/hooks/use-polled-job";
+import { runNames, useWorkspace } from "@/hooks/use-workspace";
+import { apiFetch } from "@/lib/api-client";
+import {
+  TERMINAL_STATUSES,
+  type BenchmarkJob,
+  type BenchmarkJobCreate,
+  type BenchmarkJobDetail,
+  type GpuDevice,
+} from "@/lib/benchmark-types";
 
 export default function BenchmarksPage() {
-  const [models, setModels] = useState<RegisteredModel[]>([]);
-  const [engines, setEngines] = useState<InferenceEngine[]>([]);
-  const [gpuDevices, setGpuDevices] = useState<GpuDevice[]>([]);
-  const [activeJobId, setActiveJobId] = useState<string | null>(null);
-  const [activeJob, setActiveJob] = useState<BenchmarkJob | null>(null);
-  const [result, setResult] = useState<BenchmarkJobDetail["result"]>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const { workspace, error: workspaceError } = useWorkspace();
+  const { data: gpuDevices } = useApi<GpuDevice[]>("/api/v1/gpu/devices");
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function load() {
-      const [modelList, engineList, gpuList] = await Promise.all([
-        apiFetch<RegisteredModel[]>("/api/v1/models?limit=200"),
-        apiFetch<InferenceEngine[]>("/api/v1/engines"),
-        apiFetch<GpuDevice[]>("/api/v1/gpu/devices"),
-      ]);
-      setModels(modelList);
-      setEngines(engineList);
-      setGpuDevices(gpuList);
-      setIsLoaded(true);
+  const path = activeId && `/api/v1/benchmarks/${activeId}`;
+  const { job, error: pollError } = usePolledJob<BenchmarkJob>(path);
+  const isFinished = job !== null && TERMINAL_STATUSES.includes(job.status);
+  const { data: detail, error: detailError } = useApi<BenchmarkJobDetail>(
+    path && isFinished ? `${path}/results` : null
+  );
+  // The fragment is not sent. It only reloads the list when the run changes.
+  const { data: jobs, error: historyError } = useHeldApi<BenchmarkJob[]>(
+    `/api/v1/benchmarks?limit=20#${activeId}-${job?.status}`
+  );
+  const error = actionError ?? workspaceError ?? pollError ?? detailError ?? historyError;
+
+  async function start(payload: BenchmarkJobCreate) {
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const created = await apiFetch<BenchmarkJob>("/api/v1/benchmarks", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setActiveId(created.id);
+    } catch (caught) {
+      setActionError(errorMessage(caught, "The benchmark could not be started"));
+    } finally {
+      setSubmitting(false);
     }
-    load().catch((caught: unknown) =>
-      setError(errorMessage(caught, "Could not load this page"))
+  }
+
+  async function cancel() {
+    setActionError(null);
+    await apiFetch(`${path}/cancel`, { method: "POST" }).catch((caught: unknown) =>
+      setActionError(errorMessage(caught, "The benchmark could not be cancelled"))
     );
-  }, []);
-
-  useEffect(() => {
-    if (!activeJobId) return;
-
-    let cancelled = false;
-
-    async function poll() {
-      try {
-        const job = await apiFetch<BenchmarkJob>(`/api/v1/benchmarks/${activeJobId}`);
-        if (cancelled) return;
-        setActiveJob(job);
-
-        if (TERMINAL_STATUSES.includes(job.status)) {
-          const detail = await apiFetch<BenchmarkJobDetail>(
-            `/api/v1/benchmarks/${activeJobId}/results`
-          );
-          if (!cancelled) setResult(detail.result);
-          return;
-        }
-        if (!cancelled) setTimeout(poll, POLL_INTERVAL_MS);
-      } catch {
-        if (!cancelled) setTimeout(poll, POLL_INTERVAL_MS);
-      }
-    }
-
-    void poll();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeJobId]);
-
-  async function handleStart(payload: BenchmarkJobCreate) {
-    async function run() {
-      setSubmitting(true);
-      setError(null);
-      setResult(null);
-      try {
-        const job = await apiFetch<BenchmarkJob>("/api/v1/benchmarks", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-        setActiveJob(job);
-        setActiveJobId(job.id);
-      } catch (err) {
-        setError(err instanceof ApiError ? err.message : "Failed to start benchmark");
-      } finally {
-        setSubmitting(false);
-      }
-    }
-    void run();
   }
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PageHeader title="Benchmark Lab" description="Configure and run benchmark jobs." />
+      <PageHeader
+        title="Benchmark Lab"
+        description="Measure latency and throughput of one model on one engine."
+      />
 
-      <div className="flex flex-col gap-6 px-6">
-        {!isLoaded ? (
-          !error && <TableRowsSkeleton />
-        ) : models.length === 0 || engines.length === 0 ? (
-          <EmptyState
-            icon={FlaskConical}
-            title="Nothing to benchmark yet"
-            description="Register at least one model and configure an inference engine before running a benchmark."
+      <div className="flex flex-col gap-6 px-4 pb-6 sm:px-6">
+        {!workspace && !workspaceError && <TableRowsSkeleton />}
+        {workspace &&
+          (workspace.models.length === 0 || workspace.engines.length === 0 ? (
+            <SetupNeeded workspace={workspace} />
+          ) : (
+            <BenchmarkWizard
+              workspace={workspace}
+              gpuDevices={gpuDevices ?? []}
+              submitting={submitting}
+              onStart={(payload) => void start(payload)}
+            />
+          ))}
+
+        {error && <ErrorNote>{error}</ErrorNote>}
+
+        {job && (
+          <BenchmarkProgress
+            job={job}
+            action={
+              isFinished ? (
+                job.status === "completed" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    nativeButton={false}
+                    render={<Link href="/reports" />}
+                  >
+                    Create a report
+                  </Button>
+                )
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => void cancel()}>
+                  Cancel
+                </Button>
+              )
+            }
           />
-        ) : (
-          <BenchmarkWizard
-            models={models}
-            engines={engines}
-            gpuDevices={gpuDevices}
-            submitting={submitting}
-            onStart={handleStart}
+        )}
+        {job && detail?.result && (
+          <BenchmarkResultsView
+            result={detail.result}
+            isDemo={job.is_demo || runNames(workspace, job).isDemoEngine}
           />
         )}
 
-        {error && (
-          <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-
-        {activeJob && <BenchmarkProgress job={activeJob} />}
-        {result && <BenchmarkResultsView result={result} />}
+        <section aria-labelledby="history-title" className="flex flex-col gap-3">
+          <h2 id="history-title" className="text-sm font-medium">
+            Recent runs
+          </h2>
+          {!jobs && !historyError && <TableRowsSkeleton rows={3} />}
+          {jobs && (
+            <BenchmarkHistory
+              jobs={jobs}
+              workspace={workspace}
+              selectedId={activeId}
+              onSelect={(id) => {
+                setActionError(null);
+                setActiveId(id);
+              }}
+            />
+          )}
+        </section>
       </div>
     </div>
   );
