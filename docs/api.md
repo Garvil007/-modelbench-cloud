@@ -76,7 +76,7 @@ In the app: **Settings → Add engine**. Through the API, as an administrator:
 ```
 
 - `api_key` names a variable on the worker. The API refuses a real key.
-- An SGLang address has no `/v1`; the worker uses SGLang's own API.
+- An SGLang address has no `/v1`; the worker uses SGLang's own API. For `llamacpp` both forms work.
 - The model must be in the worker's `ALLOWED_MODEL_IDS`, or the host in its
   `ALLOWED_ENGINE_HOSTS`.
 - `DELETE` disables an engine. Its runs and reports stay.

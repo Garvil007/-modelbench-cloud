@@ -16,7 +16,8 @@ import {
 } from "@/lib/quantization-types";
 
 const ALL_METHODS = Object.keys(QUANTIZATION_METHOD_LABELS) as QuantizationMethod[];
-const DEFAULT_METHODS: QuantizationMethod[] = ["fp16", "int8"];
+// Only those that the engine supports are used.
+const DEFAULT_METHODS: QuantizationMethod[] = ["fp16", "int8", "q8_0", "q4_k_m"];
 const DEFAULTS = { requests: 5, inputTokens: 128, maxOutputTokens: 128 };
 type Workload = Record<keyof typeof DEFAULTS, number | null>;
 
@@ -96,15 +97,11 @@ export function QuantizationForm({
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-sm font-medium">Methods to compare</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {ALL_METHODS.map((method) => (
-                <label
-                  key={method}
-                  className={`flex items-center gap-1.5 text-sm ${isSupported(method) ? "" : "text-muted-foreground line-through"}`}
-                >
+              {ALL_METHODS.filter(isSupported).map((method) => (
+                <label key={method} className="flex items-center gap-1.5 text-sm">
                   <input
                     type="checkbox"
                     className="accent-primary"
-                    disabled={!isSupported(method)}
                     checked={methods.includes(method)}
                     onChange={() =>
                       setChosen((current) =>

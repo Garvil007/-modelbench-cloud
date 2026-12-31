@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import asdict
 
-from app.engines import EngineConfig, EngineType, GenerationRequest, create_engine
+from app.engines import EngineConfig, GenerationRequest, create_engine
 from app.engines.base import InferenceEngine
 from app.engines.types import ResourceUsage
 from app.evaluation.judge import JUDGE_PROMPT_VERSION, JudgeVerdict, judge_response
@@ -28,9 +28,8 @@ def describe_engine(adapter: InferenceEngine, config: EngineConfig) -> dict:
         "dtype": info.dtype,
         "prompt_format": "chat_template" if adapter.applies_chat_template else "raw_text",
         "seed_applied": adapter.supports_seed,
-        # Remote servers were quantized (or not) at startup; there it's a label.
-        "quantization_applied": bool(config.quantization)
-        and config.engine_type is EngineType.TRANSFORMERS,
+        # vLLM and SGLang were quantized (or not) at startup; there it's a label.
+        "quantization_applied": bool(config.quantization) and adapter.selects_quantization,
         "load_metrics": asdict(adapter.get_load_metrics()),
     }
 

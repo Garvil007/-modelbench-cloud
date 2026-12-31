@@ -37,7 +37,7 @@ every configuration with its result, and is strict about what a number means:
 | **GPU monitoring** | Memory, utilization, temperature and power of the GPU worker |
 | **Model registry** | Search the Hugging Face Hub and register models |
 | **Playground** | One prompt, streamed measurements |
-| **Engines** | Transformers in the worker, or an existing vLLM or SGLang server |
+| **Engines** | Transformers in the worker, or an existing vLLM, SGLang or llama.cpp (GGUF) server |
 
 ## Screenshots
 
@@ -62,7 +62,7 @@ flowchart LR
   Redis -->|queue: gpu| GPU[GPU worker]
   CPU --> PG
   GPU --> PG
-  CPU --> Engines[Transformers, vLLM, SGLang]
+  CPU --> Engines[Transformers, vLLM, SGLang, llama.cpp]
   GPU --> Engines
 ```
 
@@ -179,7 +179,7 @@ Render. Steps, security notes and checks: [docs/deployment.md](docs/deployment.m
 
 ## Limitations
 
-- CI tests vLLM and SGLang against simulated servers. The checks against real ones run by
+- CI tests vLLM, SGLang and llama.cpp against simulated servers. The checks against real ones run by
   hand, with one small model; see [docs/testing.md](docs/testing.md) for what they covered.
 - The Transformers engine does not batch requests. It shows how a model runs, not what a
   serving engine reaches.
@@ -195,9 +195,7 @@ Render. Steps, security notes and checks: [docs/deployment.md](docs/deployment.m
 
 - Repeated runs with confidence intervals
 - Open workloads with an arrival rate, and prompts of mixed length
-- Tests against real vLLM and SGLang servers
 - Energy per token from the power readings
-- Continuing or restarting runs after a worker stops
 - `HttpOnly` cookie sessions when site and API share a domain
 
 ## Documentation

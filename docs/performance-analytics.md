@@ -20,7 +20,7 @@ A metric that was not measured is null, shown as "—", and never counted as zer
 
 | Value | Source |
 |---|---|
-| Hardware | The run's GPU or hardware label, otherwise what the worker recorded. For vLLM and SGLang without a label it is "Not recorded" |
+| Hardware | The run's GPU or hardware label, otherwise what the worker recorded. For a server without a label it is "Not recorded" |
 | GPU memory | Peak of the GPU monitoring samples taken while requests were measured (whole device). Without samples, the model process's own reading. Empty for CPU runs |
 | GPU utilization | Average of the same samples |
 | Process RAM | The worker process, for engines that run inside it |
@@ -32,7 +32,7 @@ summary with each result. Runs finished before this was added have no summary an
 show no GPU memory percentage or utilization. Samples are taken every few seconds,
 so a very short run may have none.
 
-For vLLM and SGLang, GPU numbers are saved only when the endpoint is on the
+For servers, GPU numbers are saved only when the endpoint is on the
 worker's own machine (`localhost`, `127.0.0.1`, `::1` or `host.docker.internal`).
 The worker can't see the GPU of any other server.
 

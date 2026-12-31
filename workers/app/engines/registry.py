@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.engines.base import InferenceEngine
+from app.engines.llamacpp_engine import LlamaCppEngine
 from app.engines.sglang_engine import SGLangEngine
 from app.engines.transformers_engine import TransformersEngine
 from app.engines.types import EngineConfig, EngineType
@@ -10,6 +11,7 @@ ENGINE_CLASSES: dict[EngineType, type[InferenceEngine]] = {
     EngineType.TRANSFORMERS: TransformersEngine,
     EngineType.VLLM: VLLMEngine,
     EngineType.SGLANG: SGLangEngine,
+    EngineType.LLAMACPP: LlamaCppEngine,
 }
 
 

@@ -95,7 +95,7 @@ in both.
 
 The summary warns when something other than the tested change differs: settings,
 sampling, reported model, scorer version, hardware or prompt format. **The prompt format matters
-when comparing engines:** vLLM and Transformers use the model's chat template, while
+when comparing engines:** vLLM, llama.cpp and Transformers use the model's chat template, while
 SGLang receives the raw prompt. Semantic or judge scores measured
 with different models are not compared.
 
@@ -123,7 +123,7 @@ Limits to know about:
   a seed, and the run says so.
 - Temperature 0 isn't fully deterministic on GPUs or on servers that batch
   requests. Use 2 or more samples to measure it.
-- For vLLM and SGLang, quantization is a label you provide. The app can't verify
-  what the server loaded.
+- For vLLM and SGLang, quantization is a label you provide. The app refuses it
+  only if the name of the served model says otherwise. For llama.cpp the method selects the file.
 - The engine decides which model is served. Check "Model reported by engine".
 - Weights are identified by name, not by revision.

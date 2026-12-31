@@ -1,4 +1,4 @@
-export type EngineType = "transformers" | "vllm" | "sglang";
+export type EngineType = "transformers" | "vllm" | "sglang" | "llamacpp";
 
 export interface InferenceEngine {
   id: string;

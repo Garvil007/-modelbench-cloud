@@ -32,9 +32,13 @@ class VLLMEngine(RemoteEngine):
     async def _list_models(self, max_retries: int) -> list[str]:
         body = await self._request_object("GET", "/models", max_retries=max_retries)
         try:
-            return [str(model["id"]) for model in body["data"]]
+            models = {str(model["id"]): model.get("root") for model in body["data"]}
         except SHAPE_ERRORS as exc:
             raise self._shape_error() from exc
+        # `--served-model-name` can hide what was loaded, but not here.
+        root = models.get(self.config.model_path or next(iter(models), ""))
+        self._weights_path = root if isinstance(root, str) else None
+        return list(models)
 
     def _payload(self, request: GenerationRequest) -> dict:
         return {

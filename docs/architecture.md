@@ -18,7 +18,7 @@ flowchart LR
   GPU --> PG
   CPU --> TF[Transformers, in the worker]
   GPU --> TF
-  CPU --> Servers[vLLM / SGLang servers]
+  CPU --> Servers[vLLM / SGLang / llama.cpp servers]
   GPU --> Servers
 ```
 
@@ -133,8 +133,30 @@ factory.
 | Transformers | In the worker process | FP32, FP16, BF16, INT8, INT4 |
 | vLLM | An existing server, OpenAI-compatible API | Fixed when the server starts |
 | SGLang | An existing server, native API | Fixed when the server starts |
+| llama.cpp | An existing `llama-server`, OpenAI-compatible API | GGUF: Q8_0, Q6_K, Q5_K_M, Q4_K_M, Q3_K_M, Q2_K, and full precision |
 
-The worker never starts or stops a vLLM or SGLang server.
+The worker never starts or stops a server. It can tell `llama-server` to load another file.
+
+### GGUF and AWQ
+
+**GGUF** runs in llama.cpp. Transformers can open these files too, but unpacks them to full
+precision, so its memory and speed would not be those of the quantized model. Start
+`llama-server` without a model and with `--models-dir` (or models in its cache). It then
+offers every file it finds, and a quantization comparison loads one file after the other:
+
+```bash
+llama-server --models-dir /models/gguf --models-max 1 --n-gpu-layers 99 --host 0.0.0.0
+```
+
+`--models-max 1` keeps two models from sharing the GPU during a measurement. The method is
+matched with the file name, such as `qwen2.5-0.5b-instruct-q4_k_m.gguf`. If the server has
+files of several models, set the engine's model to the part they share:
+`qwen2.5-0.5b-instruct`. A method without a file is reported as not supported.
+
+**AWQ and GPTQ** need a checkpoint that was quantized beforehand, served by vLLM or SGLang.
+Such a server has one format, so comparing AWQ with FP16 takes two servers and two engines;
+compare their runs on the Performance page. If the name of the served model contradicts the
+chosen method, the run is refused.
 
 ## Frontend structure
 

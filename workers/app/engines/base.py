@@ -27,6 +27,9 @@ class InferenceEngine(ABC):
     # Whether prompts are wrapped in the model's chat template. Engines that
     # differ here send the model different text for the same prompt.
     applies_chat_template: bool = False
+    # Whether EngineConfig.quantization decides which weights run. For a server
+    # with one fixed model it only describes them.
+    selects_quantization: bool = False
 
     def __init__(self, config: EngineConfig) -> None:
         self.config = config
@@ -39,7 +42,7 @@ class InferenceEngine(ABC):
     @abstractmethod
     async def load_model(self) -> None:
         """Load a local model (Transformers) or verify the configured
-        remote endpoint serves one (vLLM/SGLang)."""
+        remote endpoint serves one (vLLM/SGLang/llama.cpp)."""
 
     @abstractmethod
     async def generate(self, request: GenerationRequest) -> GenerationResult:
@@ -74,6 +77,6 @@ class InferenceEngine(ABC):
         """Measurements taken around load_model(): load time, GPU memory,
         peak GPU memory, disk size. Default is "not measurable" (all
         None) -- engines that can genuinely measure these (Transformers)
-        override this; remote engines (vLLM/SGLang) intentionally don't,
+        override this; vLLM and SGLang intentionally don't,
         since loading happened on a server this process never touched."""
         return LoadMetrics()

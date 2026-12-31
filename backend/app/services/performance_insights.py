@@ -134,7 +134,7 @@ def _high_memory(runs: Runs) -> list[Insight]:
                     _affected(triggered, len(measured)),
                 ],
                 recommendations=[
-                    "Compare a lower-precision build (INT8, INT4, AWQ or GPTQ) on the "
+                    "Compare a lower-precision build (INT8, INT4, AWQ, GPTQ or GGUF) on the "
                     "Quantization page, and check its quality.",
                     "Try a smaller model if quantization is not enough.",
                     "Lower the maximum context length or concurrency to shrink the KV cache.",

@@ -39,7 +39,7 @@ class EngineCreate(BaseModel):
             return self
         url = urlsplit(self.endpoint_url or "")
         if url.scheme not in ("http", "https") or not url.hostname:
-            raise ValueError("A vllm or sglang engine needs an http(s) endpoint_url")
+            raise ValueError("A vllm, sglang or llamacpp engine needs an http(s) endpoint_url")
         try:
             _ = url.port
         except ValueError as exc:

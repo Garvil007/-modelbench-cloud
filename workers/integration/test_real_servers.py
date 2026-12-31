@@ -1,11 +1,12 @@
-"""The vLLM and SGLang adapters against real servers. Nothing here is mocked,
+"""The vLLM, SGLang and llama.cpp adapters against real servers. Nothing here is mocked,
 so these tests are not part of the normal suite. They need a running server:
 
     VLLM_URL=http://127.0.0.1:8001/v1 SGLANG_URL=http://127.0.0.1:30000 \\
         python -m pytest integration/test_real_servers.py -rs
 
-Set VLLM_API_KEY or SGLANG_API_KEY if the server was started with --api-key.
-docs/testing.md has the commands that start both servers with a small model.
+Set VLLM_API_KEY, SGLANG_API_KEY or LLAMACPP_API_KEY if the server was started with
+--api-key. VLLM_QUANTIZATION=awq and the like set the method; llama.cpp needs one
+if it offers several files. docs/testing.md has the commands that start the servers.
 """
 
 import asyncio
@@ -15,6 +16,7 @@ from collections.abc import AsyncIterator, Callable
 import pytest
 
 from app.benchmark import aggregate_metrics, run_benchmark
+from app.benchmark.quantization_runner import run_quantization_benchmark
 from app.benchmark.runner import Workload, run_one
 from app.engines import (
     EngineConfig,
@@ -32,6 +34,7 @@ QUESTION = "What is the capital of France? Answer in one word."
 SERVERS = {
     EngineType.VLLM: ("VLLM_URL", "VLLM_API_KEY"),
     EngineType.SGLANG: ("SGLANG_URL", "SGLANG_API_KEY"),
+    EngineType.LLAMACPP: ("LLAMACPP_URL", "LLAMACPP_API_KEY"),
 }
 
 MakeConfig = Callable[..., EngineConfig]
@@ -40,6 +43,7 @@ MakeConfig = Callable[..., EngineConfig]
 @pytest.fixture(params=list(SERVERS), ids=lambda engine_type: engine_type.value)
 def make_config(request: pytest.FixtureRequest) -> MakeConfig:
     url_variable, key_variable = SERVERS[request.param]
+    method = os.environ.get(url_variable.replace("_URL", "_QUANTIZATION"))
     url = os.environ.get(url_variable)
     if not url:
         pytest.skip(f"{url_variable} is not set")
@@ -52,6 +56,7 @@ def make_config(request: pytest.FixtureRequest) -> MakeConfig:
             "api_key": os.environ.get(key_variable),
             "timeout_seconds": 60.0,
             "max_retries": 0,
+            "quantization": method,
             **changes,
         }
         return EngineConfig(**options)  # type: ignore[arg-type]
@@ -127,7 +132,7 @@ async def test_a_streamed_request_is_timed_and_counted(
 
     observation = await run_one(
         engine,
-        Workload("Count from one to fifty in words.", 0.0, 48, timeout_seconds=60),
+        Workload("Write a long story about a sailor.", 0.0, 48, timeout_seconds=60),
     )
 
     assert observation.success, observation.error
@@ -210,3 +215,39 @@ async def test_stopping_early_leaves_the_server_usable(
 
     answer = await engine.generate(GenerationRequest(prompt=QUESTION, max_tokens=8))
     assert answer.tokens_generated
+
+
+async def test_a_wrong_quantization_label_is_refused(
+    make_config: MakeConfig, start: Callable
+) -> None:
+    if make_config().quantization is None:
+        pytest.skip("the server's quantization is not set")
+    engine = await start(make_config(quantization="bf16"))
+
+    with pytest.raises(EngineNotAvailableError, match="BF16"):
+        await engine.load_model()
+
+
+async def test_a_gguf_comparison_runs_a_different_file_for_each_method(
+    make_config: MakeConfig,
+) -> None:
+    if make_config().engine_type is not EngineType.LLAMACPP:
+        pytest.skip("only llama.cpp can change the quantization")
+    methods = os.environ.get("LLAMACPP_COMPARE", "q8_0,q4_k_m").split(",")
+    results = [
+        await run_quantization_benchmark(
+            make_config(quantization=method),
+            prompt_dataset="general",
+            input_tokens=64,
+            max_output_tokens=32,
+            temperature=0.0,
+            num_requests=4,
+            run_quality_eval=False,
+        )
+        for method in methods
+    ]
+
+    assert all(result.supported for result in results), results
+    sizes = [result.load_metrics.model_size_disk_gb for result in results]
+    assert len(set(sizes)) == len(methods), sizes
+    assert all(result.load_metrics.load_time_seconds > 0 for result in results[1:])

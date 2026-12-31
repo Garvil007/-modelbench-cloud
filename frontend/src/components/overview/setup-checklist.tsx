@@ -31,7 +31,7 @@ export function SetupChecklist({
       isDone: hasEngine,
       href: "/settings",
       title: "Add an inference engine",
-      detail: "Transformers in the worker, or your vLLM or SGLang server.",
+      detail: "Transformers in the worker, or your vLLM, SGLang or llama.cpp server.",
     },
     {
       isDone: hasRun,

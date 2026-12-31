@@ -10,6 +10,7 @@ class EngineType(str, enum.Enum):
     TRANSFORMERS = "transformers"
     VLLM = "vllm"
     SGLANG = "sglang"
+    LLAMACPP = "llamacpp"
 
 
 @dataclass

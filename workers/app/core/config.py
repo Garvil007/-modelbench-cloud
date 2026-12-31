@@ -19,7 +19,7 @@ class WorkerSettings(BaseSettings):
     worker_queue: Literal["celery", "gpu"] = Field(default="celery")
     # Hugging Face ids the Transformers engine may download and load.
     allowed_model_ids: list[str] = Field(default_factory=lambda: ["sshleifer/tiny-gpt2"])
-    # Host names of vLLM/SGLang servers this worker may connect to.
+    # Host names of vLLM/SGLang/llama.cpp servers this worker may connect to.
     allowed_engine_hosts: list[str] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1", "host.docker.internal"]
     )

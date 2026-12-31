@@ -45,6 +45,7 @@ const FILTER_OPTIONS: {
       ["transformers", "Transformers"],
       ["vllm", "vLLM"],
       ["sglang", "SGLang"],
+      ["llamacpp", "llama.cpp"],
     ],
   },
   {

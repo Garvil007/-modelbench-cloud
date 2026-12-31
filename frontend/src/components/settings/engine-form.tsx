@@ -82,6 +82,7 @@ export function EngineForm({
           <option value="transformers">Transformers, in the worker</option>
           <option value="vllm">vLLM server</option>
           <option value="sglang">SGLang server</option>
+          <option value="llamacpp">llama.cpp server (GGUF)</option>
         </Select>
       </Field>
       <Field

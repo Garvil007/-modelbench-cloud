@@ -35,7 +35,7 @@ production, set the variables on the host instead of using files.
 | `WORKER_QUEUE` | `celery` | `celery` for jobs that need no GPU, `gpu` for GPU jobs. Set by the GPU image. |
 | `WORKER_CONCURRENCY` | `1` | CPU image only. More than 1 distorts measurements. |
 | `ALLOWED_MODEL_IDS` | `["sshleifer/tiny-gpt2"]` | Hugging Face models the worker may download and run. |
-| `ALLOWED_ENGINE_HOSTS` | `["localhost","127.0.0.1","host.docker.internal"]` | vLLM/SGLang hosts it may connect to. |
+| `ALLOWED_ENGINE_HOSTS` | `["localhost","127.0.0.1","host.docker.internal"]` | vLLM, SGLang and llama.cpp hosts it may connect to. |
 | `ENGINE_API_KEY_*` | unset | Keys for those servers, referenced from the engine's `api_key` as `env:ENGINE_API_KEY_NAME`. |
 | `GPU_MONITOR_INTERVAL_SECONDS` | `5` | Time between hardware readings. |
 | `GPU_MONITOR_RETENTION_HOURS` | `24` | How long readings are kept. |

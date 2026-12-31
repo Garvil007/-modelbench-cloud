@@ -73,6 +73,7 @@ class TransformersEngine(InferenceEngine):
     """
 
     supports_seed = True
+    selects_quantization = True
 
     def __init__(self, config) -> None:
         super().__init__(config)

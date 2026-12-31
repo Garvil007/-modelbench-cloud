@@ -23,6 +23,7 @@ ENGINE_LABELS = {
     EngineType.TRANSFORMERS: "Transformers",
     EngineType.VLLM: "vLLM",
     EngineType.SGLANG: "SGLang",
+    EngineType.LLAMACPP: "llama.cpp",
 }
 SOURCE_LABELS = {
     "benchmark": "Single benchmark",

@@ -36,7 +36,7 @@ export function EnginePanel({ canEdit }: { canEdit: boolean }) {
           <CardTitle>Inference engines</CardTitle>
           <CardDescription>
             {canEdit
-              ? "What runs the models: Transformers in the worker, or a vLLM or SGLang server."
+              ? "What runs the models: Transformers in the worker, or a vLLM, SGLang or llama.cpp server."
               : "An administrator can add and disable engines."}
           </CardDescription>
         </div>

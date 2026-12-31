@@ -1,7 +1,7 @@
 # Tests against real hardware and servers
 
-The normal suites (see [installation](installation.md)) simulate GPUs, vLLM and
-SGLang, so they run anywhere and in CI. The files in `workers/integration` do
+The normal suites (see [installation](installation.md)) simulate GPUs, vLLM,
+SGLang and llama.cpp, so they run anywhere and in CI. The files in `workers/integration` do
 not simulate anything. Run them after changing an engine adapter, GPU
 monitoring or run recovery, and before relying on a new engine version.
 
@@ -25,7 +25,7 @@ docker run --rm --gpus all -v "$PWD/workers:/src:ro" -v modelbench-test-models:/
 It covers NVML readings under load, loading and unloading, INT8 and INT4, a model
 that cannot be loaded, running out of memory, interruption and freed memory.
 
-## vLLM and SGLang
+## vLLM, SGLang and llama.cpp
 
 Start a server with a small model. Use a throwaway key; it is only for this test.
 
@@ -40,11 +40,26 @@ docker run --rm --gpus all --ipc=host -p 127.0.0.1:30000:30000 lmsysorg/sglang:l
   --api-key test-key
 ```
 
-Then, in `workers`, with either or both:
+For AWQ, start vLLM with `--model Qwen/Qwen2.5-0.5B-Instruct-AWQ` and set
+`VLLM_QUANTIZATION=awq` for the tests.
+
+For GGUF, put at least two files of one model into a directory and start llama.cpp without
+naming a model:
+
+```bash
+hf download Qwen/Qwen2.5-0.5B-Instruct-GGUF --local-dir gguf \
+  --include "*q8_0.gguf" "*q4_k_m.gguf"
+docker run --rm --gpus all -p 127.0.0.1:8080:8080 -v "$PWD/gguf:/models:ro" \
+  ghcr.io/ggml-org/llama.cpp:server-cuda --models-dir /models --models-max 1 \
+  --n-gpu-layers 99 --ctx-size 8192 --parallel 4 --host 0.0.0.0 --api-key test-key
+```
+
+Then, in `workers`, with any of them:
 
 ```bash
 VLLM_URL=http://127.0.0.1:8001/v1 VLLM_API_KEY=test-key \
 SGLANG_URL=http://127.0.0.1:30000 SGLANG_API_KEY=test-key \
+LLAMACPP_URL=http://127.0.0.1:8080 LLAMACPP_API_KEY=test-key LLAMACPP_QUANTIZATION=q4_k_m \
   python -m pytest integration/test_real_servers.py -rs
 ```
 
@@ -61,15 +76,24 @@ DATABASE_URL=postgresql://... REDIS_URL=redis://127.0.0.1:6379/9 \
 
 ## Last results
 
-Run on 30 December 2026, on Windows 11 with Docker Desktop.
+Run on 30 and 31 December 2026, on Windows 11 with Docker Desktop.
 
 | Suite | Setup | Result |
 |---|---|---|
 | GPU worker | RTX 3050 Laptop, 4 GB, driver 566.36, the project's GPU image | 10 of 10 passed |
 | SGLang | 0.5.5 on the same GPU, Qwen2.5-0.5B-Instruct, `--attention-backend triton`, `--disable-cuda-graph` | 10 of 10 passed |
 | vLLM | 0.36.0 **on the CPU**, Qwen2.5-0.5B-Instruct | 10 of 10 passed |
+| vLLM with AWQ | 0.10.2 (Transformers 4.56.2) on the same GPU, Qwen2.5-0.5B-Instruct-AWQ | 11 of 11 passed |
+| llama.cpp with GGUF | build 13810 on the same GPU and on the CPU, Qwen2.5-0.5B-Instruct as FP16, Q8_0, Q4_K_M and Q2_K | 12 of 12 passed |
 | Worker crash | Linux container and Windows | 3 of 3 passed |
 
-Not tested: vLLM on a GPU, AWQ and GPTQ, several GPUs, models larger than 0.5B,
-and long runs. The commands above use the public server images; the results come
+GGUF and AWQ also ran as quantization comparisons through the API and a worker. The speeds
+of the same GGUF file differed by up to a half between two runs on this laptop, so its
+numbers do not rank the formats.
+
+The llama.cpp image asks for a driver with CUDA 12.8. With driver 566.36 (CUDA 12.7) it
+started only with `-e NVIDIA_DISABLE_REQUIRE=1`; updating the driver is the better way.
+
+Not tested: GPTQ, AWQ in SGLang, Q6_K, Q5_K_M and Q3_K_M files, GGUF models split into
+several files, several GPUs, models larger than 0.5B, and long runs. The commands above use the public server images; the results come
 from the versions in the table.

@@ -1,4 +1,4 @@
-"""What the adapters for servers (vLLM, SGLang) have in common. Everything a
+"""What the adapters for servers (vLLM, SGLang, llama.cpp) have in common. Everything a
 server sends is untrusted: whatever is wrong with it has to become an engine
 error, because an error of any other kind aborts the whole benchmark."""
 
@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from app.engines.base import InferenceEngine
+from app.engines.quantization_names import contradicts
 from app.engines.retry import call_with_retries, stream_errors
 from app.engines.types import (
     EngineConfig,
@@ -52,6 +53,8 @@ class RemoteEngine(InferenceEngine):
         self._endpoint_url = config.endpoint_url.rstrip("/")
         self._client: httpx.AsyncClient | None = None
         self._model_name = config.model_path or config.name
+        # Where the weights came from, if the server tells.
+        self._weights_path: str | None = None
 
     async def initialize(self) -> None:
         headers = {}
@@ -86,6 +89,17 @@ class RemoteEngine(InferenceEngine):
             raise EngineNotAvailableError(
                 f"The {self.label} server serves {', '.join(served) or 'no model'}, "
                 f"but this engine is configured for {wanted}"
+            )
+        self._check_label()
+
+    def _check_label(self) -> None:
+        """The method is a label that the user chose. Without this check, one
+        AWQ server would pass for FP16 and AWQ in the same comparison."""
+        method = self.config.quantization
+        if contradicts(method, self._model_name, self._weights_path):
+            raise EngineNotAvailableError(
+                f"The {self.label} server serves {self._weights_path or self._model_name}, "
+                f"which is not {str(method).upper()}. Start a server for each format"
             )
 
     async def _list_models(self, max_retries: int) -> list[str]:

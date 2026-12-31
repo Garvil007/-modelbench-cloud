@@ -122,8 +122,8 @@ An engine goes to the GPU worker when its `device` starts with `cuda`:
 Add it on the Settings page as an administrator, or send this to
 `POST /api/v1/engines`; see [the API documentation](api.md#adding-an-engine).
 
-Add `owner/model` to the worker's `ALLOWED_MODEL_IDS` as well. For a vLLM or
-SGLang server, set `endpoint_url` instead of `model_path`, and list its host in
+Add `owner/model` to the worker's `ALLOWED_MODEL_IDS` as well. For a vLLM,
+SGLang or llama.cpp server, set `endpoint_url` instead of `model_path`, and list its host in
 `ALLOWED_ENGINE_HOSTS`. If the server needs a key, store `env:ENGINE_API_KEY_VLLM`
 in `api_key` and set that variable on the worker.
 

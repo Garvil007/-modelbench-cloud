@@ -1,4 +1,4 @@
-"""What the vLLM and SGLang adapters make of a server that misbehaves. Every
+"""What the vLLM, SGLang and llama.cpp adapters make of a server that misbehaves. Every
 problem has to end as one failed request or one clear error, never as a crash
 of the whole run and never as a measurement."""
 
@@ -24,7 +24,7 @@ from app.engines import (
 )
 from app.tasks.inference import build_engine_config
 
-REMOTE = [EngineType.VLLM, EngineType.SGLANG]
+REMOTE = [EngineType.VLLM, EngineType.SGLANG, EngineType.LLAMACPP]
 WORKLOAD = Workload(prompt="hi", temperature=0.0, max_output_tokens=8, timeout_seconds=5)
 SECRET = "secret internals"
 
@@ -275,3 +275,27 @@ def test_zero_retries_means_no_retries() -> None:
     }
 
     assert build_engine_config(row).max_retries == 0
+
+
+@pytest.mark.parametrize(
+    ("root", "method", "is_refused"),
+    [
+        ("Qwen/Qwen2.5-0.5B-Instruct-AWQ", "fp16", True),
+        ("Qwen/Qwen2.5-0.5B-Instruct-AWQ", "awq", False),
+        ("Qwen/Qwen2.5-0.5B-Instruct", "fp16", False),
+    ],
+)
+async def test_a_label_that_the_server_contradicts_is_refused(
+    make_engine, root: str, method: str, is_refused: bool
+) -> None:
+    """Otherwise one AWQ server would be measured twice, once called FP16."""
+    body = {"data": [{"id": "alias", "root": root}]}
+    engine = await make_engine(
+        EngineType.VLLM, (200, json.dumps(body).encode()), quantization=method
+    )
+
+    if not is_refused:
+        await engine.load_model()
+        return
+    with pytest.raises(EngineNotAvailableError, match="AWQ, which is not FP16"):
+        await engine.load_model()

@@ -22,7 +22,7 @@ imitate users who arrive at random times.
 **Prompt.** The prompt repeats a short passage of the chosen type (general, coding,
 summarization) up to about the requested length. The length is estimated from words.
 The exact number of input tokens is reported afterwards if the engine reports it.
-For vLLM, and for Transformers models that have one, the model's chat template is added
+For vLLM and llama.cpp, and for Transformers models that have one, the model's chat template is added
 around it and counts as input. SGLang gets the plain text.
 
 **Output length.** `max_output_tokens` is a limit. A model may stop earlier, so two
@@ -72,7 +72,10 @@ says so. Throughput has the same accuracy as the token counts.
 - **One run is one sample.** Reports treat changes under 5% as similar, but the
   difference between two identical runs can be larger than that on some machines.
 - **Different hardware or engine versions.** They are recorded with the run.
-- **Batching.** vLLM and SGLang batch requests that arrive together. The Transformers
+- **Prompt caching.** A run repeats one prompt, and servers keep what they computed for it
+  unless that is turned off. Their time to first token is therefore lower than for new
+  prompts, and not comparable with Transformers, which computes the prompt each time.
+- **Batching.** vLLM, SGLang and llama.cpp batch requests that arrive together. The Transformers
   engine here runs each request in its own thread without batching, so they compete for
   the same device. It shows how a plain `generate()` call behaves, not a serving engine.
 - **Text streaming.** The Transformers engine passes text on in whole words. Its TTFT is

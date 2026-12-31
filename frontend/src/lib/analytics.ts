@@ -22,7 +22,21 @@ export type Filters = Partial<Record<FilterKey, string>>;
 export const UNSPECIFIED = "Not specified";
 export const SERIES_SLOTS = 8;
 
-const PRECISION_ORDER = ["FP32", "BF16", "FP16", "INT8", "INT4", "AWQ", "GPTQ"];
+const PRECISION_ORDER = [
+  "FP32",
+  "BF16",
+  "FP16",
+  "INT8",
+  "Q8_0",
+  "Q6_K",
+  "Q5_K_M",
+  "INT4",
+  "AWQ",
+  "GPTQ",
+  "Q4_K_M",
+  "Q3_K_M",
+  "Q2_K",
+];
 
 export type MetricKey =
   | "throughput_tokens_per_sec"
@@ -74,7 +88,10 @@ export function formatTick(metric: MetricKey): (value: number) => string {
     : METRICS[metric].format;
 }
 
-export function formatMetric(metric: MetricKey, value: number | null | undefined): string {
+export function formatMetric(
+  metric: MetricKey,
+  value: number | null | undefined
+): string {
   return value == null ? "—" : METRICS[metric].format(value);
 }
 
@@ -91,7 +108,9 @@ export function dimensionValue(run: AnalyticsRun, key: FilterKey): string {
 
 export function configLabel(run: AnalyticsRun): string {
   const parts = [run.model, run.engine];
-  return [...parts, ...(run.quantization ? [run.quantization.toUpperCase()] : [])].join(" · ");
+  return [...parts, ...(run.quantization ? [run.quantization.toUpperCase()] : [])].join(
+    " · "
+  );
 }
 
 export function applyFilters(runs: AnalyticsRun[], filters: Filters): AnalyticsRun[] {
@@ -161,7 +180,9 @@ export function trendSeries(
   groupBy: GroupBy,
   metric: MetricKey
 ): Series[] {
-  return buildSeries(runs, groupBy, metric, FILTER_KEYS, (run) => Date.parse(run.created_at));
+  return buildSeries(runs, groupBy, metric, FILTER_KEYS, (run) =>
+    Date.parse(run.created_at)
+  );
 }
 
 /** One line per setup measured at two or more concurrency levels. */

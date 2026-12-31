@@ -28,7 +28,7 @@ _NOTES = {
     EngineType.TRANSFORMERS: (
         "Loads the model in this process. FP32/FP16/BF16 are applied directly; "
         "INT8/INT4 require bitsandbytes + a CUDA device and are skipped "
-        "otherwise. AWQ/GPTQ are not supported by this adapter."
+        "otherwise. AWQ, GPTQ and GGUF models need a server that runs them."
     ),
     EngineType.VLLM: (
         "The format of a vLLM server is fixed when it starts. The method you "
@@ -39,6 +39,11 @@ _NOTES = {
         "The format of an SGLang server is fixed when it starts. The method you "
         "choose here is only a label for the results; it does not change the "
         "server. Load time, GPU memory and disk size are not measured."
+    ),
+    EngineType.LLAMACPP: (
+        "Runs GGUF files. Start llama-server without a model, so that it can switch "
+        "between the files it finds. A method without a matching file is skipped. "
+        "GPU memory is not measured."
     ),
 }
 

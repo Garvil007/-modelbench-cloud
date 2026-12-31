@@ -14,7 +14,7 @@ export function SetupNeeded({ workspace }: { workspace: Workspace }) {
       description={
         needsModel
           ? "A run measures one registered model on one inference engine."
-          : "An engine is what runs the model: Transformers in the worker, or a vLLM or SGLang server."
+          : "An engine is what runs the model: Transformers in the worker, or a vLLM, SGLang or llama.cpp server."
       }
       action={
         <Button

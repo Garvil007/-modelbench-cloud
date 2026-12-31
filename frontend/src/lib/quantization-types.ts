@@ -5,7 +5,19 @@ import type {
 } from "@/lib/benchmark-types";
 
 export type QuantizationMethod =
-  "fp32" | "fp16" | "bf16" | "int8" | "int4" | "awq" | "gptq";
+  | "fp32"
+  | "fp16"
+  | "bf16"
+  | "int8"
+  | "int4"
+  | "awq"
+  | "gptq"
+  | "q8_0"
+  | "q6_k"
+  | "q5_k_m"
+  | "q4_k_m"
+  | "q3_k_m"
+  | "q2_k";
 
 export const QUANTIZATION_METHOD_LABELS: Record<QuantizationMethod, string> = {
   fp32: "FP32",
@@ -15,6 +27,12 @@ export const QUANTIZATION_METHOD_LABELS: Record<QuantizationMethod, string> = {
   int4: "INT4",
   awq: "AWQ",
   gptq: "GPTQ",
+  q8_0: "GGUF Q8_0",
+  q6_k: "GGUF Q6_K",
+  q5_k_m: "GGUF Q5_K_M",
+  q4_k_m: "GGUF Q4_K_M",
+  q3_k_m: "GGUF Q3_K_M",
+  q2_k: "GGUF Q2_K",
 };
 
 export function methodLabel(method: string): string {
