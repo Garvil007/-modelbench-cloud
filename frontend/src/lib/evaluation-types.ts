@@ -87,6 +87,8 @@ export interface EvaluationRun extends EvaluationRunCreate {
   current_phase: "generating" | "scoring" | "judging" | null;
   total_examples: number;
   completed_examples: number;
+  /** Above 1 if another worker continued the run after its worker had stopped. */
+  attempt: number;
   error_message: string | null;
   environment: EvaluationEnvironment | null;
   summary: EvaluationSummary | null;

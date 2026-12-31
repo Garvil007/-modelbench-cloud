@@ -9,9 +9,10 @@ from collections.abc import AsyncIterator
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
-from app.api.v1 import benchmarks, inference, load_tests, quantization
+from app.api.v1 import benchmarks, load_tests, quantization
 from app.crud import crud
 from app.main import app
+from app.services import dispatch
 
 HUGE = 10**22
 
@@ -35,7 +36,6 @@ def no_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
     for module in (benchmarks, load_tests, quantization):
         monkeypatch.setattr(module, "dispatch_job", skip)
         monkeypatch.setattr(module, "dispatch_options", options)
-    monkeypatch.setattr(benchmarks.celery_client.control, "revoke", lambda *a, **k: None)
 
 
 def _model(**fields: object) -> dict:
@@ -194,7 +194,7 @@ async def test_playground_reports_an_unreachable_queue(
         raise ConnectionError("redis is down")
 
     payload = await _run_payload(client)
-    monkeypatch.setattr(inference.celery_client, "send_task", refuse)
+    monkeypatch.setattr(dispatch.celery_client, "send_task", refuse)
     response = await client.post(
         "inference/generate",
         json={

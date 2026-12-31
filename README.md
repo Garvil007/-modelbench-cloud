@@ -179,11 +179,12 @@ Render. Steps, security notes and checks: [docs/deployment.md](docs/deployment.m
 
 ## Limitations
 
-- vLLM and SGLang are tested against simulated servers, not against real installations.
+- CI tests vLLM and SGLang against simulated servers. The checks against real ones run by
+  hand, with one small model; see [docs/testing.md](docs/testing.md) for what they covered.
 - The Transformers engine does not batch requests. It shows how a model runs, not what a
   serving engine reaches.
-- One worker runs one job at a time. A run whose worker stops is marked as failed, not
-  continued.
+- One worker runs one job at a time. Another worker continues a load test,
+  comparison or evaluation whose worker stopped; a single benchmark fails instead.
 - Workloads are closed loops with one repeated prompt. There is no arrival rate and no
   replay of real traffic.
 - Every signed-in user sees all results. There are no teams or private projects.

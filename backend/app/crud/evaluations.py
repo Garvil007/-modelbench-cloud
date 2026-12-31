@@ -1,5 +1,6 @@
 import uuid
 
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import Select, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +25,8 @@ from app.services.evaluation_dataset import parse_jsonl
 
 
 async def create_dataset(db: AsyncSession, payload: EvaluationDatasetCreate) -> EvaluationDataset:
-    parsed = parse_jsonl(payload.jsonl)
+    # A large file takes seconds, during which no other request could be answered.
+    parsed = await run_in_threadpool(parse_jsonl, payload.jsonl)
     dataset = EvaluationDataset(
         id=uuid.uuid4(),
         name=payload.name.strip(),

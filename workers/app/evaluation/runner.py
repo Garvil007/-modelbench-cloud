@@ -88,19 +88,26 @@ async def generate_responses(
     examples: list[EvalExample],
     settings: EvalSettings,
     *,
+    on_ready: Callable[[dict], None] | None = None,
     on_response: Callable[[GeneratedResponse], None],
     should_cancel: Callable[[], bool],
 ) -> tuple[dict, ResourceUsage]:
     """Runs every example in dataset order, one request at a time, so latency
     reflects the engine rather than queueing. Hands each response to
-    `on_response` immediately so finished work survives a later failure."""
+    `on_response` immediately so finished work survives a later failure.
+    `on_ready` is told what is about to serve the run and may raise to stop it."""
     adapter = create_engine(config)
     try:
         await adapter.initialize()
         await adapter.load_model()
-        await adapter.generate(
-            GenerationRequest(prompt=WARMUP_PROMPT, max_tokens=WARMUP_MAX_TOKENS, temperature=0.0)
-        )
+        if on_ready:
+            on_ready(describe_engine(adapter, config))
+        if examples:
+            await adapter.generate(
+                GenerationRequest(
+                    prompt=WARMUP_PROMPT, max_tokens=WARMUP_MAX_TOKENS, temperature=0.0
+                )
+            )
         for example in examples:
             if should_cancel():
                 break

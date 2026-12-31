@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import limit_jobs
-from app.core.celery_client import celery_client
 from app.crud import crud
 from app.db.session import get_db
 from app.models.enums import JobStatus
@@ -63,8 +62,6 @@ async def cancel_benchmark(
     job_id: uuid.UUID, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[BenchmarkJobRead]:
     job = await crud.cancel_benchmark_job(db, job_id)
-    # The worker also checks the status itself; this only spares it the message.
-    celery_client.control.revoke(str(job.id), terminate=False)
     return ApiEnvelope(success=True, data=BenchmarkJobRead.model_validate(job))
 
 

@@ -8,7 +8,8 @@ from sqlalchemy import text
 
 from app.celery_app import celery_app
 from app.core.config import get_worker_settings
-from app.db import engine
+from app.db import engine, retry_database
+from app.engines import EngineConfig, ResourceUsage
 from app.evaluation.embedding import (
     Embedder,
     EmbedderUnavailableError,
@@ -20,13 +21,27 @@ from app.evaluation.metrics import SCORER_VERSION, score_response
 from app.evaluation.runner import generate_responses, judge_responses
 from app.evaluation.summary import summarize
 from app.evaluation.types import EvalExample, EvalSettings, GeneratedResponse, ScoredResponse
+from app.services.run_claims import RunClaim, claim_run
 from app.tasks.benchmarks import _load_engine_row, _now, hardware_metadata
 from app.tasks.inference import build_engine_config
 
 logger = logging.getLogger("app.evaluations")
 
-# Any other status means the run was cancelled or this is a redelivered task.
-STARTABLE_STATUSES = {"pending", "queued"}
+# If one of these changed while the run was interrupted, the responses before and
+# after come from different setups and must not be averaged.
+SAME_SETUP_KEYS = (
+    "engine_type",
+    "served_model",
+    "device",
+    "dtype",
+    "prompt_format",
+    "seed_applied",
+    "quantization_applied",
+)
+
+
+class SetupChangedError(Exception):
+    """An interrupted run cannot be continued with a different model or setup."""
 
 
 @dataclass(frozen=True)
@@ -77,64 +92,87 @@ def _load_examples(dataset_id: str) -> list[EvalExample]:
         ]
 
 
-def _is_cancelled(run_id: str) -> bool:
+def _load_responses(run_id: str) -> dict[str, GeneratedResponse]:
+    """What an earlier worker already generated for this run, by example."""
     with engine.connect() as conn:
-        status = conn.execute(
-            text("SELECT status FROM evaluation_runs WHERE id = :id"), {"id": run_id}
-        ).scalar_one_or_none()
-    return status in (None, "cancelled")
-
-
-def _update_run(run_id: str, **columns: object) -> None:
-    """Never overwrites a cancellation that landed while the run was working."""
-    assignments = ", ".join(f"{name} = :{name}" for name in columns)
-    with engine.begin() as conn:
-        conn.execute(
+        rows = conn.execute(
             text(
-                f"UPDATE evaluation_runs SET {assignments}, updated_at = now() "
-                "WHERE id = :id AND status <> 'cancelled'"
+                "SELECT example_id, position, response_text, latency_ms, tokens_generated, "
+                "finish_reason, extra_samples, error FROM evaluation_responses WHERE run_id = :id"
             ),
-            {**columns, "id": run_id},
-        )
+            {"id": run_id},
+        ).mappings()
+        return {
+            str(row["example_id"]): GeneratedResponse(
+                example_id=str(row["example_id"]),
+                position=row["position"],
+                text=row["response_text"],
+                latency_ms=row["latency_ms"],
+                tokens_generated=row["tokens_generated"],
+                finish_reason=row["finish_reason"],
+                extra_samples=row["extra_samples"],
+                error=row["error"],
+            )
+            for row in rows
+        }
 
 
-def _save_response(run_id: str, generated: GeneratedResponse) -> None:
-    with engine.begin() as conn:
-        conn.execute(
+def _load_verdicts(run_id: str) -> dict[str, dict]:
+    with engine.connect() as conn:
+        rows = conn.execute(
             text(
-                """
-                INSERT INTO evaluation_responses (
-                    id, run_id, example_id, position, response_text, extra_samples,
-                    latency_ms, tokens_generated, finish_reason, error, outcome,
-                    failure_reasons, metrics
-                ) VALUES (
-                    :id, :run_id, :example_id, :position, :text, CAST(:samples AS JSONB),
-                    :latency_ms, :tokens, :finish_reason, :error, :outcome,
-                    '[]'::jsonb, '{}'::jsonb
-                )
-                """
-            ),
-            {
-                "id": str(uuid.uuid4()),
-                "run_id": run_id,
-                "example_id": generated.example_id,
-                "position": generated.position,
-                "text": _clean(generated.text),
-                "samples": _json(generated.extra_samples),
-                "latency_ms": generated.latency_ms,
-                "tokens": generated.tokens_generated,
-                "finish_reason": generated.finish_reason,
-                "error": _clean(generated.error),
-                "outcome": "error" if generated.error else "unscored",
-            },
-        )
-        conn.execute(
-            text(
-                "UPDATE evaluation_runs SET completed_examples = completed_examples + 1 "
-                "WHERE id = :id"
+                "SELECT example_id, judge FROM evaluation_responses "
+                "WHERE run_id = :id AND judge IS NOT NULL"
             ),
             {"id": run_id},
         )
+        return {str(example_id): judge for example_id, judge in rows}
+
+
+_INSERT_RESPONSE = text(
+    """
+    INSERT INTO evaluation_responses (
+        id, run_id, example_id, position, response_text, extra_samples,
+        latency_ms, tokens_generated, finish_reason, error, outcome,
+        failure_reasons, metrics
+    ) VALUES (
+        :id, :run_id, :example_id, :position, :text, CAST(:samples AS JSONB),
+        :latency_ms, :tokens, :finish_reason, :error, :outcome,
+        '[]'::jsonb, '{}'::jsonb
+    )
+    ON CONFLICT ON CONSTRAINT uq_evaluation_responses_run_example DO NOTHING
+    """
+)
+
+
+def _save_response(run_id: str, generated: GeneratedResponse) -> None:
+    values = {
+        "id": str(uuid.uuid4()),
+        "run_id": run_id,
+        "example_id": generated.example_id,
+        "position": generated.position,
+        "text": _clean(generated.text),
+        "samples": _json(generated.extra_samples),
+        "latency_ms": generated.latency_ms,
+        "tokens": generated.tokens_generated,
+        "finish_reason": generated.finish_reason,
+        "error": _clean(generated.error),
+        "outcome": "error" if generated.error else "unscored",
+    }
+
+    def write() -> None:
+        with engine.begin() as conn:
+            if conn.execute(_INSERT_RESPONSE, values).rowcount == 0:
+                return
+            conn.execute(
+                text(
+                    "UPDATE evaluation_runs SET completed_examples = completed_examples + 1 "
+                    "WHERE id = :id"
+                ),
+                {"id": run_id},
+            )
+
+    retry_database(write)
 
 
 def _save_scores(run_id: str, items: list[_ScoredExample]) -> None:
@@ -211,11 +249,13 @@ def _score(run: dict, items: list[_ScoredExample]) -> tuple[list[_ScoredExample]
     return _add_semantic_similarity(items, embedder), {"status": "ok", **embedder.describe()}
 
 
-def _judge(run: dict, items: list[_ScoredExample]) -> tuple[list[_ScoredExample], dict]:
+def _judge(
+    claim: RunClaim, run: dict, items: list[_ScoredExample]
+) -> tuple[list[_ScoredExample], dict]:
     if run["judge_engine_id"] is None:
         return items, {"status": "disabled"}
-    run_id = str(run["id"])
-    verdicts: dict[str, dict] = {}
+    run_id = claim.run_id
+    verdicts = _load_verdicts(run_id)
 
     def on_verdict(example_id: str, verdict: JudgeVerdict) -> None:
         _save_verdict(run_id, example_id, verdict)
@@ -228,9 +268,13 @@ def _judge(run: dict, items: list[_ScoredExample]) -> tuple[list[_ScoredExample]
         description = asyncio.run(
             judge_responses(
                 build_engine_config(judge_row),
-                [(i.example, i.generated.text) for i in items if i.generated.text is not None],
+                [
+                    (i.example, i.generated.text)
+                    for i in items
+                    if i.generated.text is not None and i.example.id not in verdicts
+                ],
                 on_verdict=on_verdict,
-                should_cancel=lambda: _is_cancelled(run_id),
+                should_cancel=lambda: not claim.is_active(),
             )
         )
     except Exception as exc:
@@ -256,23 +300,35 @@ def _summary_rows(items: list[_ScoredExample]) -> list[dict]:
     ]
 
 
-def _execute(run: dict) -> None:
-    run_id = str(run["id"])
-    engine_row = _load_engine_row(str(run["inference_engine_id"]))
-    if engine_row is None:
-        raise LookupError("Inference engine not found")
-    config = build_engine_config(engine_row, quantization=run["quantization"])
-    examples = _load_examples(str(run["dataset_id"]))
-    generated: list[GeneratedResponse] = []
+def _describe_changes(before: dict, now: dict) -> str | None:
+    changed = [key for key in SAME_SETUP_KEYS if before.get(key) != now.get(key)]
+    if not changed:
+        return None
+    details = ", ".join(f"{key} was {before.get(key)} and is {now.get(key)}" for key in changed)
+    return f"The run was interrupted and cannot continue with a different setup: {details}"
+
+
+def _generate(
+    claim: RunClaim, run: dict, config: EngineConfig, examples: list[EvalExample]
+) -> tuple[list[GeneratedResponse], dict, ResourceUsage]:
+    """Generates what is still missing. Each response is saved at once, so a run
+    whose worker died continues with the next example."""
+    responses = _load_responses(claim.run_id)
+
+    def on_ready(environment: dict) -> None:
+        problem = _describe_changes(run["environment"] or {}, environment) if responses else None
+        if problem:
+            raise SetupChangedError(problem)
+        claim.update(environment=_json(environment))
 
     def on_response(response: GeneratedResponse) -> None:
-        _save_response(run_id, response)
-        generated.append(response)
+        _save_response(claim.run_id, response)
+        responses[response.example_id] = response
 
     environment, usage = asyncio.run(
         generate_responses(
             config,
-            examples,
+            [example for example in examples if example.id not in responses],
             EvalSettings(
                 temperature=run["temperature"],
                 top_p=run["top_p"],
@@ -280,28 +336,40 @@ def _execute(run: dict) -> None:
                 seed=run["seed"],
                 consistency_samples=run["consistency_samples"],
             ),
+            on_ready=on_ready,
             on_response=on_response,
-            should_cancel=lambda: _is_cancelled(run_id),
+            should_cancel=lambda: not claim.is_active(),
         )
     )
-    if _is_cancelled(run_id):
+    in_order = [responses[example.id] for example in examples if example.id in responses]
+    return in_order, environment, usage
+
+
+def _execute(claim: RunClaim, run: dict) -> None:
+    engine_row = _load_engine_row(str(run["inference_engine_id"]))
+    if engine_row is None:
+        raise LookupError("Inference engine not found")
+    config = build_engine_config(engine_row, quantization=run["quantization"])
+    examples = _load_examples(str(run["dataset_id"]))
+    generated, environment, usage = _generate(claim, run, config, examples)
+    if not claim.update(current_phase="scoring"):
         return
 
-    _update_run(run_id, current_phase="scoring")
     items = [
         _ScoredExample(example, response, score_response(example, response))
         for example, response in zip(examples, generated, strict=True)
     ]
     items, embedding = _score(run, items)
-    _save_scores(run_id, items)
+    if not claim.is_active():
+        return
+    _save_scores(claim.run_id, items)
 
     if run["judge_engine_id"] is not None:
-        _update_run(run_id, current_phase="judging")
-    items, judge = _judge(run, items)
+        claim.update(current_phase="judging")
+    items, judge = _judge(claim, run, items)
 
     all_errored = all(response.error for response in generated)
-    _update_run(
-        run_id,
+    claim.update(
         status="failed" if all_errored else "completed",
         error_message=(
             f"Every example failed. First error: {generated[0].error}"[:1000]
@@ -318,6 +386,8 @@ def _execute(run: dict) -> None:
                 "embedding": embedding,
                 "judge": judge,
                 "hardware": hardware_metadata(config, usage),
+                # Above 1 if the run was interrupted and continued.
+                "attempts": claim.attempt,
             }
         ),
     )
@@ -327,16 +397,18 @@ def _execute(run: dict) -> None:
 def run_evaluation(self, run_id: str) -> None:
     """Generates and saves a response for every dataset example, then scores
     them. See docs/quality-evaluation.md for what each metric means."""
-    run = _load_run(run_id)
-    if run is None or run["status"] not in STARTABLE_STATUSES:
+    claim = claim_run("evaluation_runs", run_id)
+    if claim is None:
         return
-    _update_run(run_id, status="running", current_phase="generating", started_at=_now())
     try:
-        _execute(run)
+        claim.update(current_phase="generating")
+        run = _load_run(run_id)
+        if run is None:
+            return
+        _execute(claim, run)
     except Exception as exc:
         logger.exception("Evaluation run %s failed", run_id)
-        _update_run(
-            run_id,
+        claim.update(
             status="failed",
             error_message=f"{type(exc).__name__}: {exc}"[:1000],
             current_phase=None,

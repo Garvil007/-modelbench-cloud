@@ -5,7 +5,6 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select
 
-from app.api.v1 import evaluations as evaluations_api
 from app.db.session import AsyncSessionLocal
 from app.main import app
 from app.models import (
@@ -18,6 +17,7 @@ from app.models import (
     JobStatus,
     ModelEntry,
 )
+from app.services import dispatch
 
 PREFIX = "pytest-eval-"
 JSONL = "\n".join(
@@ -44,9 +44,9 @@ def dispatched(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     """Records dispatches so no live worker picks up these test runs."""
     calls: list[tuple] = []
     monkeypatch.setattr(
-        evaluations_api.celery_client,
+        dispatch.celery_client,
         "send_task",
-        lambda name, args, ignore_result: calls.append((name, args)),
+        lambda name, args, task_id, ignore_result: calls.append((name, args)),
     )
     return calls
 
@@ -173,7 +173,7 @@ async def test_run_is_marked_failed_when_the_queue_is_down(
     def refuse(*args: object, **kwargs: object) -> None:
         raise ConnectionError("redis down")
 
-    monkeypatch.setattr(evaluations_api.celery_client, "send_task", refuse)
+    monkeypatch.setattr(dispatch.celery_client, "send_task", refuse)
     dataset = await create_dataset(client)
 
     response = await client.post(

@@ -15,7 +15,7 @@ from app.engines import (
     InferenceEngine,
     create_engine,
 )
-from app.engines.types import LoadMetrics, ResourceUsage
+from app.engines.types import LoadMetrics, ModelInfo, ResourceUsage
 
 logger = logging.getLogger("app.benchmark")
 
@@ -31,6 +31,7 @@ class QuantizationRunResult:
     resource_usage: ResourceUsage = field(default_factory=ResourceUsage)
     load_metrics: LoadMetrics = field(default_factory=LoadMetrics)
     quality: QualityEvalOutcome | None = None
+    model: ModelInfo | None = None
 
 
 async def _run_quality_eval(adapter: InferenceEngine) -> QualityEvalOutcome:
@@ -113,6 +114,7 @@ async def run_quantization_benchmark(
             resource_usage=resource_usage,
             load_metrics=load_metrics,
             quality=quality,
+            model=adapter.get_model_info(),
         )
     finally:
         if adapter is not None:

@@ -214,6 +214,9 @@ class LoadTest(UUIDPKMixin, TimestampMixin, Base):
         index=True,
     )
     error_message: Mapped[str | None] = mapped_column(Text)
+    # How often a worker started this run. A worker may only write to a run while
+    # this still is the number it started with.
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -278,6 +281,9 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
     )
     celery_task_id: Mapped[str | None] = mapped_column(String(255), index=True)
     error_message: Mapped[str | None] = mapped_column(Text)
+    # How often a worker started this run. A worker may only write to a run while
+    # this still is the number it started with.
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
     started_at: Mapped[datetime | None] = mapped_column()
     completed_at: Mapped[datetime | None] = mapped_column()
@@ -416,6 +422,9 @@ class QuantizationComparison(UUIDPKMixin, TimestampMixin, Base):
         index=True,
     )
     error_message: Mapped[str | None] = mapped_column(Text)
+    # How often a worker started this run. A worker may only write to a run while
+    # this still is the number it started with.
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

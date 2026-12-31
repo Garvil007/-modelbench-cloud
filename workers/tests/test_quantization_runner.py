@@ -5,7 +5,7 @@ import pytest
 from app.benchmark import quantization_runner, runner
 from app.benchmark.quality_eval import QUALITY_EVAL_SET, score_quality
 from app.engines import EngineConfig, EngineGenerationError, EngineNotAvailableError, EngineType
-from app.engines.types import GenerationResult, LoadMetrics, ResourceUsage
+from app.engines.types import GenerationResult, LoadMetrics, ModelInfo, ResourceUsage
 
 CONFIG = EngineConfig(engine_type=EngineType.TRANSFORMERS, name="fake", model_path="fake")
 ANSWERS = ["Paris", "19", "blue", "H2O", "seven"]
@@ -34,6 +34,9 @@ class _FakeEngine:
             raise self.generate_error
         prompts = [item["prompt"] for item in QUALITY_EVAL_SET]
         return GenerationResult(ANSWERS[prompts.index(request.prompt)], 1, "stop", 1.0)
+
+    def get_model_info(self):
+        return ModelInfo(name="fake", engine_type=EngineType.TRANSFORMERS)
 
     async def get_resource_usage(self):
         return ResourceUsage()

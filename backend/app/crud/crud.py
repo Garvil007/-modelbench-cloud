@@ -1,12 +1,13 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import desc, func, select, update
+from sqlalchemy import ColumnElement, Float, Integer, Select, cast, desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.enums import TERMINAL_STATUSES, JobStatus, ModelSource
+from app.models.evaluation_tables import EvaluationRun
 from app.models.tables import (
     BenchmarkJob,
     GpuDevice,
@@ -22,6 +23,9 @@ from app.schemas.huggingface import HFModelDetail
 from app.schemas.load_tests import LoadTestCreate
 from app.schemas.models import ModelCreate
 from app.schemas.quantization import QuantizationComparisonCreate
+
+# More points than this are not visible in a chart.
+MAX_CHART_SAMPLES = 500
 
 
 async def list_models(db: AsyncSession, skip: int, limit: int) -> list[ModelEntry]:
@@ -202,18 +206,35 @@ async def get_gpu_peak_metrics(db: AsyncSession, device_id: uuid.UUID) -> dict:
     }
 
 
-async def get_gpu_history(
-    db: AsyncSession, device_id: uuid.UUID, since: datetime, limit: int = 500
-) -> list[GpuMonitoringSample]:
-    result = await db.execute(
-        select(GpuMonitoringSample)
-        .where(
-            GpuMonitoringSample.gpu_device_id == device_id, GpuMonitoringSample.recorded_at >= since
+def _thinned_out(*conditions: ColumnElement[bool]) -> Select:
+    """Samples in order, at most MAX_CHART_SAMPLES of them, evenly spread. A
+    plain LIMIT would cut off one end of the time range. The newest sample is
+    always included."""
+    numbered = (
+        select(
+            GpuMonitoringSample,
+            func.row_number().over(order_by=desc(GpuMonitoringSample.recorded_at)).label("place"),
+            func.count().over().label("total"),
         )
-        .order_by(GpuMonitoringSample.recorded_at)
-        .limit(limit)
+        .where(*conditions)
+        .subquery()
     )
-    return list(result.scalars().all())
+    sample = aliased(GpuMonitoringSample, numbered)
+    step = func.ceil(cast(numbered.c.total, Float) / MAX_CHART_SAMPLES)
+    return (
+        select(sample)
+        .where((numbered.c.place - 1) % cast(step, Integer) == 0)
+        .order_by(sample.recorded_at)
+    )
+
+
+async def get_gpu_history(
+    db: AsyncSession, device_id: uuid.UUID, since: datetime
+) -> list[GpuMonitoringSample]:
+    query = _thinned_out(
+        GpuMonitoringSample.gpu_device_id == device_id, GpuMonitoringSample.recorded_at >= since
+    )
+    return list((await db.scalars(query)).all())
 
 
 async def get_latest_cpu_sample(db: AsyncSession) -> GpuMonitoringSample | None:
@@ -248,12 +269,8 @@ async def get_gpu_monitor_status(db: AsyncSession) -> dict:
 
 async def get_job_resource_usage(db: AsyncSession, job_id: uuid.UUID) -> list[GpuMonitoringSample]:
     await get_benchmark_job(db, job_id)
-    result = await db.execute(
-        select(GpuMonitoringSample)
-        .where(GpuMonitoringSample.benchmark_job_id == job_id)
-        .order_by(GpuMonitoringSample.recorded_at)
-    )
-    return list(result.scalars().all())
+    query = _thinned_out(GpuMonitoringSample.benchmark_job_id == job_id)
+    return list((await db.scalars(query)).all())
 
 
 async def get_job_peak_metrics(db: AsyncSession, job_id: uuid.UUID) -> dict:
@@ -303,12 +320,19 @@ async def get_benchmark_job(db: AsyncSession, job_id: uuid.UUID) -> BenchmarkJob
     return job
 
 
-async def fail_job(
-    db: AsyncSession, job: BenchmarkJob | LoadTest | QuantizationComparison, error: str
+async def fail_queued_run(
+    db: AsyncSession,
+    run: BenchmarkJob | LoadTest | QuantizationComparison | EvaluationRun,
+    error: str,
 ) -> None:
-    job.status = JobStatus.FAILED
-    job.error_message = error
-    job.completed_at = datetime.now(UTC)
+    """Only while it is still queued: a message that was reported as not sent
+    can have arrived after all, and then the worker's status counts."""
+    table = type(run)
+    await db.execute(
+        update(table)
+        .where(table.id == run.id, table.status == JobStatus.QUEUED)
+        .values(status=JobStatus.FAILED, error_message=error, completed_at=func.now())
+    )
     await db.commit()
 
 

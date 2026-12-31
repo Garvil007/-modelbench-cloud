@@ -293,3 +293,62 @@ def test_task_records_why_an_unreachable_engine_failed(seeded_run) -> None:
     assert run["status"] == "failed"
     assert run["error_message"].startswith("EngineConnectionError")
     assert responses == []
+
+
+class WorkerDied(BaseException):
+    """Not an Exception, so the task cannot handle it, like a killed process."""
+
+
+def _interrupt_after(run_id: str, responses: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    save = evaluations._save_response
+    saved: list[str] = []
+
+    def die(run: str, generated) -> None:
+        if len(saved) == responses:
+            raise WorkerDied
+        save(run, generated)
+        saved.append(generated.example_id)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(evaluations, "_save_response", die)
+        with pytest.raises(WorkerDied):
+            evaluations.run_evaluation(run_id)
+    with evaluations.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE evaluation_runs SET status = 'queued' WHERE id = :id"), {"id": run_id}
+        )
+
+
+def test_an_interrupted_run_continues_with_the_next_example(seeded_run, monkeypatch) -> None:
+    monkeypatch.setattr(evaluations, "FastEmbedEmbedder", _no_embedder)
+    _interrupt_after(seeded_run, 2, monkeypatch)
+    before = _fetch(seeded_run)[1]
+    _MockVLLMHandler.requests = []
+
+    evaluations.run_evaluation(seeded_run)
+
+    run, responses = _fetch(seeded_run)
+    assert (run["status"], run["attempt"]) == ("completed", 2), run["error_message"]
+    assert run["completed_examples"] == 5
+    assert run["environment"]["attempts"] == 2
+    assert [r["outcome"] for r in responses] == ["passed", "failed", "passed", "unscored", "error"]
+    assert [r["id"] for r in responses[:2]] == [r["id"] for r in before]
+    prompts = [r["messages"][0]["content"] for r in _MockVLLMHandler.requests]
+    assert not {"capital", "sum"} & set(prompts)
+
+
+def test_an_interrupted_run_does_not_continue_with_another_model(seeded_run, monkeypatch) -> None:
+    """Averaging the answers of two models would describe neither of them."""
+    monkeypatch.setattr(evaluations, "FastEmbedEmbedder", _no_embedder)
+    _interrupt_after(seeded_run, 2, monkeypatch)
+    monkeypatch.setattr(
+        _MockVLLMHandler, "do_GET", lambda self: self._reply(200, {"data": [{"id": "other"}]})
+    )
+
+    evaluations.run_evaluation(seeded_run)
+
+    run, responses = _fetch(seeded_run)
+    assert run["status"] == "failed"
+    assert "served_model was mock-model and is other" in run["error_message"]
+    assert run["summary"] is None
+    assert len(responses) == 2

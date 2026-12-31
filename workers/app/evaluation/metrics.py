@@ -19,7 +19,10 @@ from jsonschema.exceptions import SchemaError, best_match
 from referencing import Registry
 from referencing.exceptions import Unresolvable
 
+from app.evaluation.time_limit import CheckTimeoutError, time_limit
 from app.evaluation.types import EvalExample, GeneratedResponse, ScoredResponse
+
+SCHEMA_CHECK_SECONDS = 5
 
 SCORER_VERSION = "1"
 
@@ -131,7 +134,10 @@ def check_structure(response: str, metadata: dict) -> tuple[bool | None, str | N
         Draft202012Validator.check_schema(schema)
         # An explicit empty registry stops jsonschema from fetching remote $refs.
         validator = Draft202012Validator(schema, registry=Registry())
-        error = best_match(validator.iter_errors(parsed))
+        with time_limit(SCHEMA_CHECK_SECONDS):
+            error = best_match(validator.iter_errors(parsed))
+    except CheckTimeoutError:
+        return None, "Could not check json_schema: it took too long, probably a costly pattern"
     except (SchemaError, Unresolvable, RecursionError) as exc:
         return None, f"Could not check json_schema: {exc}"[:500]
     if error is None:

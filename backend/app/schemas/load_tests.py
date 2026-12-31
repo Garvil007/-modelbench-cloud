@@ -53,6 +53,8 @@ class LoadTestRead(BaseModel):
     prompt_dataset: str
     current_concurrency: int | None
     status: JobStatus
+    # Above 1 if another worker continued the run after its worker had stopped.
+    attempt: int
     error_message: str | None
     created_at: datetime
     started_at: datetime | None

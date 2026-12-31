@@ -193,3 +193,6 @@ def downgrade() -> None:
     op.drop_table('gpu_devices')
     op.drop_table('benchmark_configurations')
     # ### end Alembic commands ###
+    # Not dropped with their tables; left behind, they break the next upgrade.
+    sa.Enum(name='job_status').drop(op.get_bind())
+    sa.Enum(name='user_role').drop(op.get_bind())

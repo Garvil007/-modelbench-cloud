@@ -29,7 +29,7 @@ curl http://localhost:8000/api/v1/health
 | Everyone is signed out | `JWT_SECRET` changed, or it differs between API instances. |
 | `429` on sign-in for everyone at once | All visitors appear as one address. Set `FORWARDED_ALLOW_IPS`; see [deployment](deployment.md#client-addresses-behind-a-proxy). |
 | Sign-in returns `503` | Redis is down. Sign-in is refused while attempts cannot be counted. |
-| `413` when uploading a dataset | The file exceeds `MAX_DATASET_REQUEST_BYTES`, or the host's proxy has a lower limit. |
+| `413` when uploading a dataset | The request exceeds `MAX_DATASET_REQUEST_BYTES`, or the host's proxy has a lower limit. |
 
 ## Jobs
 
@@ -40,7 +40,9 @@ curl http://localhost:8000/api/v1/health
 | `... is not in this worker's ALLOWED_MODEL_IDS` or `ALLOWED_ENGINE_HOSTS` | Add it to that worker's settings, if you trust it, and restart the worker. |
 | `The job queue is not reachable` | Redis is down. Nothing was started. Check `redis` in the health response. |
 | `ImportError` or a C compiler error with INT8 or INT4 | `bitsandbytes` needs the versions in `workers/requirements-transformers.txt` and a C compiler. The GPU image has both. |
-| `The worker stopped before this run finished` | The worker was stopped, restarted or killed, often for lack of memory. Start the run again. A connected worker reports this about two minutes after the stop; without one, the run stays "running" until a worker connects or you cancel it. |
+| `The worker stopped before this run finished` | The worker was stopped, restarted or killed, often for lack of memory. A single benchmark cannot be continued; use **Run again**. |
+| `The worker stopped 3 times before this run finished` | The run itself probably stops the worker, for example by using up its memory. Check the worker's log before you repeat it. |
+| A run whose worker stopped still says "running" | A connected worker continues or fails it within about two minutes. Without a worker it waits; you can cancel it. See [architecture](architecture.md#runs-whose-worker-stopped). |
 | First run is slow | The model is being downloaded. It is kept in the `models` volume. |
 | vLLM on the same machine is not reachable from the worker | Inside a container, `localhost` is the container. Use `http://host.docker.internal:PORT/v1`. |
 

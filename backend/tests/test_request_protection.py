@@ -9,6 +9,7 @@ from app.api.v1 import health as health_api
 from app.core import rate_limit
 from app.core.config import DEVELOPMENT_JWT_SECRET, Settings, get_settings
 from app.core.exceptions import RateLimitedError, UpstreamServiceError
+from app.core.security import create_access_token
 from app.main import app, create_app
 
 ORIGIN = get_settings().cors_origins[0]
@@ -65,8 +66,14 @@ async def test_oversized_body_without_a_length_is_refused(client: AsyncClient) -
 
 async def test_dataset_upload_has_its_own_larger_limit(client: AsyncClient) -> None:
     body = b"x" * (2 * 1024 * 1024)
+    token, _ = create_access_token(uuid.uuid4(), "x")
 
-    assert (await client.post("/api/v1/evaluation-datasets", content=body)).status_code == 422
+    async def upload(**headers: str) -> int:
+        url = "/api/v1/evaluation-datasets"
+        return (await client.post(url, content=body, headers=headers)).status_code
+
+    assert await upload(authorization=f"Bearer {token}") == 422
+    assert await upload() == 401
 
 
 async def test_unexpected_error_is_an_envelope_the_browser_can_read(

@@ -1,93 +1,24 @@
 """Needs a migrated database and is skipped when there isn't one."""
 
-import uuid
 from collections.abc import Callable
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import inspect, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import text
 
 from app.celery_app import _hold_lease, _release_lease
 from app.db import engine
 from app.services import lost_runs
-from app.services.lost_runs import LEASE_KEY, LOST_MESSAGE, LostRunFinder, RunLease
-
-
-class FakeRedis:
-    def __init__(self) -> None:
-        self.keys: set[str] = set()
-
-    def set(self, key: str, value: str, ex: int) -> None:
-        self.keys.add(key)
-
-    def exists(self, key: str) -> int:
-        return int(key in self.keys)
-
-
-@pytest.fixture
-def redis() -> FakeRedis:
-    return FakeRedis()
-
-
-def _has_database() -> bool:
-    try:
-        return inspect(engine).has_table("benchmark_jobs")
-    except OperationalError:
-        return False
-
-
-@pytest.fixture
-def add() -> Callable[..., str]:
-    """Inserts rows that satisfy the schema and removes them afterwards."""
-    if not _has_database():
-        pytest.skip("needs a migrated database")
-    ids = {"model": str(uuid.uuid4()), "engine": str(uuid.uuid4())}
-    with engine.begin() as conn:
-        conn.execute(
-            text(
-                "INSERT INTO models (id, name, provider, source, created_at, updated_at) "
-                "VALUES (:model, :model, 'test', 'manual', now(), now())"
-            ),
-            ids,
-        )
-        conn.execute(
-            text(
-                "INSERT INTO inference_engines (id, name, engine_type, dtype, device, "
-                "timeout_seconds, max_retries, is_active, is_demo, created_at, updated_at) VALUES "
-                "(:engine, :engine, 'vllm', 'auto', 'auto', 1, 0, true, false, now(), now())"
-            ),
-            ids,
-        )
-
-    def insert(table: str, status: str = "running", age: int = 600, **extra: object) -> str:
-        row_id = str(uuid.uuid4())
-        if table == "load_tests":
-            extra = {"concurrency_levels": "[1]", **extra}
-        else:
-            extra = {"batch_size": 1, "concurrency": 1, "completed_requests": 0, **extra}
-        columns = "".join(f", {name}" for name in extra)
-        values = "".join(f", :{name}" for name in extra)
-        with engine.begin() as conn:
-            conn.execute(
-                text(
-                    f"INSERT INTO {table} (id, model_id, inference_engine_id, input_tokens, "
-                    "output_tokens, num_requests, max_output_tokens, temperature, prompt_dataset, "
-                    f"status, created_at, updated_at, started_at{columns}) VALUES (:id, :model, "
-                    ":engine, 1, 1, 1, 1, 0, 'general', :status, now(), now(), "
-                    f"now() - make_interval(secs => :age){values})"
-                ),
-                {**ids, "id": row_id, "status": status, "age": age, **extra},
-            )
-        return row_id
-
-    yield insert
-
-    with engine.begin() as conn:
-        for table in ("benchmark_jobs", "load_tests"):
-            conn.execute(text(f"DELETE FROM {table} WHERE model_id = :model"), ids)
-        conn.execute(text("DELETE FROM inference_engines WHERE id = :engine"), ids)
-        conn.execute(text("DELETE FROM models WHERE id = :model"), ids)
+from app.services.lost_runs import (
+    GIVEN_UP_MESSAGE,
+    LEASE_KEY,
+    LOST_MESSAGE,
+    MAX_ATTEMPTS,
+    NEVER_STARTED_MESSAGE,
+    LostRunFinder,
+    RunLease,
+)
+from tests.conftest import FakeRedis
 
 
 def _read(table: str, row_id: str) -> tuple:
@@ -103,22 +34,156 @@ def _read(table: str, row_id: str) -> tuple:
         )
 
 
-@pytest.mark.parametrize("table", ["benchmark_jobs", "load_tests"])
-def test_a_run_without_a_worker_fails_on_the_second_check(
-    add: Callable[..., str], redis: FakeRedis, table: str
+@pytest.fixture
+def sent() -> list[tuple[str, str, str]]:
+    return []
+
+
+@pytest.fixture
+def finder(redis: FakeRedis, sent: list) -> LostRunFinder:
+    return LostRunFinder(redis, engine, lambda *run: sent.append(run))  # type: ignore[arg-type]
+
+
+def _check_twice(finder: LostRunFinder) -> None:
+    finder.check()
+    finder.check()
+
+
+def test_a_benchmark_without_a_worker_fails_on_the_second_check(
+    add: Callable[..., str], finder: LostRunFinder, sent: list
 ) -> None:
-    run_id = add(table)
-    finder = LostRunFinder(redis, engine)
+    """Its requests are one measurement, so it cannot continue halfway."""
+    run_id = add("benchmark_jobs")
 
     finder.check()
-    assert _read(table, run_id)[0] == "running"
+    assert _read("benchmark_jobs", run_id)[0] == "running"
     finder.check()
 
-    assert _read(table, run_id) == ("failed", LOST_MESSAGE, True)
+    assert _read("benchmark_jobs", run_id) == ("failed", LOST_MESSAGE, True)
+    assert sent == []
+
+
+@pytest.mark.parametrize(
+    ("table", "task"),
+    [("load_tests", "load_tests.run"), ("quantization_comparisons", "quantization.run")],
+)
+def test_a_sweep_without_a_worker_goes_back_to_the_queue_once(
+    add: Callable[..., str], finder: LostRunFinder, sent: list, table: str, task: str
+) -> None:
+    run_id = add(table, attempt=1)
+
+    _check_twice(finder)
+    finder.check()
+
+    assert _read(table, run_id) == ("queued", None, False)
+    assert sent == [(task, run_id, "celery")]
+
+
+def test_a_gpu_run_goes_back_to_the_gpu_queue(
+    add: Callable[..., str], finder: LostRunFinder, sent: list
+) -> None:
+    run_id = add("load_tests", attempt=1)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE inference_engines SET device = 'cuda:0' WHERE id = "
+                "(SELECT inference_engine_id FROM load_tests WHERE id = :id)"
+            ),
+            {"id": run_id},
+        )
+
+    _check_twice(finder)
+
+    assert sent == [("load_tests.run", run_id, "gpu")]
+
+
+def test_a_run_that_keeps_killing_its_worker_is_given_up(
+    add: Callable[..., str], finder: LostRunFinder, sent: list
+) -> None:
+    run_id = add("load_tests", attempt=MAX_ATTEMPTS)
+
+    _check_twice(finder)
+
+    assert _read("load_tests", run_id) == ("failed", GIVEN_UP_MESSAGE, True)
+    assert sent == []
+
+
+def test_a_cancellation_between_the_checks_wins(
+    add: Callable[..., str], finder: LostRunFinder, sent: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_id = add("load_tests", attempt=1)
+    recover = finder._recover
+
+    def cancel_first(run) -> None:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE load_tests SET status = 'cancelled' WHERE id = :id"), {"id": run_id}
+            )
+        recover(run)
+
+    monkeypatch.setattr(finder, "_recover", cancel_first)
+    _check_twice(finder)
+
+    assert _read("load_tests", run_id)[0] == "cancelled"
+    assert sent == []
+
+
+def _set_waiting_since(table: str, run_id: str, interval: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                f"UPDATE {table} SET created_at = now() - interval '{interval}', "
+                f"updated_at = now() - interval '{interval}' WHERE id = :id"
+            ),
+            {"id": run_id},
+        )
+
+
+def test_a_queued_run_whose_message_is_gone_is_sent_again(
+    add: Callable[..., str], finder: LostRunFinder, sent: list
+) -> None:
+    """Redis without persistence forgets its queues when it restarts."""
+    run_id = add("benchmark_jobs", status="queued")
+    _set_waiting_since("benchmark_jobs", run_id, "5 minutes")
+
+    _check_twice(finder)
+    finder.check()
+
+    assert _read("benchmark_jobs", run_id)[0] == "queued"
+    assert sent == [("benchmarks.run", run_id, "celery")]
+
+
+@pytest.mark.parametrize("place", ["queue", "unacked"])
+def test_a_queued_run_that_waits_its_turn_is_not_sent_again(
+    add: Callable[..., str], finder: LostRunFinder, redis: FakeRedis, sent: list, place: str
+) -> None:
+    run_id = add("benchmark_jobs", status="queued")
+    _set_waiting_since("benchmark_jobs", run_id, "5 minutes")
+    message = f'{{"headers": {{"id": "{run_id}"}}}}'.encode()
+    if place == "queue":
+        redis.queues["celery"] = [message]
+    else:
+        redis.unacked = [message]
+
+    _check_twice(finder)
+
+    assert sent == []
+
+
+def test_a_run_lost_in_the_queue_long_ago_fails_instead(
+    add: Callable[..., str], finder: LostRunFinder, sent: list
+) -> None:
+    run_id = add("benchmark_jobs", status="queued")
+    _set_waiting_since("benchmark_jobs", run_id, "3 days")
+
+    _check_twice(finder)
+
+    assert _read("benchmark_jobs", run_id) == ("failed", NEVER_STARTED_MESSAGE, True)
+    assert sent == []
 
 
 def test_healthy_new_and_queued_runs_are_left_alone(
-    add: Callable[..., str], redis: FakeRedis
+    add: Callable[..., str], redis: FakeRedis, finder: LostRunFinder, sent: list
 ) -> None:
     healthy, new, queued = (
         add("benchmark_jobs"),
@@ -126,21 +191,19 @@ def test_healthy_new_and_queued_runs_are_left_alone(
         add("benchmark_jobs", status="queued"),
     )
     redis.keys.add(LEASE_KEY.format(run_id=healthy))
-    finder = LostRunFinder(redis, engine)
 
-    finder.check()
-    finder.check()
+    _check_twice(finder)
 
     states = [_read("benchmark_jobs", i)[0] for i in (healthy, new, queued)]
     assert states == ["running", "running", "queued"]
+    assert sent == []
 
 
 def test_a_lease_that_returns_clears_the_suspicion(
-    add: Callable[..., str], redis: FakeRedis
+    add: Callable[..., str], redis: FakeRedis, finder: LostRunFinder
 ) -> None:
     run_id = add("benchmark_jobs")
     key = LEASE_KEY.format(run_id=run_id)
-    finder = LostRunFinder(redis, engine)
 
     finder.check()
     redis.keys.add(key)
@@ -152,7 +215,7 @@ def test_a_lease_that_returns_clears_the_suspicion(
 
 
 def test_the_open_step_of_a_cancelled_load_test_is_closed(
-    add: Callable[..., str], redis: FakeRedis
+    add: Callable[..., str], finder: LostRunFinder
 ) -> None:
     parent = add("load_tests", status="cancelled")
     step = add("benchmark_jobs", load_test_id=parent)
@@ -162,7 +225,7 @@ def test_the_open_step_of_a_cancelled_load_test_is_closed(
             {"i": parent},
         )
 
-    LostRunFinder(redis, engine).check()
+    finder.check()
 
     assert _read("benchmark_jobs", step)[0] == "cancelled"
 

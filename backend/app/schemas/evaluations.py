@@ -85,6 +85,8 @@ class EvaluationRunRead(BaseModel):
     current_phase: str | None
     total_examples: int
     completed_examples: int
+    # Above 1 if another worker continued the run after its worker had stopped.
+    attempt: int
     error_message: str | None
     environment: dict | None
     summary: dict | None

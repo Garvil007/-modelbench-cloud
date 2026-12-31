@@ -121,6 +121,10 @@ class EngineConnectionError(EngineError):
     """Raised when a remote engine's endpoint can't be reached."""
 
 
+class EngineNotFoundError(EngineConnectionError):
+    """Raised when the server does not have the requested address or model."""
+
+
 class EngineGenerationError(EngineError):
     """Raised when generation itself fails (bad request, server error)."""
 

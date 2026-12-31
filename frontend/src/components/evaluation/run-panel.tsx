@@ -4,6 +4,7 @@ import { useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { TERMINAL_STATUSES, type BenchmarkJobStatus } from "@/lib/benchmark-types";
 import { runLabel, type EvaluationRun } from "@/lib/evaluation-types";
+import { canRepeat, repeatEvaluation } from "@/lib/rerun";
 import { errorMessage } from "@/hooks/use-api";
 import { ComparisonPanel } from "@/components/evaluation/comparison-panel";
 import {
@@ -12,6 +13,7 @@ import {
   RunConfiguration,
 } from "@/components/evaluation/run-results";
 import { ErrorNote } from "@/components/evaluation/shared";
+import { ResumedNote } from "@/components/data-display/resumed-note";
 import { StatusBadge } from "@/components/data-display/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,10 +47,12 @@ interface RunPanelProps {
   run: EvaluationRun;
   baselines: EvaluationRun[];
   onChanged: (run: EvaluationRun) => void;
+  onStarted: (run: EvaluationRun) => void;
 }
 
-export function RunPanel({ run, baselines, onChanged }: RunPanelProps) {
+export function RunPanel({ run, baselines, onChanged, onStarted }: RunPanelProps) {
   const [error, setError] = useState<string | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
   const isActive = !TERMINAL_STATUSES.includes(run.status);
 
   async function cancel() {
@@ -64,6 +68,23 @@ export function RunPanel({ run, baselines, onChanged }: RunPanelProps) {
     }
   }
 
+  async function repeat() {
+    setError(null);
+    setIsStarting(true);
+    try {
+      onStarted(
+        await apiFetch<EvaluationRun>("/api/v1/evaluations", {
+          method: "POST",
+          body: JSON.stringify(repeatEvaluation(run)),
+        })
+      );
+    } catch (err) {
+      setError(errorMessage(err, "Failed to start the evaluation"));
+    } finally {
+      setIsStarting(false);
+    }
+  }
+
   return (
     <>
       <Card>
@@ -74,6 +95,11 @@ export function RunPanel({ run, baselines, onChanged }: RunPanelProps) {
             {isActive && (
               <Button variant="outline" size="sm" onClick={cancel}>
                 Stop
+              </Button>
+            )}
+            {canRepeat(run) && (
+              <Button variant="outline" size="sm" disabled={isStarting} onClick={repeat}>
+                Run again
               </Button>
             )}
           </div>
@@ -93,6 +119,7 @@ export function RunPanel({ run, baselines, onChanged }: RunPanelProps) {
               />
             </div>
           )}
+          <ResumedNote attempt={run.attempt} />
           {error && <ErrorNote>{error}</ErrorNote>}
           {run.error_message && <ErrorNote>{run.error_message}</ErrorNote>}
           <RunConfiguration run={run} />

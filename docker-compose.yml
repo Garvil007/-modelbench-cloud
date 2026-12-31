@@ -9,7 +9,14 @@
 x-database: &database
   DATABASE_URL: postgresql://${POSTGRES_USER:-modelbench}:${POSTGRES_PASSWORD:-modelbench}@postgres:5432/${POSTGRES_DB:-modelbench}
 
+# The images already run as a user without root rights; this keeps a process from
+# gaining any.
+x-restricted: &restricted
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 x-api: &api
+  <<: *restricted
   # Shared by `migrate` and `api`.
   image: ${COMPOSE_PROJECT_NAME:-modelbench}-api
   build:
@@ -26,6 +33,7 @@ x-api: &api
     CORS_ORIGINS: '["http://localhost:${FRONTEND_PORT:-3000}"]'
 
 x-worker: &worker
+  <<: *restricted
   env_file:
     - path: workers/.env
       required: false
@@ -114,6 +122,7 @@ services:
               capabilities: [gpu]
 
   frontend:
+    <<: *restricted
     build:
       context: frontend
       dockerfile: ../infrastructure/docker/Dockerfile.frontend

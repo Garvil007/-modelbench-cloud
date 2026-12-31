@@ -30,6 +30,9 @@ async def get_current_user(
     user = await users.get_user(db, user_id)
     if user is None or not user.is_active or password_version(user.hashed_password) != version:
         raise UnauthorizedError("Your session has expired. Sign in again.")
+    # Gives the connection back until the endpoint needs one, because some wait
+    # for another service first.
+    await db.commit()
     return user
 
 

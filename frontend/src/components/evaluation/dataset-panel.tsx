@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { apiFetch } from "@/lib/api-client";
+import {
+  checkDatasetLength,
+  DatasetFileError,
+  readDatasetFile,
+} from "@/lib/dataset-file";
 import type { EvaluationDataset, EvaluationExample, Page } from "@/lib/evaluation-types";
 import { errorMessage, useApi } from "@/hooks/use-api";
 import {
@@ -31,8 +36,12 @@ function DatasetForm({ onCreated }: { onCreated: (dataset: EvaluationDataset) =>
     try {
       setJsonl(await source);
       setName((current) => current || suggestedName);
-    } catch {
-      setError("That file could not be read.");
+    } catch (err) {
+      // What was loaded before must not be saved under the new file's name.
+      setJsonl("");
+      setError(
+        err instanceof DatasetFileError ? err.message : "That file could not be read."
+      );
     }
   }
 
@@ -46,6 +55,7 @@ function DatasetForm({ onCreated }: { onCreated: (dataset: EvaluationDataset) =>
     setSaving(true);
     setError(null);
     try {
+      checkDatasetLength(jsonl);
       const dataset = await apiFetch<EvaluationDataset>("/api/v1/evaluation-datasets", {
         method: "POST",
         body: JSON.stringify({ name, jsonl }),
@@ -54,7 +64,11 @@ function DatasetForm({ onCreated }: { onCreated: (dataset: EvaluationDataset) =>
       setJsonl("");
       onCreated(dataset);
     } catch (err) {
-      setError(errorMessage(err, "Failed to save the dataset"));
+      setError(
+        err instanceof DatasetFileError
+          ? err.message
+          : errorMessage(err, "Failed to save the dataset")
+      );
     } finally {
       setSaving(false);
     }
@@ -67,6 +81,7 @@ function DatasetForm({ onCreated }: { onCreated: (dataset: EvaluationDataset) =>
           <Input
             id="dataset-name"
             value={name}
+            maxLength={255}
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
@@ -77,7 +92,7 @@ function DatasetForm({ onCreated }: { onCreated: (dataset: EvaluationDataset) =>
             accept=".jsonl,.ndjson,.txt"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) void load(file.text(), file.name.replace(/\.\w+$/, ""));
+              if (file) void load(readDatasetFile(file), file.name.replace(/\.\w+$/, ""));
             }}
           />
         </Field>
@@ -100,7 +115,7 @@ function DatasetForm({ onCreated }: { onCreated: (dataset: EvaluationDataset) =>
       {error && <ErrorNote>{error}</ErrorNote>}
       <div className="flex gap-2">
         <Button onClick={save} disabled={saving || !name.trim() || !jsonl.trim()}>
-          Save dataset
+          {saving ? "Saving…" : "Save dataset"}
         </Button>
         <Button variant="outline" onClick={() => void load(fetchSample(), "sample")}>
           Load sample

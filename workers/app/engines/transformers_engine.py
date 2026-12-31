@@ -276,7 +276,10 @@ class TransformersEngine(InferenceEngine):
             return text, len(generated_ids), finish_reason
 
         start = time.perf_counter()
-        text, tokens_generated, finish_reason = await asyncio.to_thread(_run)
+        try:
+            text, tokens_generated, finish_reason = await asyncio.to_thread(_run)
+        except Exception as exc:
+            raise EngineGenerationError(f"{type(exc).__name__}: {exc}") from exc
         elapsed_ms = (time.perf_counter() - start) * 1000
 
         return GenerationResult(

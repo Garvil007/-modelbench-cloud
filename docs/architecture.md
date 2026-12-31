@@ -98,6 +98,24 @@ Redis key that expires after 30 seconds. The API uses it to report connected
 workers and refuses GPU jobs without a GPU worker. Workers check the model or
 server of each job against their own allowlist before running it.
 
+### Runs whose worker stopped
+
+A worker refreshes a lease in Redis every 10 seconds while it works on a run. A
+lease that is missing for 60 seconds means that the worker is gone. Another
+worker then takes over in one atomic step, which raises the run's `attempt`. All
+writes of a run check that number, so a worker that was only cut off for a while
+cannot overwrite its successor, a cancellation or a finished result.
+
+| Run | What happens |
+|---|---|
+| Load test, quantization comparison | Continues after the last finished level or method. The interrupted one is measured from its start |
+| Quality evaluation | Continues after the last saved response |
+| Single benchmark | Fails with the reason. Two halves with a pause between them are not one measurement |
+
+After three attempts the run fails. A run whose message was lost with Redis is
+queued again, or fails if it is older than 24 hours. Repeating a failed run is
+always the user's decision and creates a new run.
+
 Quality evaluation adds `evaluation_datasets`, `evaluation_examples`,
 `evaluation_runs` and `evaluation_responses`
 (`backend/app/models/evaluation_tables.py`). See

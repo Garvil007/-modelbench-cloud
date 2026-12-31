@@ -8,7 +8,6 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, func, select
 
-from app.api.v1 import benchmarks as benchmarks_api
 from app.db.redis import redis_client
 from app.db.session import AsyncSessionLocal
 from app.main import app
@@ -20,7 +19,7 @@ from app.models import (
     InferenceEngine,
     ModelEntry,
 )
-from app.services import worker_status
+from app.services import dispatch, worker_status
 
 PREFIX = "pytest-gpu-"
 
@@ -113,7 +112,7 @@ async def test_gpu_job_is_refused_without_a_gpu_worker(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        benchmarks_api.celery_client, "send_task", lambda *a, **k: pytest.fail("dispatched")
+        dispatch.celery_client, "send_task", lambda *a, **k: pytest.fail("dispatched")
     )
     payload = await _gpu_job()
 
@@ -144,7 +143,7 @@ async def test_gpu_job_goes_to_the_gpu_queue(
         sent.append(options)
         return Result()
 
-    monkeypatch.setattr(benchmarks_api.celery_client, "send_task", send_task)
+    monkeypatch.setattr(dispatch.celery_client, "send_task", send_task)
     payload = await _gpu_job()
     await _connect_gpu_worker()
 

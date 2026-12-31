@@ -11,17 +11,19 @@ import { LoadTestResults } from "@/components/load-test/load-test-results";
 import { LoadTestWizard } from "@/components/load-test/load-test-wizard";
 import { errorMessage, useApi, useHeldApi } from "@/hooks/use-api";
 import { usePolledJob } from "@/hooks/use-polled-job";
+import { useRunId } from "@/hooks/use-run-id";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { apiFetch } from "@/lib/api-client";
 import { TERMINAL_STATUSES } from "@/lib/benchmark-types";
 import type { LoadTest, LoadTestCreate } from "@/lib/load-test-types";
+import { repeatLoadTest } from "@/lib/rerun";
 
 export default function LoadTestingPage() {
   const { workspace, error: workspaceError } = useWorkspace();
   const { data: options, error: optionsError } = useApi<number[]>(
     "/api/v1/load-tests/concurrency-options"
   );
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useRunId();
   // Null follows the active run: its charts open when it ends.
   const [selected, setSelected] = useState<string[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -96,7 +98,10 @@ export default function LoadTestingPage() {
                 : null
             }
             error={active.error_message}
+            attempt={active.attempt}
+            isStarting={submitting}
             onCancel={() => void cancel()}
+            onRepeat={() => void start(repeatLoadTest(active))}
           />
         )}
 
@@ -106,6 +111,11 @@ export default function LoadTestingPage() {
             workspace={workspace}
             selected={selected ?? finished}
             onSelectedChange={setSelected}
+            onFollow={(id) => {
+              setActionError(null);
+              setSelected(null);
+              setActiveId(id);
+            }}
           />
         )}
       </div>

@@ -6,6 +6,7 @@ import { JobStatus } from "@/components/data-display/job-status";
 import { ErrorNote } from "@/components/evaluation/shared";
 import { LoadTestCharts, runLabel } from "@/components/load-test/load-test-charts";
 import { DemoBadge } from "@/components/reports/demo-badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -63,11 +64,14 @@ export function LoadTestResults({
   workspace,
   selected,
   onSelectedChange,
+  onFollow,
 }: {
   runs: LoadTest[];
   workspace: Workspace | null;
   selected: string[];
   onSelectedChange: (ids: string[]) => void;
+  /** Shows the progress of a run, and why it failed. */
+  onFollow: (id: string) => void;
 }) {
   const { details, error, isLoading } = useLoadTestDetails(selected);
   const isFull = selected.length >= SERIES_SLOTS;
@@ -87,8 +91,8 @@ export function LoadTestResults({
               const { model, engine, isDemoEngine } = runNames(workspace, run);
               const isSelected = selected.includes(run.id);
               return (
-                <li key={run.id}>
-                  <label className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <li key={run.id} className="flex items-center justify-between gap-2">
+                  <label className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                     <input
                       type="checkbox"
                       className="accent-primary"
@@ -112,6 +116,16 @@ export function LoadTestResults({
                       {formatDateTime(run.created_at)}
                     </span>
                   </label>
+                  {run.status !== "completed" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Show progress of ${runLabel(run)}`}
+                      onClick={() => onFollow(run.id)}
+                    >
+                      Show
+                    </Button>
+                  )}
                 </li>
               );
             })}

@@ -6,12 +6,36 @@ from contextlib import contextmanager
 
 import httpx
 
-from app.engines.types import EngineConnectionError, EngineGenerationError, EngineTimeoutError
+from app.engines.types import (
+    EngineConnectionError,
+    EngineGenerationError,
+    EngineNotFoundError,
+    EngineTimeoutError,
+)
 
 # Retrying is only "safe" for idempotent reads and for failures that are
 # clearly transient (connection drop, timeout, 5xx). A 4xx means the request
 # itself was invalid — retrying it would just repeat the same error.
 _RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
+
+
+_HINTS = {
+    401: "check the engine's API key",
+    403: "check the engine's API key",
+    404: "check the engine's address and model",
+}
+
+
+def _describe_status(exc: httpx.HTTPStatusError) -> str:
+    """Leaves out the server's own words, which can quote internals."""
+    status = exc.response.status_code
+    hint = f" ({_HINTS[status]})" if status in _HINTS else ""
+    return f"Engine endpoint returned {status}{hint}"
+
+
+def _describe(exc: httpx.HTTPError) -> str:
+    """Timeouts and dropped connections often come without a text."""
+    return str(exc) or type(exc).__name__
 
 
 @contextmanager
@@ -22,9 +46,11 @@ def stream_errors() -> Iterator[None]:
     try:
         yield
     except httpx.HTTPStatusError as exc:
-        raise EngineGenerationError(f"Engine endpoint returned {exc.response.status_code}") from exc
-    except httpx.TransportError as exc:
-        raise EngineConnectionError(str(exc)) from exc
+        raise EngineGenerationError(_describe_status(exc)) from exc
+    except httpx.TimeoutException as exc:
+        raise EngineTimeoutError(_describe(exc)) from exc
+    except httpx.HTTPError as exc:
+        raise EngineConnectionError(_describe(exc)) from exc
 
 
 async def call_with_retries[T](
@@ -38,15 +64,16 @@ async def call_with_retries[T](
             return await fn()
         except httpx.TimeoutException as exc:
             if attempt >= max_retries:
-                raise EngineTimeoutError(str(exc)) from exc
+                raise EngineTimeoutError(_describe(exc)) from exc
         except httpx.HTTPStatusError as exc:
-            if exc.response.status_code not in _RETRYABLE_STATUS or attempt >= max_retries:
-                raise EngineConnectionError(
-                    f"Engine endpoint returned {exc.response.status_code}"
-                ) from exc
-        except httpx.TransportError as exc:
+            status = exc.response.status_code
+            if status == httpx.codes.NOT_FOUND:
+                raise EngineNotFoundError(_describe_status(exc)) from exc
+            if status not in _RETRYABLE_STATUS or attempt >= max_retries:
+                raise EngineConnectionError(_describe_status(exc)) from exc
+        except httpx.HTTPError as exc:
             if attempt >= max_retries:
-                raise EngineConnectionError(str(exc)) from exc
+                raise EngineConnectionError(_describe(exc)) from exc
 
         await asyncio.sleep(base_delay_seconds * (2**attempt))
         attempt += 1

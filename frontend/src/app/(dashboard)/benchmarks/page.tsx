@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { errorMessage, useApi, useHeldApi } from "@/hooks/use-api";
 import { usePolledJob } from "@/hooks/use-polled-job";
+import { useRunId } from "@/hooks/use-run-id";
 import { runNames, useWorkspace } from "@/hooks/use-workspace";
 import { apiFetch } from "@/lib/api-client";
 import {
@@ -24,11 +25,12 @@ import {
   type BenchmarkJobDetail,
   type GpuDevice,
 } from "@/lib/benchmark-types";
+import { canRepeat, repeatBenchmark } from "@/lib/rerun";
 
 export default function BenchmarksPage() {
   const { workspace, error: workspaceError } = useWorkspace();
   const { data: gpuDevices } = useApi<GpuDevice[]>("/api/v1/gpu/devices");
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useRunId();
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -43,6 +45,9 @@ export default function BenchmarksPage() {
     `/api/v1/benchmarks?limit=20#${activeId}-${job?.status}`
   );
   const error = actionError ?? workspaceError ?? pollError ?? detailError ?? historyError;
+
+  // A step of a load test or comparison only makes sense as part of it.
+  const isStep = job?.load_test_id != null || job?.quantization_comparison_id != null;
 
   async function start(payload: BenchmarkJobCreate) {
     setSubmitting(true);
@@ -95,7 +100,7 @@ export default function BenchmarksPage() {
             job={job}
             action={
               isFinished ? (
-                job.status === "completed" && (
+                (job.status === "completed" && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -104,7 +109,17 @@ export default function BenchmarksPage() {
                   >
                     Create a report
                   </Button>
-                )
+                )) ||
+                (canRepeat(job) && !isStep && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={submitting}
+                    onClick={() => void start(repeatBenchmark(job))}
+                  >
+                    Run again
+                  </Button>
+                ))
               ) : (
                 <Button variant="outline" size="sm" onClick={() => void cancel()}>
                   Cancel

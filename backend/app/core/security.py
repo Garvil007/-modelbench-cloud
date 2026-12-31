@@ -68,3 +68,16 @@ def read_access_token(token: str) -> tuple[uuid.UUID, str]:
         return uuid.UUID(claims["sub"]), str(claims["ver"])
     except (jwt.PyJWTError, ValueError) as exc:
         raise InvalidTokenError from exc
+
+
+def has_valid_token(authorization: str) -> bool:
+    """Only checks the token itself, without the database. Endpoints use
+    `get_current_user`, which also checks the account."""
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer":
+        return False
+    try:
+        read_access_token(token.strip())
+    except InvalidTokenError:
+        return False
+    return True

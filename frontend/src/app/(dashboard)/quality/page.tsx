@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { TERMINAL_STATUSES } from "@/lib/benchmark-types";
@@ -12,6 +12,7 @@ import {
 import type { RegisteredModel } from "@/lib/huggingface-types";
 import type { InferenceEngine } from "@/lib/inference-types";
 import { errorMessage } from "@/hooks/use-api";
+import { useRunId } from "@/hooks/use-run-id";
 import { DatasetPanel } from "@/components/evaluation/dataset-panel";
 import { MethodologyNote } from "@/components/evaluation/methodology-note";
 import { RunForm } from "@/components/evaluation/run-form";
@@ -36,8 +37,11 @@ export default function QualityEvaluationPage() {
   const [datasets, setDatasets] = useState<EvaluationDataset[]>([]);
   const [runs, setRuns] = useState<EvaluationRun[]>([]);
   const [datasetId, setDatasetId] = useState("");
-  const [runId, setRunId] = useState<string | null>(null);
+  const [runId, setRunId] = useRunId();
   const [error, setError] = useState<string | null>(null);
+
+  // Only the first load opens the run in the address.
+  const initialRunId = useRef(runId);
 
   useEffect(() => {
     async function load() {
@@ -57,13 +61,22 @@ export default function QualityEvaluationPage() {
         });
         setDatasets(datasetList);
         setRuns(runList);
-        setDatasetId(datasetList[0]?.id ?? "");
+        const opened = runList.find((run) => run.id === initialRunId.current);
+        setDatasetId(opened?.dataset_id ?? datasetList[0]?.id ?? "");
       } catch (err) {
         setError(errorMessage(err, "Can't reach the API"));
       }
     }
     void load();
   }, []);
+
+  const showStarted = useCallback(
+    (run: EvaluationRun) => {
+      setRuns((current) => [run, ...current]);
+      setRunId(run.id);
+    },
+    [setRunId]
+  );
 
   const replaceRun = useCallback((updated: EvaluationRun) => {
     setRuns((current) => current.map((run) => (run.id === updated.id ? updated : run)));
@@ -149,10 +162,7 @@ export default function QualityEvaluationPage() {
                   engines={catalog.engines}
                   dataset={dataset}
                   baselines={completedRuns}
-                  onStarted={(run) => {
-                    setRuns((current) => [run, ...current]);
-                    setRunId(run.id);
-                  }}
+                  onStarted={showStarted}
                 />
               )
             )}
@@ -189,6 +199,7 @@ export default function QualityEvaluationPage() {
                 run={selectedRun}
                 baselines={completedRuns.filter((run) => run.id !== selectedRun.id)}
                 onChanged={replaceRun}
+                onStarted={showStarted}
               />
             )}
           </>

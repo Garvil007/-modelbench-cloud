@@ -14,6 +14,7 @@ from app.engines import (
     EngineError,
     GenerationRequest,
     InferenceEngine,
+    ModelInfo,
     ResourceUsage,
     TokenUsage,
     create_engine,
@@ -166,12 +167,13 @@ async def run_benchmark(
     num_requests: int,
     concurrency: int,
     warmup_requests: int = WARMUP_REQUESTS,
+    on_ready: Callable[[ModelInfo], None] | None = None,
     on_progress: Callable[[int], None] | None = None,
     should_cancel: Callable[[], bool] | None = None,
 ) -> tuple[list[RequestObservation], float, ResourceUsage]:
     """Loads the engine once, measures the workload and takes a best-effort
     resource snapshot (fields the engine can't genuinely report are left None,
-    never guessed)."""
+    never guessed). `on_ready` is told which model is really being measured."""
     workload = Workload(
         prompt=build_prompt(prompt_dataset, input_tokens),
         temperature=temperature,
@@ -182,6 +184,8 @@ async def run_benchmark(
     try:
         await adapter.initialize()
         await adapter.load_model()
+        if on_ready:
+            on_ready(adapter.get_model_info())
         observations, duration_seconds = await measure_workload(
             adapter,
             workload,

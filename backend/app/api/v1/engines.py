@@ -1,19 +1,16 @@
-import asyncio
-import logging
 import uuid
 
-import celery.exceptions
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import limit_jobs, require_admin
-from app.core.celery_client import celery_client
 from app.core.exceptions import UpstreamServiceError
 from app.crud import crud
 from app.db.session import get_db
 from app.models import InferenceEngine
 from app.schemas.common import ApiEnvelope
 from app.schemas.engines import EngineCreate, EngineHealthRead, InferenceEngineRead
+from app.services.dispatch import ask_worker
 from app.services.worker_status import (
     GPU_QUEUE,
     GPU_WORKER_MISSING,
@@ -23,7 +20,6 @@ from app.services.worker_status import (
 )
 
 router = APIRouter(prefix="/engines", tags=["engines"])
-logger = logging.getLogger("app.engines")
 
 HEALTH_CHECK_TIMEOUT_SECONDS = 60
 
@@ -99,30 +95,20 @@ async def check_engine_health(
     adapter) and waits briefly for the result. Never reports "healthy"
     without this live round trip."""
     options = await dispatch_options(db, engine_id)
-
-    async_result = celery_client.send_task(
-        "inference.health_check", args=[str(engine_id)], **options
-    )
     try:
-        result = await asyncio.to_thread(async_result.get, timeout=HEALTH_CHECK_TIMEOUT_SECONDS)
-    except celery.exceptions.TimeoutError as exc:
-        raise UpstreamServiceError(
-            "Health check timed out waiting for the inference worker", status_code=504
-        ) from exc
-    except Exception as exc:  # noqa: BLE001 - logged in full server-side only
-        logger.error("Health check failed for engine %s (%s)", engine_id, type(exc).__name__)
-        return ApiEnvelope(
-            success=True,
-            data=EngineHealthRead(
-                engine_id=engine_id,
-                healthy=False,
-                detail="Health check failed on the inference worker",
-            ),
+        result = await ask_worker(
+            db,
+            "inference.health_check",
+            [str(engine_id)],
+            options,
+            timeout_seconds=HEALTH_CHECK_TIMEOUT_SECONDS,
+            label="The health check",
         )
-
-    return ApiEnvelope(
-        success=True,
-        data=EngineHealthRead(
-            engine_id=engine_id, healthy=result["healthy"], detail=result.get("detail")
-        ),
+    except UpstreamServiceError as exc:
+        if exc.status_code != 502:
+            raise
+        result = {"healthy": False, "detail": exc.message}
+    health = EngineHealthRead(
+        engine_id=engine_id, healthy=result["healthy"], detail=result.get("detail")
     )
+    return ApiEnvelope(success=True, data=health)

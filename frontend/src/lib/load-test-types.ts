@@ -31,6 +31,8 @@ export interface LoadTest {
   prompt_dataset: string;
   current_concurrency: number | null;
   status: BenchmarkJobStatus;
+  /** Above 1 if another worker continued the run after its worker had stopped. */
+  attempt: number;
   error_message: string | null;
   created_at: string;
   started_at: string | null;

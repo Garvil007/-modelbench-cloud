@@ -27,6 +27,15 @@ def _load_engine_row(engine_id: str) -> dict:
     return dict(row)
 
 
+DEFAULT_TIMEOUT_SECONDS = 30
+DEFAULT_MAX_RETRIES = 2
+
+
+def _number(value: int | None, default: int) -> int:
+    """Zero is a valid choice, so it must not fall back to the default."""
+    return default if value is None else value
+
+
 def build_engine_config(row: dict, quantization: str | None = None) -> EngineConfig:
     """Every job builds its engine here, so this is where the worker refuses a
     model or address it was not configured for."""
@@ -38,8 +47,8 @@ def build_engine_config(row: dict, quantization: str | None = None) -> EngineCon
         api_key=resolve_api_key(row.get("api_key")),
         dtype=row.get("dtype") or "auto",
         device=row.get("device") or "auto",
-        timeout_seconds=float(row.get("timeout_seconds") or 30),
-        max_retries=int(row.get("max_retries") or 2),
+        timeout_seconds=float(_number(row.get("timeout_seconds"), DEFAULT_TIMEOUT_SECONDS)),
+        max_retries=_number(row.get("max_retries"), DEFAULT_MAX_RETRIES),
         quantization=quantization,
     )
     check_engine_allowed(config, get_worker_settings())

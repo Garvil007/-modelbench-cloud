@@ -15,6 +15,7 @@ import re
 from datetime import datetime
 
 import httpx
+from redis.exceptions import RedisError
 
 from app.core.config import get_settings
 from app.core.exceptions import InvalidInputError, NotFoundError, UpstreamServiceError
@@ -31,6 +32,23 @@ _REPO_ID_PATTERN = re.compile(r"[A-Za-z0-9][\w.-]*(/[A-Za-z0-9_][\w.-]*)?", re.A
 _MAX_RETRIES = 2
 
 
+async def _read_cache(key: str) -> dict | list | None:
+    """The cache only saves time, so the lookup works without it."""
+    try:
+        cached = await redis_client.get(key)
+        return json.loads(cached) if cached else None
+    except (RedisError, OSError, ValueError) as exc:
+        logger.warning("Model cache is not readable (%s)", type(exc).__name__)
+        return None
+
+
+async def _write_cache(key: str, value: dict | list, ttl_seconds: int) -> None:
+    try:
+        await redis_client.set(key, json.dumps(value), ex=ttl_seconds)
+    except (RedisError, OSError) as exc:
+        logger.warning("Model cache is not writable (%s)", type(exc).__name__)
+
+
 def _headers() -> dict[str, str]:
     headers = {"Accept": "application/json"}
     if settings.huggingface_token:
@@ -40,19 +58,18 @@ def _headers() -> dict[str, str]:
 
 async def _request(path: str, params: dict | None = None) -> dict | list:
     url = f"{settings.huggingface_api_base}{path}"
-    last_error: Exception | None = None
 
     async with httpx.AsyncClient(timeout=15.0) as client:
         for attempt in range(_MAX_RETRIES + 1):
             try:
                 response = await client.get(url, params=params, headers=_headers())
             except httpx.RequestError as exc:
-                last_error = exc
                 if attempt < _MAX_RETRIES:
                     await asyncio.sleep(1 + attempt)
                     continue
+                logger.warning("Hugging Face is unreachable: %r", exc)
                 raise UpstreamServiceError(
-                    f"Hugging Face API is unreachable: {exc}", status_code=502
+                    "Hugging Face is not reachable right now", status_code=502
                 ) from exc
 
             if response.status_code in (401, 403, 404):
@@ -73,20 +90,23 @@ async def _request(path: str, params: dict | None = None) -> dict | list:
                     status_code=429,
                 )
             if response.status_code >= 500:
-                last_error = UpstreamServiceError(
-                    f"Hugging Face API returned {response.status_code}", status_code=502
-                )
                 if attempt < _MAX_RETRIES:
                     await asyncio.sleep(1 + attempt)
                     continue
-                raise last_error
+                raise UpstreamServiceError(
+                    f"Hugging Face API returned {response.status_code}", status_code=502
+                )
 
-            response.raise_for_status()
-            return response.json()
+            try:
+                response.raise_for_status()
+                return response.json()
+            except (httpx.HTTPStatusError, ValueError) as exc:
+                logger.warning("Unusable Hugging Face response: %r", exc)
+                raise UpstreamServiceError(
+                    "Hugging Face sent an answer that cannot be used", status_code=502
+                ) from exc
 
-    raise UpstreamServiceError(
-        f"Hugging Face API is unreachable: {last_error}", status_code=502
-    )
+    raise AssertionError("every attempt returns or raises")
 
 
 def _estimate_params_billion(hf_model_id: str) -> float | None:
@@ -222,11 +242,8 @@ async def search_models(
     cache_key = _cache_key_for_search(
         query, task, architecture, min_params_billion, max_params_billion
     )
-    cached = await redis_client.get(cache_key)
-
-    if cached:
-        raw_items = json.loads(cached)
-    else:
+    raw_items = await _read_cache(cache_key)
+    if raw_items is None:
         params: dict = {
             "limit": 100,
             "full": "true",
@@ -242,9 +259,7 @@ async def search_models(
         raw_items = await _request("/api/models", params=params)
         if not isinstance(raw_items, list):
             raw_items = []
-        await redis_client.set(
-            cache_key, json.dumps(raw_items), ex=settings.huggingface_search_cache_ttl_seconds
-        )
+        await _write_cache(cache_key, raw_items, settings.huggingface_search_cache_ttl_seconds)
 
     summaries = [_to_summary(item) for item in raw_items]
 
@@ -277,16 +292,11 @@ async def get_model_detail(hf_model_id: str) -> HFModelDetail:
     if not _REPO_ID_PATTERN.fullmatch(hf_model_id):
         raise InvalidInputError("A Hugging Face model id looks like 'owner/name'")
     cache_key = f"hf:model:{hf_model_id}"
-    cached = await redis_client.get(cache_key)
-
-    if cached:
-        raw = json.loads(cached)
-    else:
+    raw = await _read_cache(cache_key)
+    if not isinstance(raw, dict):
         raw = await _request(f"/api/models/{hf_model_id}", params={"full": "true"})
         if not isinstance(raw, dict):
             raise NotFoundError(f"Model '{hf_model_id}' not found on Hugging Face Hub")
-        await redis_client.set(
-            cache_key, json.dumps(raw), ex=settings.huggingface_detail_cache_ttl_seconds
-        )
+        await _write_cache(cache_key, raw, settings.huggingface_detail_cache_ttl_seconds)
 
     return _to_detail(raw)

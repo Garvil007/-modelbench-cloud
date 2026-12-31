@@ -102,6 +102,9 @@ class EvaluationRun(UUIDPKMixin, TimestampMixin, Base):
     total_examples: Mapped[int] = mapped_column(Integer, nullable=False)
     completed_examples: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_message: Mapped[str | None] = mapped_column(Text)
+    # How often a worker started this run. A worker may only write to a run while
+    # this still is the number it started with.
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     environment: Mapped[dict | None] = mapped_column(JSONB)
     summary: Mapped[dict | None] = mapped_column(JSONB)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

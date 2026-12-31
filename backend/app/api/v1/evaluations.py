@@ -2,12 +2,9 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import limit_jobs
-from app.core.celery_client import celery_client
-from app.core.exceptions import UpstreamServiceError
 from app.crud import evaluations as crud
 from app.db.session import get_db
 from app.models.enums import JobStatus
@@ -24,6 +21,7 @@ from app.schemas.evaluations import (
     Outcome,
     Page,
 )
+from app.services.dispatch import dispatch_job
 from app.services.evaluation_comparison import compare_runs
 from app.services.worker_status import dispatch_options
 
@@ -53,19 +51,7 @@ async def create_run(
 ) -> ApiEnvelope[EvaluationRunRead]:
     options = await dispatch_options(db, payload.inference_engine_id, payload.judge_engine_id)
     run = await crud.create_run(db, payload)
-    try:
-        await run_in_threadpool(
-            celery_client.send_task,
-            "evaluations.run",
-            args=[str(run.id)],
-            ignore_result=True,
-            **options,
-        )
-    except Exception as exc:
-        logger.exception("Failed to dispatch evaluation run %s", run.id)
-        message = "The task queue is unavailable, so the evaluation was not started"
-        await crud.finish_run(db, run.id, JobStatus.FAILED, message)
-        raise UpstreamServiceError(message, status_code=503) from exc
+    await dispatch_job(db, "evaluations.run", run, options)
     return ApiEnvelope(success=True, data=EvaluationRunRead.model_validate(run))
 
 

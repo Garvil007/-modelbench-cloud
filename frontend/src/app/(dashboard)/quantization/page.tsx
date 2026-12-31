@@ -17,6 +17,7 @@ import { QuantizationTable } from "@/components/quantization/quantization-table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { errorMessage, useApi, useHeldApi } from "@/hooks/use-api";
 import { usePolledJob } from "@/hooks/use-polled-job";
+import { useRunId } from "@/hooks/use-run-id";
 import { runNames, useWorkspace, type Workspace } from "@/hooks/use-workspace";
 import { apiFetch } from "@/lib/api-client";
 import { TERMINAL_STATUSES } from "@/lib/benchmark-types";
@@ -27,12 +28,13 @@ import {
   type QuantizationComparisonDetail,
 } from "@/lib/quantization-types";
 import { formatDateTime } from "@/lib/report-types";
+import { repeatComparison } from "@/lib/rerun";
 
 const API_PATH = "/api/v1/quantization-comparisons";
 
 export default function QuantizationPage() {
   const { workspace, error: workspaceError } = useWorkspace();
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useRunId();
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -102,7 +104,10 @@ export default function QuantizationPage() {
               active.current_quantization && methodLabel(active.current_quantization)
             }
             error={active.error_message}
+            attempt={active.attempt}
+            isStarting={submitting}
             onCancel={() => void cancel()}
+            onRepeat={() => void start(repeatComparison(active))}
           />
         )}
         {isFinished && !detail && !detailError && <ChartSkeleton />}

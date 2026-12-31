@@ -175,12 +175,20 @@ They cover sign-in, CORS, every page, the reported GPU state, and sign-out.
   everyone out. Signing out only removes the token from that browser.
 - **Roles:** every signed-in user sees all models and results. Only an `admin`
   can add or disable engines and delete datasets.
+- **No separation between users:** any signed-in user can see and cancel the runs of
+  others. Give accounts only to people who may do that.
+- **Failed sign-ins** are limited per address and per account, so somebody who
+  knows an email address can keep its owner from signing in for a while.
+- **Upload limits:** the API refuses a request above `MAX_DATASET_REQUEST_BYTES`
+  with `413` before reading it. Set a limit at your proxy or host too, a little
+  higher (for nginx `client_max_body_size 17m;`), so that large uploads do not
+  reach the API at all. This repository does not contain a proxy.
 - **Rate limits** are kept in Redis. If Redis is down, sign-in is refused and
   other requests are let through.
 
 ## Updating
 
 Apply migrations, deploy the API, then the workers, then the frontend. Stop a
-worker while no benchmark is running: a job that is cut off stays "running" and
-has to be started again. Back up the database first; to undo a release, deploy
+worker while no benchmark is running: a single benchmark that is cut off fails,
+and other runs [continue](architecture.md#runs-whose-worker-stopped) on the next worker. Back up the database first; to undo a release, deploy
 the previous image and run `alembic downgrade -1` if it added a migration.

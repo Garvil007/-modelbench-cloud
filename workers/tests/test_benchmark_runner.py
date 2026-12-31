@@ -187,10 +187,11 @@ class _RejectingHandler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self) -> None:  # noqa: N802
+        body = json.dumps({"data": [{"id": "mock-model"}], "model_path": "mock-model"}).encode()
         self.send_response(200)
-        self.send_header("Content-Length", "2")
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(b"{}")
+        self.wfile.write(body)
 
     def do_POST(self) -> None:  # noqa: N802
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
@@ -238,3 +239,24 @@ async def test_an_http_error_fails_one_request_not_the_whole_run(engine_type, st
     assert [o.success for o in observations] == [True, False, True]
     assert observations[1].error == f"EngineGenerationError: Engine endpoint returned {status}"
     assert aggregate_metrics(observations, duration).failed_requests == 1
+
+
+async def test_a_slow_database_does_not_change_the_measurement(mock_server_url):
+    """Progress is saved while requests are timed. During a database outage one
+    save can take many seconds, which must not count as the engine's time."""
+    blocked_seconds = 2.0
+
+    observations, duration_seconds, _ = await run_benchmark(
+        EngineConfig(name="mock", engine_type=EngineType.VLLM, endpoint_url=mock_server_url),
+        prompt_dataset="general",
+        input_tokens=16,
+        max_output_tokens=16,
+        temperature=0.0,
+        num_requests=4,
+        concurrency=2,
+        on_progress=lambda _completed: time.sleep(blocked_seconds),
+    )
+
+    assert len(observations) == 4
+    assert duration_seconds < blocked_seconds / 2
+    assert max(o.total_latency_ms for o in observations) < blocked_seconds * 1000 / 2

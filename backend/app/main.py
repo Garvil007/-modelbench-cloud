@@ -10,6 +10,7 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
     UnhandledErrorMiddleware,
 )
+from app.core.security import has_valid_token
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -34,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         path_limits={
             f"{settings.api_v1_prefix}/evaluation-datasets": settings.max_dataset_request_bytes
         },
+        is_signed_in=has_valid_token,
     )
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(

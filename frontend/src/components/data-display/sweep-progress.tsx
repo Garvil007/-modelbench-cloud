@@ -1,8 +1,10 @@
 import { JobStatus } from "@/components/data-display/job-status";
+import { ResumedNote } from "@/components/data-display/resumed-note";
 import { ErrorNote } from "@/components/evaluation/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TERMINAL_STATUSES, type BenchmarkJobStatus } from "@/lib/benchmark-types";
+import { canRepeat } from "@/lib/rerun";
 
 /** Progress of a run made of several steps: concurrency levels or methods. */
 export function SweepProgress({
@@ -11,14 +13,21 @@ export function SweepProgress({
   steps,
   current,
   error,
+  attempt,
+  isStarting,
   onCancel,
+  onRepeat,
 }: {
   title: string;
   status: BenchmarkJobStatus;
   steps: string[];
   current: string | null;
   error: string | null;
+  attempt: number;
+  /** Another run is being started, so a second click must do nothing. */
+  isStarting: boolean;
   onCancel: () => void;
+  onRepeat: () => void;
 }) {
   const isRunning = !TERMINAL_STATUSES.includes(status);
   return (
@@ -31,6 +40,16 @@ export function SweepProgress({
             {isRunning && (
               <Button variant="outline" size="sm" onClick={onCancel}>
                 Cancel
+              </Button>
+            )}
+            {canRepeat({ status }) && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isStarting}
+                onClick={onRepeat}
+              >
+                Run again
               </Button>
             )}
           </div>
@@ -50,6 +69,7 @@ export function SweepProgress({
               );
             })}
           </ol>
+          <ResumedNote attempt={attempt} />
           {error && <ErrorNote>{error}</ErrorNote>}
         </CardContent>
       </Card>

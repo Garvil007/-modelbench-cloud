@@ -34,6 +34,7 @@ export default function GpuMonitorPage() {
   const [history, setHistory] = useState<GpuMonitoringSample[]>([]);
   const [cpuSnapshot, setCpuSnapshot] = useState<CpuSnapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [deviceError, setDeviceError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadBaseline() {
@@ -72,13 +73,16 @@ export default function GpuMonitorPage() {
       if (!cancelled) {
         setSnapshot(snap);
         setHistory(hist);
+        setDeviceError(null);
       }
     }
 
     function refresh() {
-      loadDevice().catch(() => {
+      loadDevice().catch((caught: unknown) => {
+        if (cancelled) return;
         // An old reading must not pass for a live one.
-        if (!cancelled) setSnapshot(null);
+        setSnapshot(null);
+        setDeviceError(errorMessage(caught, "The GPU readings could not be loaded"));
       });
     }
     refresh();
@@ -99,7 +103,7 @@ export default function GpuMonitorPage() {
       />
 
       <div className="flex flex-col gap-6 px-4 pb-6 sm:px-6">
-        {loadError && <ErrorNote>{loadError}</ErrorNote>}
+        {(loadError ?? deviceError) && <ErrorNote>{loadError ?? deviceError}</ErrorNote>}
         {!status && !loadError && <TableRowsSkeleton rows={3} />}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <MetricCard

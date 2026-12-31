@@ -1,3 +1,5 @@
+# The checks that every pull request has to pass. The slow ones, which build the
+# images and start the whole application, are in integration.yml.
 name: CI
 
 on:
@@ -13,18 +15,15 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Only for the throwaway databases of these jobs.
   DATABASE_URL: postgresql://modelbench:modelbench@localhost:5432/modelbench
   REDIS_URL: redis://localhost:6379/0
 
 jobs:
-  python:
+  migrations:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [backend, workers]
-    services:
+    timeout-minutes: 10
+    services: &services
       postgres:
         image: postgres:16-alpine
         env:
@@ -36,9 +35,40 @@ jobs:
         image: redis:7-alpine
         ports: ["6379:6379"]
         options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "*/requirements*.txt"
+      - run: pip install -r requirements.txt
+      - name: Empty database to newest version, matching the models
+        run: alembic upgrade head && alembic check
+      - name: All the way back, and up again
+        run: alembic downgrade base && alembic upgrade head
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: backend
+            code: app tests
+          - package: workers
+            code: app tests integration
+    services: *services
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -46,67 +76,55 @@ jobs:
       - name: Create the schema
         working-directory: backend
         run: |
-          python -m venv /tmp/schema
-          /tmp/schema/bin/pip install -q -r requirements.txt
-          /tmp/schema/bin/alembic upgrade head
-          /tmp/schema/bin/alembic check
+          python -m venv "$RUNNER_TEMP/schema"
+          "$RUNNER_TEMP/schema/bin/pip" install -q -r requirements.txt
+          "$RUNNER_TEMP/schema/bin/alembic" upgrade head
       - run: pip install -r requirements-dev.txt
-        working-directory: ${{ matrix.package }}
-      - run: ruff check app tests
-        working-directory: ${{ matrix.package }}
+      - run: ruff check ${{ matrix.code }} && ruff format --check ${{ matrix.code }}
       - if: matrix.package == 'backend'
         run: |
           mypy app
           ruff check --config pyproject.toml ../scripts
-        working-directory: backend
-      - run: python -m pytest
-        working-directory: ${{ matrix.package }}
+      - name: The worker that the backend's inference tests start
+        if: matrix.package == 'backend'
+        run: |
+          python -m venv ../workers/venv
+          ../workers/venv/bin/pip install -q -r ../workers/requirements.txt
+      # Some tests skip themselves without a database or a worker. Here both exist,
+      # so a skipped test means that something is broken.
+      - name: Tests, none of them skipped
+        shell: bash
+        run: |
+          python -m pytest -rs | tee "$RUNNER_TEMP/pytest.txt"
+          ! grep -E "^SKIPPED" "$RUNNER_TEMP/pytest.txt"
+      - name: Kill a real worker in the middle of a run
+        if: matrix.package == 'workers'
+        shell: bash
+        run: |
+          python -m pytest -rs integration/test_worker_crash.py | tee "$RUNNER_TEMP/crash.txt"
+          ! grep -E "^SKIPPED" "$RUNNER_TEMP/crash.txt"
+        env:
+          REDIS_URL: redis://localhost:6379/1
 
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # `next typegen` and `next build` both refuse to run without it.
+      NEXT_PUBLIC_API_URL: http://localhost:8000
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # The version in infrastructure/docker/Dockerfile.frontend.
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - run: npm run build
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:8000
-
-  end-to-end:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    needs: [python, frontend]
-    env:
-      E2E_EMAIL: e2e@example.com
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: docker compose up --build --detach --wait --wait-timeout 300 frontend worker
-      - name: Create a throwaway account
-        run: |
-          password="$(openssl rand -hex 16)"
-          echo "::add-mask::$password"
-          echo "E2E_PASSWORD=$password" >> "$GITHUB_ENV"
-          docker compose exec -T -e MODELBENCH_USER_PASSWORD="$password" api \
-            python -m app.cli create-user --email "$E2E_EMAIL" --role admin
-      - run: npm ci && npx playwright install --with-deps chromium-headless-shell
-        working-directory: frontend
-      - run: npm run test:e2e
-        working-directory: frontend
-      - if: failure()
-        run: docker compose logs --tail 200
