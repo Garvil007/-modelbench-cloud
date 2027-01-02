@@ -81,8 +81,9 @@ under `extra_params.speculative_decoding`.
 
 ## Day 2
 
-1. Run vLLM and SGLang with real draft models, and add `integration/` tests. This comes
-   first: it can still change the parsers.
+1. Measure a benchmark with a real draft model on a GPU: run all of
+   `workers/integration/test_speculative_server.py` against vLLM, and add SGLang to it. This
+   comes first: only vLLM 0.36.0's answers are known to be read correctly.
 2. Collect the acceptance rate: SGLang per request, vLLM as a difference of its counters,
    null when other traffic was possible.
 3. Compare a standard with a speculative run of the same workload, with output equality.

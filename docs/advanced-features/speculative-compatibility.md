@@ -73,6 +73,11 @@ work with data-parallel attention.
 | SGLang 1.0.1 | `GET /server_info` | All arguments and the version |
 | SGLang 0.5.5 | `GET /get_server_info` | The same |
 
+On 1 January 2027, a real vLLM 0.36.0 server with a real draft model answered all three vLLM
+addresses, and the readers understood them. vLLM 0.10.2 and SGLang were only compared with the
+source code, except that the reader of `/metrics` was also checked with the output of 0.10.2's
+own metrics class.
+
 ## Acceptance metrics
 
 Available in the engines, **not collected by ModelBench yet**.

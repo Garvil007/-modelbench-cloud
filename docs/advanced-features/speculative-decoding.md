@@ -8,9 +8,10 @@ ModelBench can run a benchmark against a server that uses speculative decoding, 
 checking that the server really does. It does not measure the acceptance rate yet; see the
 [implementation plan](implementation-plan.md).
 
-**Nothing here has been run against a real server with speculative decoding.** The rules
-come from the engines' source code, and the tests use local servers that answer in the
-engines' formats.
+**No benchmark has been measured with a real draft model yet.** The check before it has: a
+real vLLM 0.36.0 server was recognized, and wrong descriptions of it were refused. See the
+[test results](../testing.md#last-results). vLLM 0.10.2, SGLang and the compatibility rules
+were only compared with the engines' source code.
 
 ## How it works
 
@@ -93,6 +94,14 @@ Sent as `speculative_decoding` with `POST /api/v1/benchmarks`:
 The same number means the same in both engines. SGLang's own
 `--speculative-num-draft-tokens` also counts the token of the target model, so it is one
 higher; ModelBench converts it.
+
+For a tree, SGLang can propose at most `eagle_topk + (num_steps - 1) × eagle_topk²` tokens.
+
+If the server reports a tree, other steps, a revision, a token count that changes with the load
+(vLLM's `num_speculative_tokens_per_batch_size`) or lossy acceptance (vLLM's
+`"rejection_sample_method": "fly"`) that you did not enter, the run is not refused: the result
+names it, and charts keep it apart from other setups. vLLM reveals the last two only in
+development mode.
 
 Saved runs also have `compatibility` and `compatibility_notes`, as judged when they started.
 

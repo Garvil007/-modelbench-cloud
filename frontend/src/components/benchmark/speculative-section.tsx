@@ -168,7 +168,11 @@ function SpeculativeFields({ settings, onChange, models, speculative }: SectionP
         aria-label="Compatibility"
         className="flex flex-col items-start gap-2 text-sm"
       >
-        {!check && !error && <p className="text-muted-foreground">Checking…</p>}
+        {!check && !error && (
+          <p className="text-muted-foreground">
+            {speculative.hasTarget ? "Checking…" : "Choose a model and an engine first."}
+          </p>
+        )}
         {check && (
           <StatusBadge status={STATUS[check.compatibility].badge}>
             {STATUS[check.compatibility].label}
@@ -205,7 +209,7 @@ function SpeculativeFields({ settings, onChange, models, speculative }: SectionP
           type="button"
           variant="outline"
           size="sm"
-          disabled={speculative.isDetecting}
+          disabled={speculative.isDetecting || !speculative.hasTarget}
           onClick={() => void speculative.detect()}
         >
           {speculative.isDetecting ? "Asking the server…" : "Check the running server"}

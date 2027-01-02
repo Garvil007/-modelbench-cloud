@@ -1,11 +1,13 @@
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete
 
+from app.crud import analytics
 from app.db.session import AsyncSessionLocal
 from app.main import app
 from app.models.enums import EngineType, JobStatus
@@ -293,3 +295,27 @@ async def test_compare_rejects_unknown_runs_and_bad_input(client: AsyncClient) -
         url, json={"run_ids": [str(uuid.uuid4())], "group_by": "raw_samples"}
     )
     assert (unknown.status_code, empty.status_code, bad_group.status_code) == (404, 422, 422)
+
+
+def test_the_label_uses_what_the_server_reported() -> None:
+    def label(options: dict, proof: dict | None) -> str:
+        settings = {
+            "enabled": True,
+            "method": "eagle3",
+            "draft_model": "org/draft",
+            "num_speculative_tokens": 3,
+            "engine_options": options,
+        }
+        job = SimpleNamespace(
+            speculative_decoding=settings,
+            result=SimpleNamespace(hardware_metadata={"speculative_decoding": proof}),
+        )
+        return analytics._decoding(job)
+
+    line = {"engine_options": {"eagle_topk": 1, "num_steps": 3}}
+    tree = {"engine_options": {"eagle_topk": 4, "num_steps": 3}}
+    assert label({}, line) == label({"eagle_topk": 1}, line) == "eagle3, org/draft, 3 tokens"
+    assert label({}, tree) == "eagle3, org/draft, 3 tokens, eagle_topk 4"
+    assert label({}, None).endswith("not confirmed by the worker")
+    lossy = line | {"undeclared": ["rejection_sample_method"]}
+    assert label({}, lossy) == "eagle3, org/draft, 3 tokens, lossy acceptance"

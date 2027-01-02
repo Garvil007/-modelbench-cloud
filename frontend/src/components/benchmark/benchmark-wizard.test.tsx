@@ -189,6 +189,14 @@ it("does not blame another engine for a failed check", async () => {
   await waitFor(() => expect(screen.queryByText("No answer")).not.toBeInTheDocument());
 });
 
+it("asks for an engine instead of checking forever without one", () => {
+  open([]);
+  enable();
+  expect(screen.getByText("Choose a model and an engine first.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Check the running server" })).toBeDisabled();
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 it("repeats a run with the same speculative settings", () => {
   const job = { speculative_decoding: SAVED } as unknown as BenchmarkJob;
   const { speculative_decoding: again } = repeatBenchmark(job);
@@ -203,11 +211,18 @@ it("separates what the server confirmed from what the user stated", () => {
     source: "/metrics",
     verified: ["num_speculative_tokens"],
     unconfirmed: ["method", "draft_model"],
+    undeclared: ["eagle_topk", "rejection_sample_method"],
+    engine_options: { eagle_topk: 4 },
   };
   const { rerender } = render(
     <SpeculativeSummary settings={SAVED} metadata={{ speculative_decoding: proof }} />
   );
   expect(screen.getByText("Partly confirmed by the server")).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      /also uses branches per step 4, lossy acceptance \(answers can change\), which/
+    )
+  ).toBeInTheDocument();
   expect(screen.getByText(/Only stated by you: method, draft model/)).toBeInTheDocument();
 
   rerender(<SpeculativeSummary settings={SAVED} metadata={null} />);

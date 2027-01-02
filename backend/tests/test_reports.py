@@ -498,6 +498,10 @@ async def test_short_run_explains_its_high_percentiles(client: AsyncClient, seed
             {"verified": ["num_speculative_tokens"], "unconfirmed": ["draft_model"]},
             "Only stated by the user: draft model.",
         ),
+        (
+            {"draft_revision": "v2", "undeclared": ["draft_revision"]},
+            "not stated by the user: draft revision.",
+        ),
         (None, "may have been a standard run"),
     ],
 )

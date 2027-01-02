@@ -208,22 +208,39 @@ def _time_per_output_token(result: BenchmarkResult) -> float | None:
     return max(0.0, result.latency_avg_ms - result.ttft_avg_ms) / later_tokens
 
 
+# Settings without a value of their own that a vLLM worker can report.
+REPORTED_SETTINGS = {
+    "num_speculative_tokens_per_batch_size": "token count changes with the load",
+    "rejection_sample_method": "lossy acceptance",
+}
+
+
 def _decoding(job: BenchmarkJob) -> str:
-    speculative = job.speculative_decoding
-    if speculative is None:
+    wanted = job.speculative_decoding
+    if wanted is None:
         return STANDARD_DECODING
+    # What the server reported counts more: it includes what the user left out.
+    proof = _metadata(job, CONFIGURATION_KEY)
+    speculative = {**wanted, **{key: value for key, value in proof.items() if value is not None}}
+    tokens = speculative.get("num_speculative_tokens")
     revisions = {
         "draft revision": speculative.get("draft_revision"),
         "target revision": speculative.get("target_revision"),
     }
-    options = {**(speculative.get("engine_options") or {}), **revisions}
+    defaults = {"eagle_topk": 1, "num_steps": tokens}
+    options = {
+        name: value
+        for name, value in (speculative.get("engine_options") or {}).items()
+        if value != defaults.get(name)
+    } | revisions
     parts = [
         speculative.get("method"),
         speculative.get("draft_model"),
-        f"{speculative.get('num_speculative_tokens')} tokens",
+        f"{tokens} tokens",
         *(f"{name} {value}" for name, value in sorted(options.items()) if value is not None),
+        *(text for name, text in REPORTED_SETTINGS.items() if name in proof.get("undeclared", ())),
     ]
-    if not _metadata(job, CONFIGURATION_KEY):
+    if not proof:
         # An outdated worker ignores the setting and measures a standard run.
         parts.append("not confirmed by the worker")
     return ", ".join(map(str, parts))

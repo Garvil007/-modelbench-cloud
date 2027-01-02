@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 from app.models.enums import CompatibilityStatus, EngineType, SpeculativeMethod
 
@@ -11,8 +11,17 @@ MAX_SPECULATIVE_TOKENS = 64
 # result. Must match the worker (workers/app/engines/speculative.py).
 CONFIGURATION_KEY = "speculative_decoding"
 
-ModelName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
-Revision = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+# No control characters: the database refuses some, and the others would break
+# the command that is shown for copying.
+PRINTABLE = r"^[^\x00-\x1f\x7f]*$"
+ModelName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=500, pattern=PRINTABLE),
+]
+Revision = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=255, pattern=PRINTABLE),
+]
 
 
 class HardwareRequirements(BaseModel):
@@ -38,18 +47,29 @@ class SpeculativeDecodingConfig(BaseModel):
     draft_model: ModelName | None = None
     draft_revision: Revision | None = None
     # Tokens that the draft proposes per verification step, for every engine.
-    num_speculative_tokens: int | None = Field(default=None, ge=1, le=MAX_SPECULATIVE_TOKENS)
+    # Strict, because `true` would otherwise count as one token.
+    num_speculative_tokens: int | None = Field(
+        default=None, ge=1, le=MAX_SPECULATIVE_TOKENS, strict=True
+    )
     # Settings that only one engine has. Which ones exist is part of its capabilities.
-    engine_options: dict[str, int] = Field(default_factory=dict, max_length=10)
+    engine_options: dict[str, StrictInt] = Field(default_factory=dict, max_length=10)
     hardware_requirements: HardwareRequirements = Field(default_factory=HardwareRequirements)
 
 
-class SpeculativeDecodingRead(SpeculativeDecodingConfig):
-    """As it was saved with a run."""
+class SpeculativeDecodingRead(BaseModel):
+    """As it was saved with a run. Without the limits for new runs: a single
+    old run that breaks a newer rule would make the whole list unreadable."""
 
-    model_config = ConfigDict(extra="ignore")
-
-    compatibility: CompatibilityStatus
+    enabled: bool = False
+    method: str | None = None
+    target_model: str | None = None
+    target_revision: str | None = None
+    draft_model: str | None = None
+    draft_revision: str | None = None
+    num_speculative_tokens: int | None = None
+    engine_options: dict[str, int] = {}
+    hardware_requirements: dict[str, float | None] = {}
+    compatibility: str = CompatibilityStatus.UNVERIFIED.value
     compatibility_notes: list[str] = []
 
 

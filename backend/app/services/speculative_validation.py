@@ -86,16 +86,32 @@ def _check_options(
         else:
             continue
         issues.append(SpeculativeIssue(field="engine_options", message=message))
-    steps = config.engine_options.get("num_steps")
-    is_line = config.engine_options.get("eagle_topk", 1) == 1
+    if not issues and engine_type == EngineType.SGLANG:
+        issues += _check_tree(config)
+    return issues
+
+
+def _check_tree(config: SpeculativeDecodingConfig) -> list[SpeculativeIssue]:
     tokens = config.num_speculative_tokens
-    if engine_type == EngineType.SGLANG and steps and tokens and is_line and steps != tokens:
+    steps = config.engine_options.get("num_steps", tokens)
+    branches = config.engine_options.get("eagle_topk", 1)
+    if not steps or not tokens:
+        return []
+    # The first step drafts one token per branch, later ones branch each of them.
+    capacity = branches + (steps - 1) * branches**2
+    if branches == 1 and steps != tokens:
         # SGLang would silently change the token count to match the steps.
         message = (
             f"With one branch per step, {steps} draft steps propose {steps} tokens, not {tokens}"
         )
-        issues.append(SpeculativeIssue(field="engine_options", message=message))
-    return issues
+    elif tokens > capacity:
+        message = (
+            f"{steps} draft steps with {branches} branches propose at most {capacity} tokens, "
+            f"not {tokens}"
+        )
+    else:
+        return []
+    return [SpeculativeIssue(field="engine_options", message=message)]
 
 
 def _check_gpu(

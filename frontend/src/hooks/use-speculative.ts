@@ -101,6 +101,7 @@ export function useSpeculative(
     error: capabilityError ?? checkError ?? currentDetectionError,
     isDetecting,
     detect,
+    hasTarget: model !== undefined && engine !== undefined,
     /** A standard run is always ready; a speculative one only once it passed. */
     isReady: !settings.isEnabled || check?.is_valid === true,
   };

@@ -78,6 +78,15 @@ def comparability_warnings(runs: list[AnalyticsRun], group_by: GroupBy) -> list[
             f"come from the {DIMENSION_LABELS[group_by]}. Filter to matching runs for a fair "
             "comparison."
         )
+    decodings: dict[str, set[str]] = defaultdict(set)
+    for run in runs:
+        decodings[dimension_value(run, group_by)].add(run.decoding)
+    if any(len(group) > 1 for group in decodings.values()):
+        # Unlike other settings, this one changes when the same server restarts.
+        warnings.append(
+            "Some groups mix standard and speculative decoding, or different speculative "
+            "settings. Their median describes neither."
+        )
     if len({run.gpu_memory_source for run in runs if run.gpu_memory_source}) > 1:
         warnings.append(
             "GPU memory was measured in different ways: device-wide samples count everything on "

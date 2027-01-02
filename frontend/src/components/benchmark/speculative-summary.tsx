@@ -14,7 +14,16 @@ const SETTING_LABELS: Record<string, string> = {
   num_speculative_tokens: "speculative tokens",
   num_steps: "draft steps",
   eagle_topk: "branches per step",
+  num_speculative_tokens_per_batch_size: "a token count that changes with the load",
+  rejection_sample_method: "lossy acceptance (answers can change)",
 };
+
+/** With its value, unless the name says it all. */
+function reportedSetting(proof: VerifiedSpeculation, name: string) {
+  const isRevision = name === "target_revision" || name === "draft_revision";
+  const value = isRevision ? proof[name] : proof.engine_options[name];
+  return [SETTING_LABELS[name] ?? name, value].filter((part) => part != null).join(" ");
+}
 
 const names = (settings: string[]) =>
   settings.map((name) => SETTING_LABELS[name] ?? name).join(", ");
@@ -28,6 +37,7 @@ export function SpeculativeSummary({
   metadata: Record<string, unknown> | null;
 }) {
   const proof = metadata?.speculative_decoding as VerifiedSpeculation | undefined;
+  const undeclared = proof?.undeclared ?? [];
   const isComplete = proof?.unconfirmed.length === 0;
   return (
     <section
@@ -46,6 +56,13 @@ export function SpeculativeSummary({
         {settings.method && SPECULATIVE_METHOD_LABELS[settings.method]}, draft model{" "}
         {settings.draft_model}, {settings.num_speculative_tokens} tokens per step
       </p>
+      {proof && undeclared.length > 0 && (
+        <p>
+          The server also uses{" "}
+          {undeclared.map((name) => reportedSetting(proof, name)).join(", ")}, which you
+          did not state.
+        </p>
+      )}
       {proof ? (
         <p className="text-xs text-muted-foreground">
           Confirmed: {names(proof.verified)}.

@@ -14,13 +14,16 @@ METRICS_ONLY = (
 )
 ACCEPTED_TOKENS = "vllm:spec_decode_num_accepted_tokens_total"
 _POSITION = re.compile(
-    r'^vllm:spec_decode_num_accepted_tokens_per_pos_total\{[^}\n]*\bposition="(\d+)"', re.MULTILINE
+    r'^vllm:spec_decode_num_accepted_tokens_per_pos_total\{.*\bposition="(\d+)"', re.MULTILINE
 )
 _MODEL = re.compile(r"\bmodel='([^']*)'")
 _METHOD = re.compile(r"\bmethod='([^']*)'")
 _TOKENS = re.compile(r"\bnum_spec_tokens=(\d+)")
 _TEXT_CONFIG = re.compile(r"\bspeculative_config=(None\b|SpeculativeConfig\([^)\n]*\))")
 SYNTHETIC = "synthetic"
+# Accepts tokens that the target model would not have chosen.
+LOSSY = "fly"
+TOKENS_BY_BATCH_SIZE = "num_speculative_tokens_per_batch_size"
 
 
 def _text(value: object) -> str | None:
@@ -29,6 +32,15 @@ def _text(value: object) -> str | None:
 
 def _count(value: object) -> int | None:
     return value if type(value) is int else None
+
+
+def _other_settings(speculative: dict) -> tuple[str, ...]:
+    """What makes "3 tokens, same answers as the target model" untrue."""
+    in_use = {
+        TOKENS_BY_BATCH_SIZE: bool(speculative.get(TOKENS_BY_BATCH_SIZE)),
+        "rejection_sample_method": speculative.get("rejection_sample_method") == LOSSY,
+    }
+    return tuple(name for name, is_used in in_use.items() if is_used)
 
 
 def _from_text(config: str) -> SpeculativeState | None:
@@ -69,6 +81,7 @@ def _from_object(config: dict) -> SpeculativeState | None:
         num_speculative_tokens=_count(speculative.get("num_speculative_tokens")),
         target_names=(name,) if (name := _text(target.get("model"))) else (),
         target_revision=_text(target.get("revision")),
+        other_settings=_other_settings(speculative),
         is_synthetic=sampling == SYNTHETIC if isinstance(sampling, str) else None,
     )
 

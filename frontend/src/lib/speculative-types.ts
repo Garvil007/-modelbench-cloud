@@ -73,6 +73,11 @@ export interface VerifiedSpeculation {
   source: string | null;
   verified: string[];
   unconfirmed: string[];
+  /** Reported by the server, but missing in the form. */
+  undeclared: string[];
+  target_revision: string | null;
+  draft_revision: string | null;
+  engine_options: Record<string, number>;
 }
 
 /** The form's own state. Optional numbers stay text until they are sent. */

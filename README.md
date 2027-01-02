@@ -182,8 +182,8 @@ Render. Steps, security notes and checks: [docs/deployment.md](docs/deployment.m
 
 - CI tests vLLM, SGLang and llama.cpp against simulated servers. The checks against real ones run by
   hand, with one small model; see [docs/testing.md](docs/testing.md) for what they covered.
-- Speculative decoding was not tested with a real draft model yet, and the acceptance rate is
-  not collected.
+- The check of a server's speculative decoding was tested with a real vLLM server, but no
+  benchmark was measured with a real draft model yet. The acceptance rate is not collected.
 - The Transformers engine does not batch requests. It shows how a model runs, not what a
   serving engine reaches.
 - One worker runs one job at a time. Another worker continues a load test,

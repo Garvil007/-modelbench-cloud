@@ -45,6 +45,8 @@ class SpeculativeState:
     draft_revision: str | None = None
     num_speculative_tokens: int | None = None
     engine_options: Mapping[str, int] = field(default_factory=dict)
+    # Names of further settings in use that change the speed or the answers.
+    other_settings: tuple[str, ...] = ()
     # The engine makes up which tokens are accepted, to test itself.
     is_synthetic: bool | None = None
     has_acceptance_metrics: bool = False
@@ -99,6 +101,23 @@ def _comparisons(
     return {name: pair for name, pair in {**pairs, **options}.items() if pair[0] is not None}
 
 
+def _undeclared(wanted: SpeculativeConfig, found: SpeculativeState) -> list[str]:
+    """Settings that the server reports, that change its speed or output, and
+    that the user did not mention."""
+    defaults = {"eagle_topk": 1, "num_steps": wanted.num_speculative_tokens}
+    options = [
+        name
+        for name, value in found.engine_options.items()
+        if name not in wanted.engine_options and value != defaults.get(name)
+    ]
+    revisions = [
+        name
+        for name in ("target_revision", "draft_revision")
+        if getattr(found, name) is not None and getattr(wanted, name) is None
+    ]
+    return [*options, *revisions, *found.other_settings]
+
+
 def verify(wanted: SpeculativeConfig, found: SpeculativeState, label: str) -> dict:
     """Refuses a server that contradicts the configuration or does not even
     confirm that speculative decoding is on. Returns what to save with the
@@ -131,12 +150,15 @@ def verify(wanted: SpeculativeConfig, found: SpeculativeState, label: str) -> di
         "method": wanted.method,
         "target_model": wanted.target_model,
         "draft_model": wanted.draft_model,
+        "target_revision": found.target_revision or wanted.target_revision,
+        "draft_revision": found.draft_revision or wanted.draft_revision,
         "num_speculative_tokens": wanted.num_speculative_tokens,
         "engine_options": dict(found.engine_options or wanted.engine_options),
         "engine_version": found.engine_version,
         "source": found.source,
         "verified": [name for name in pairs if name not in unconfirmed],
         "unconfirmed": unconfirmed,
+        "undeclared": _undeclared(wanted, found),
         # Null if the engine does not tell real acceptance from simulated.
         "is_synthetic": found.is_synthetic,
         "has_acceptance_metrics": found.has_acceptance_metrics,

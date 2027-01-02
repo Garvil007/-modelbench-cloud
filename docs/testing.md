@@ -63,6 +63,22 @@ LLAMACPP_URL=http://127.0.0.1:8080 LLAMACPP_API_KEY=test-key LLAMACPP_QUANTIZATI
   python -m pytest integration/test_real_servers.py -rs
 ```
 
+For speculative decoding, start vLLM with a draft model:
+
+```bash
+docker run --rm --gpus all --ipc=host -p 127.0.0.1:8001:8000 -e VLLM_SERVER_DEV_MODE=1 \
+  vllm/vllm-openai:latest --model Qwen/Qwen2.5-0.5B-Instruct --max-model-len 2048 \
+  --gpu-memory-utilization 0.6 --api-key test-key --speculative-config \
+  '{"method":"draft_model","model":"Qwen/Qwen2.5-0.5B","num_speculative_tokens":3}'
+
+VLLM_URL=http://127.0.0.1:8001/v1 VLLM_API_KEY=test-key VLLM_DRAFT_MODEL=Qwen/Qwen2.5-0.5B \
+  python -m pytest integration/test_speculative_server.py -rs
+```
+
+Run it again without `VLLM_SERVER_DEV_MODE`, and against a standard server without
+`VLLM_DRAFT_MODEL`: each covers other tests. The development mode opens endpoints that control
+the server, so keep the port on 127.0.0.1.
+
 ## Worker crash
 
 Kills a real worker in the middle of a run and checks that another one continues
@@ -76,7 +92,7 @@ DATABASE_URL=postgresql://... REDIS_URL=redis://127.0.0.1:6379/9 \
 
 ## Last results
 
-Run on 30 and 31 December 2026, on Windows 11 with Docker Desktop.
+Run from 30 December 2026 to 1 January 2027, on Windows 11 with Docker Desktop.
 
 | Suite | Setup | Result |
 |---|---|---|
@@ -85,6 +101,7 @@ Run on 30 and 31 December 2026, on Windows 11 with Docker Desktop.
 | vLLM | 0.36.0 **on the CPU**, Qwen2.5-0.5B-Instruct | 10 of 10 passed |
 | vLLM with AWQ | 0.10.2 (Transformers 4.56.2) on the same GPU, Qwen2.5-0.5B-Instruct-AWQ | 11 of 11 passed |
 | llama.cpp with GGUF | build 13810 on the same GPU and on the CPU, Qwen2.5-0.5B-Instruct as FP16, Q8_0, Q4_K_M and Q2_K | 12 of 12 passed |
+| vLLM with a draft model | 0.36.0 **on the CPU**, Qwen2.5-0.5B-Instruct cut to 6 layers, Qwen2.5-0.5B cut to 3 as draft | 5 of 6 passed, over three servers; **the one that measures was not completed** |
 | Worker crash | Linux container and Windows | 3 of 3 passed |
 
 GGUF and AWQ also ran as quantization comparisons through the API and a worker. The speeds
@@ -94,6 +111,10 @@ numbers do not rank the formats.
 The llama.cpp image asks for a driver with CUDA 12.8. With driver 566.36 (CUDA 12.7) it
 started only with `-e NVIDIA_DISABLE_REQUIRE=1`; updating the driver is the better way.
 
-Not tested: speculative decoding, GPTQ, AWQ in SGLang, Q6_K, Q5_K_M and Q3_K_M files, GGUF models split into
-several files, several GPUs, models larger than 0.5B, and long runs. The commands above use the public server images; the results come
+With a draft model, vLLM on the CPU compiles its sampling kernels before the first token. One of
+them took over eight minutes and more memory than this laptop could spare, so no token was generated.
+The answers of the uncut models were also read correctly.
+
+Not tested: a benchmark with speculative decoding, SGLang with speculative decoding, GPTQ, AWQ in
+SGLang, Q6_K, Q5_K_M and Q3_K_M files, GGUF models split into several files, several GPUs, models larger than 0.5B, and long runs. The commands above use the public server images; the results come
 from the versions in the table.

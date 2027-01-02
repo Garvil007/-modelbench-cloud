@@ -338,6 +338,8 @@ def _speculative_note(data: BenchmarkData) -> str:
     note += f" The server confirmed that it was on, and: {confirmed or 'nothing else'}."
     if unconfirmed := ", ".join(proof.get("unconfirmed") or []).replace("_", " "):
         note += f" Only stated by the user: {unconfirmed}."
+    if undeclared := ", ".join(proof.get("undeclared") or []).replace("_", " "):
+        note += f" Reported by the server, but not stated by the user: {undeclared}."
     return note
 
 

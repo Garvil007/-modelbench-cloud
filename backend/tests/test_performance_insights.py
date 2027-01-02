@@ -266,6 +266,12 @@ def test_warning_names_other_differences_between_groups() -> None:
     assert comparability_warnings([make_run(engine="a"), make_run(engine="b")], "engine") == []
 
 
+def test_warning_for_standard_and_speculative_runs_in_one_group() -> None:
+    runs = [make_run(), make_run(decoding="eagle3, org/draft, 3 tokens")]
+    [warning] = comparability_warnings(runs, "engine")
+    assert "mix standard and speculative" in warning
+
+
 def test_warning_for_mixed_memory_instruments() -> None:
     runs = [make_run(), make_run(gpu_memory_source="process_peak")]
     assert any("measured in different ways" in w for w in comparability_warnings(runs, "model"))

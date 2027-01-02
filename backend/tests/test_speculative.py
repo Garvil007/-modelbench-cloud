@@ -139,6 +139,10 @@ async def test_a_standard_run_is_stored_as_before(
         ({"method": "lookahead"}, "eagle3"),
         ({"target_model": "org/other"}, "not org/other"),
         ({"engine_options": {"eagle_topk": 2}}, "has no option 'eagle_topk'"),
+        ({"draft_model": "a\x00b"}, "should match pattern"),
+        ({"draft_model": "org/x\nrm -rf"}, "should match pattern"),
+        ({"num_speculative_tokens": True}, "valid integer"),
+        ({"engine_options": {"eagle_topk": True}}, "valid integer"),
         ({"surprise": 1}, "Extra inputs are not permitted"),
     ],
 )
@@ -151,6 +155,28 @@ async def test_an_invalid_configuration_starts_nothing(
     assert message in response.json()["error"]
     assert sent == []
     assert await _count_configurations() == before
+
+
+@pytest.mark.parametrize(
+    "saved",
+    [
+        {"enabled": True, "method": "retired", "num_speculative_tokens": 500},
+        {"enabled": True, "draft_model": "a\nb", "surprise": 1},
+        {},
+    ],
+)
+async def test_an_old_run_that_breaks_newer_rules_stays_readable(
+    client: AsyncClient, sent: list[str], saved: dict
+) -> None:
+    created = (await client.post("/api/v1/benchmarks", json=(await make_target()).job())).json()
+    async with AsyncSessionLocal() as db:
+        row = await db.get(BenchmarkConfiguration, created["data"]["configuration_id"])
+        assert row is not None
+        row.extra_params = {"speculative_decoding": saved}
+        await db.commit()
+    assert (await client.get("/api/v1/benchmarks")).status_code == 200
+    path = f"/api/v1/benchmarks/{created['data']['id']}"
+    assert (await client.get(path)).json()["data"]["speculative_decoding"] is not None
 
 
 async def test_the_draft_has_to_be_another_model(client: AsyncClient, sent: list[str]) -> None:
@@ -189,8 +215,9 @@ async def test_the_settings_of_another_run_cannot_skip_the_checks(
     job = {**other.ids, **WORKLOAD, "configuration_id": configuration_id}
     response = await client.post("/api/v1/benchmarks", json=job)
     assert response.status_code == 422
-    both = other.job() | {"configuration_id": configuration_id}
-    assert (await client.post("/api/v1/benchmarks", json=both)).status_code == 422
+    both = (await make_target()).job() | {"configuration_id": configuration_id}
+    response = await client.post("/api/v1/benchmarks", json=both)
+    assert response.status_code == 422 and "not both" in response.json()["error"]
     assert sent == ["benchmarks.run"]
 
 
@@ -253,6 +280,27 @@ async def test_sglang_counts_the_token_of_the_target_model_too(client: AsyncClie
         await client.post(f"{URL}/validate", json=request | {"speculative_decoding": wrong})
     ).json()["data"]
     assert data["is_valid"] is False and "propose 5 tokens, not 3" in data["issues"][0]["message"]
+
+
+@pytest.mark.parametrize(
+    ("tokens", "options", "problem"),
+    [
+        (6, {"num_steps": 2, "eagle_topk": 2}, None),
+        (7, {"num_steps": 2, "eagle_topk": 2}, "at most 6 tokens, not 7"),
+        (4, {"eagle_topk": 65}, "must be from 1 to 64"),
+        (4, {"num_steps": 0}, "must be from 1 to 64"),
+        (4, {"eagle_topk": 1}, None),
+    ],
+)
+async def test_sglang_trees_have_a_largest_size(
+    client: AsyncClient, tokens: int, options: dict, problem: str | None
+) -> None:
+    target = await make_target(EngineType.SGLANG)
+    settings = target.speculative(num_speculative_tokens=tokens, engine_options=options)
+    request = {**target.ids, "speculative_decoding": settings}
+    data = (await client.post(f"{URL}/validate", json=request)).json()["data"]
+    assert data["is_valid"] is (problem is None)
+    assert problem is None or problem in data["issues"][0]["message"]
 
 
 @pytest.mark.parametrize(

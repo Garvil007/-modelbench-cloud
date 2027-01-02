@@ -202,6 +202,7 @@ async def test_sglang_confirms_every_setting(server: Server, path: str) -> None:
     verified = verify(wanted, state, "SGLang")
     assert verified["unconfirmed"] == []
     assert verified["engine_options"] == {"num_steps": 3, "eagle_topk": 1}
+    assert verified["undeclared"] == []
     assert verified["engine_version"] == "0.5.5"
 
 
@@ -294,6 +295,66 @@ def test_server_info_without_speculative_decoding(config) -> None:
     config = config or {"speculative_config": None}
     state = read_server_info({"vllm_config": config})
     assert state is not None and state.is_active is False
+
+
+def test_a_model_name_with_braces_does_not_hide_the_tokens() -> None:
+    named = VLLM_METRICS.replace('engine="0"', 'engine="0",model_name="a/b{x}"')
+    assert read_metrics(named).num_speculative_tokens == 3
+
+
+async def test_settings_the_user_left_out_are_recorded(server: Server) -> None:
+    """Otherwise a tree and a line of tokens would look like the same setup."""
+    changed = {"speculative_eagle_topk": 4, "speculative_draft_model_revision": "v2"}
+    server.pages = {"/model_info": {"model_path": TARGET}, "/server_info": SGLANG_INFO | changed}
+    proof = verify(WANTED, await _detect(_config(server, EngineType.SGLANG)), "SGLang")
+    assert proof["undeclared"] == ["eagle_topk", "draft_revision"]
+    assert proof["engine_options"]["eagle_topk"] == 4
+    assert proof["draft_revision"] == "v2"
+
+
+@pytest.mark.parametrize(
+    ("setting", "value"),
+    [
+        ("num_speculative_tokens_per_batch_size", [[1, 2, 3], [3, 8, 1]]),
+        ("rejection_sample_method", "fly"),
+    ],
+)
+def test_vllm_settings_that_change_the_result_are_named(setting: str, value: object) -> None:
+    speculative = VLLM_OBJECT["speculative_config"] | {setting: value}
+    state = read_server_info({"vllm_config": VLLM_OBJECT | {"speculative_config": speculative}})
+
+    assert verify(WANTED, state, "vLLM")["undeclared"] == [setting]
+
+
+def test_the_answers_of_a_real_server() -> None:
+    """Lines sent by vLLM 0.36.0 on 1 January 2027, with a draft model."""
+    target, draft = "Qwen/Qwen2.5-0.5B-Instruct", "Qwen/Qwen2.5-0.5B"
+    labels = f'engine="0",model_name="{target}"'
+    name = "vllm:spec_decode_num_accepted_tokens"
+    metrics = "\n".join(
+        [
+            f"# HELP {name}_total Number of accepted tokens.",
+            f"{name}_total{{{labels}}} 0.0",
+            f"{name}_created{{{labels}}} 1.7988662475321612e+09",
+            *(f'{name}_per_pos_total{{{labels},position="{n}"}} 0.0' for n in range(3)),
+            *(f'{name}_per_pos_created{{{labels},position="{n}"}} 1.79e+09' for n in range(3)),
+            f'vllm:spec_decode_num_verified_tokens_per_pos_total{{{labels},position="9"}} 0.0',
+        ]
+    )
+    text = (
+        f"model='{target}', speculative_config=SpeculativeConfig(method='draft_model', "
+        f"model='{draft}', num_spec_tokens=3), tokenizer='{target}', skip_tokenizer_init=False"
+    )
+
+    printed = read_server_info({"vllm_config": text})
+
+    assert read_metrics(metrics).num_speculative_tokens == 3
+    assert (printed.method, printed.draft_model, printed.num_speculative_tokens) == (
+        "draft_model",
+        draft,
+        3,
+    )
+    assert printed.target_names == (target,)
 
 
 def test_metrics_of_several_engines_count_each_position_once() -> None:
