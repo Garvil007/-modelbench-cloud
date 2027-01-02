@@ -14,6 +14,7 @@ import {
 import { runNames, type Workspace } from "@/hooks/use-workspace";
 import type { BenchmarkJob } from "@/lib/benchmark-types";
 import { formatDateTime } from "@/lib/report-types";
+import { SPECULATIVE_METHOD_LABELS } from "@/lib/speculative-types";
 
 function source(job: BenchmarkJob): string {
   if (job.load_test_id) return "Load test";
@@ -76,6 +77,9 @@ export function BenchmarkHistory({
                 <TableCell className="tabular-nums">
                   {source(job)}
                   {job.quantization ? `, ${job.quantization.toUpperCase()}` : ""}
+                  {job.speculative_decoding?.method
+                    ? `, ${SPECULATIVE_METHOD_LABELS[job.speculative_decoding.method]}`
+                    : ""}
                   <span className="block text-xs text-muted-foreground">
                     {job.num_requests} requests, concurrency {job.concurrency}
                   </span>

@@ -12,6 +12,7 @@ import type {
  * run with its own results: it never continues or replaces the old one.
  */
 export function repeatBenchmark(job: BenchmarkJob): BenchmarkJobCreate {
+  const saved = job.speculative_decoding;
   return {
     model_id: job.model_id,
     inference_engine_id: job.inference_engine_id,
@@ -24,6 +25,20 @@ export function repeatBenchmark(job: BenchmarkJob): BenchmarkJobCreate {
     max_output_tokens: job.max_output_tokens,
     temperature: job.temperature,
     prompt_dataset: job.prompt_dataset,
+    // Without the saved compatibility: the server may have changed since.
+    ...(saved && {
+      speculative_decoding: {
+        enabled: saved.enabled,
+        method: saved.method,
+        target_model: saved.target_model,
+        target_revision: saved.target_revision,
+        draft_model: saved.draft_model,
+        draft_revision: saved.draft_revision,
+        num_speculative_tokens: saved.num_speculative_tokens,
+        engine_options: saved.engine_options,
+        hardware_requirements: saved.hardware_requirements,
+      },
+    }),
   };
 }
 

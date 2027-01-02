@@ -1,3 +1,8 @@
+import type {
+  SpeculativeDecoding,
+  SpeculativeDecodingConfig,
+} from "@/lib/speculative-types";
+
 export interface GpuDevice {
   id: string;
   name: string;
@@ -30,6 +35,8 @@ export interface BenchmarkJobCreate {
   max_output_tokens: number;
   temperature: number;
   prompt_dataset: string;
+  /** Left out for a standard run. */
+  speculative_decoding?: SpeculativeDecodingConfig;
 }
 
 export interface BenchmarkJob {
@@ -56,6 +63,8 @@ export interface BenchmarkJob {
   created_at: string;
   started_at: string | null;
   completed_at: string | null;
+  /** Null for a standard run. */
+  speculative_decoding?: SpeculativeDecoding | null;
 }
 
 export interface BenchmarkResult {

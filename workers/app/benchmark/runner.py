@@ -19,6 +19,7 @@ from app.engines import (
     TokenUsage,
     create_engine,
 )
+from app.engines.speculative import CONFIGURATION_KEY, verify
 
 logger = logging.getLogger("app.benchmark")
 
@@ -157,6 +158,18 @@ async def measure_workload(
     return [observations[i] for i in sorted(observations)], duration_seconds
 
 
+async def _describe_model(adapter: InferenceEngine, config: EngineConfig) -> ModelInfo:
+    """Before anything is measured: a server without the expected speculative
+    decoding raises here, so its numbers are never saved under that name."""
+    model = adapter.get_model_info()
+    if config.speculative is None:
+        return model
+    found = await adapter.detect_speculative()
+    label = getattr(adapter, "label", config.engine_type.value)
+    verified = verify(config.speculative, found, label)
+    return replace(model, extra={**model.extra, CONFIGURATION_KEY: verified})
+
+
 async def run_benchmark(
     config: EngineConfig,
     *,
@@ -184,8 +197,9 @@ async def run_benchmark(
     try:
         await adapter.initialize()
         await adapter.load_model()
+        model = await _describe_model(adapter, config)
         if on_ready:
-            on_ready(adapter.get_model_info())
+            on_ready(model)
         observations, duration_seconds = await measure_workload(
             adapter,
             workload,

@@ -13,6 +13,8 @@ from app.engines import (
     create_engine,
 )
 from app.engines.policy import check_engine_allowed, resolve_api_key
+from app.engines.speculative import SpeculativeConfig
+from app.engines.types import EngineError
 
 
 def _load_engine_row(engine_id: str) -> dict:
@@ -36,7 +38,11 @@ def _number(value: int | None, default: int) -> int:
     return default if value is None else value
 
 
-def build_engine_config(row: dict, quantization: str | None = None) -> EngineConfig:
+def build_engine_config(
+    row: dict,
+    quantization: str | None = None,
+    speculative: SpeculativeConfig | None = None,
+) -> EngineConfig:
     """Every job builds its engine here, so this is where the worker refuses a
     model or address it was not configured for."""
     config = EngineConfig(
@@ -50,6 +56,7 @@ def build_engine_config(row: dict, quantization: str | None = None) -> EngineCon
         timeout_seconds=float(_number(row.get("timeout_seconds"), DEFAULT_TIMEOUT_SECONDS)),
         max_retries=_number(row.get("max_retries"), DEFAULT_MAX_RETRIES),
         quantization=quantization,
+        speculative=speculative,
     )
     check_engine_allowed(config, get_worker_settings())
     return config
@@ -91,6 +98,32 @@ async def _run_health_check(config: EngineConfig) -> dict:
         await adapter.shutdown()
 
 
+async def _run_detection(config: EngineConfig) -> dict:
+    adapter = create_engine(config)
+    try:
+        # Transformers would load the whole model here, only to say that it
+        # cannot do this.
+        if config.engine_type != EngineType.TRANSFORMERS:
+            await adapter.initialize()
+            await adapter.load_model()
+        state = await adapter.detect_speculative()
+    except EngineError as exc:
+        return {"is_active": None, "detail": str(exc)}
+    finally:
+        await adapter.shutdown()
+    return {
+        "is_active": state.is_active,
+        "source": state.source,
+        "engine_version": state.engine_version,
+        "method": state.method,
+        "draft_model": state.draft_model,
+        "num_speculative_tokens": state.num_speculative_tokens,
+        "is_synthetic": state.is_synthetic,
+        "has_acceptance_metrics": state.has_acceptance_metrics,
+        "detail": state.detail,
+    }
+
+
 @celery_app.task(name="inference.generate", bind=True)
 def generate(
     self, engine_id: str, prompt: str, temperature: float = 0.7, max_tokens: int = 256
@@ -111,3 +144,10 @@ def health_check(self, engine_id: str) -> dict:
     row = _load_engine_row(engine_id)
     config = build_engine_config(row)
     return asyncio.run(_run_health_check(config))
+
+
+@celery_app.task(name="inference.detect_speculative", bind=True)
+def detect_speculative(self, engine_id: str) -> dict:
+    """What the running server says about its speculative decoding."""
+    config = build_engine_config(_load_engine_row(engine_id))
+    return asyncio.run(_run_detection(config))

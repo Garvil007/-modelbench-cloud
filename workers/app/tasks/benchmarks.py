@@ -12,6 +12,11 @@ from app.benchmark.metrics import RequestObservation
 from app.celery_app import celery_app
 from app.db import engine, retry_database
 from app.engines import EngineConfig, ResourceUsage
+from app.engines.speculative import (
+    CONFIGURATION_KEY,
+    SpeculativeConfig,
+    parse_speculative_config,
+)
 from app.engines.types import ModelInfo
 from app.services.run_claims import claim_run
 from app.tasks.gpu_summary import load_gpu_summary
@@ -44,6 +49,19 @@ def _load_engine_row(engine_id: str) -> dict | None:
     return dict(row) if row else None
 
 
+def load_speculative_config(job: dict) -> SpeculativeConfig | None:
+    """None for a standard run, which has no saved configuration."""
+    configuration_id = job.get("configuration_id")
+    if configuration_id is None:
+        return None
+    with engine.connect() as conn:
+        extra_params = conn.execute(
+            text("SELECT extra_params FROM benchmark_configurations WHERE id = :id"),
+            {"id": configuration_id},
+        ).scalar_one_or_none()
+    return parse_speculative_config(extra_params)
+
+
 def set_job_status(job_id: str, status: str, **extra_cols: object) -> None:
     """For the steps of a sweep. Never changes a step that already ended."""
     assignments = "".join(f", {col} = :{col}" for col in extra_cols)
@@ -74,7 +92,10 @@ def hardware_metadata(
     genuinely known/measured are omitted or left null rather than guessed."""
     import os
 
+    speculative = model.extra.get(CONFIGURATION_KEY) if model else None
     return {
+        # Only for a run whose server was verified to use it.
+        **({CONFIGURATION_KEY: speculative} if speculative else {}),
         "platform": platform.platform(),
         "python_version": platform.python_version(),
         "cpu_count": os.cpu_count(),
@@ -261,7 +282,7 @@ def run_benchmark_job(self, job_id: str) -> None:
 
     models: list[ModelInfo] = []
     try:
-        engine_config = build_engine_config(engine_row)
+        engine_config = build_engine_config(engine_row, speculative=load_speculative_config(job))
         observations, duration_seconds, resource_usage = asyncio.run(
             run_benchmark(
                 engine_config,

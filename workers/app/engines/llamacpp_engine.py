@@ -3,8 +3,10 @@ from __future__ import annotations
 import asyncio
 import time
 
+from app.engines.base import InferenceEngine
 from app.engines.quantization_names import named_methods
 from app.engines.remote import SHAPE_ERRORS
+from app.engines.speculative import SpeculativeState
 from app.engines.types import EngineConfig, EngineNotAvailableError, EngineTimeoutError, LoadMetrics
 from app.engines.vllm_engine import VLLMEngine
 
@@ -50,6 +52,10 @@ class LlamaCppEngine(VLLMEngine):
             load_time_seconds=load_seconds,
             model_size_disk_gb=size / BYTES_PER_GB if type(size) is int else None,
         )
+
+    async def detect_speculative(self) -> SpeculativeState:
+        """Its API follows OpenAI's, but vLLM's own addresses mean nothing here."""
+        return await InferenceEngine.detect_speculative(self)
 
     def get_load_metrics(self) -> LoadMetrics:
         """The size is that of the weights in the file. The load time includes

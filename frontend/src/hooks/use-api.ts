@@ -7,11 +7,16 @@ export function errorMessage(error: unknown, fallback: string): string {
 
 /**
  * Loads one API resource and reloads it when `path` changes. A null path loads
- * nothing. Responses to a superseded path are dropped.
+ * nothing. Responses to a superseded path are dropped. With a `body` (serialized
+ * JSON), sends a POST.
  */
-export function useApi<T>(path: string | null): { data: T | null; error: string | null } {
+export function useApi<T>(
+  path: string | null,
+  body?: string
+): { data: T | null; error: string | null } {
   const [state, setState] = useState<{
     path: string;
+    body?: string;
     data: T | null;
     error: string | null;
   }>();
@@ -19,20 +24,27 @@ export function useApi<T>(path: string | null): { data: T | null; error: string 
   useEffect(() => {
     if (!path) return;
     let isStale = false;
-    apiFetch<T>(path)
+    apiFetch<T>(path, body === undefined ? undefined : { method: "POST", body })
       .then((data) => {
-        if (!isStale) setState({ path, data, error: null });
+        if (!isStale) setState({ path, body, data, error: null });
       })
       .catch((error: unknown) => {
         if (!isStale)
-          setState({ path, data: null, error: errorMessage(error, "Failed to load") });
+          setState({
+            path,
+            body,
+            data: null,
+            error: errorMessage(error, "Failed to load"),
+          });
       });
     return () => {
       isStale = true;
     };
-  }, [path]);
+  }, [path, body]);
 
-  return state && state.path === path ? state : { data: null, error: null };
+  return state && state.path === path && state.body === body
+    ? state
+    : { data: null, error: null };
 }
 
 /**
@@ -58,7 +70,12 @@ export function useHeldApi<T>(
       })
       .catch((error: unknown) => {
         if (!isStale)
-          setState({ path, body, data: null, error: errorMessage(error, "Failed to load") });
+          setState({
+            path,
+            body,
+            data: null,
+            error: errorMessage(error, "Failed to load"),
+          });
       });
     return () => {
       isStale = true;

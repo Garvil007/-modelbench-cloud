@@ -27,6 +27,7 @@ DIMENSION_LABELS: dict[str, str] = {
     "hardware": "hardware",
     "workload": "workload",
     "concurrency": "concurrency",
+    "decoding": "speculative decoding",
 }
 
 

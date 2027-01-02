@@ -94,6 +94,6 @@ numbers do not rank the formats.
 The llama.cpp image asks for a driver with CUDA 12.8. With driver 566.36 (CUDA 12.7) it
 started only with `-e NVIDIA_DISABLE_REQUIRE=1`; updating the driver is the better way.
 
-Not tested: GPTQ, AWQ in SGLang, Q6_K, Q5_K_M and Q3_K_M files, GGUF models split into
+Not tested: speculative decoding, GPTQ, AWQ in SGLang, Q6_K, Q5_K_M and Q3_K_M files, GGUF models split into
 several files, several GPUs, models larger than 0.5B, and long runs. The commands above use the public server images; the results come
 from the versions in the table.

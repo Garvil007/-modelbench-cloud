@@ -104,3 +104,21 @@ LOCALLY_MEASURABLE_LOAD_METRICS = {EngineType.TRANSFORMERS}
 
 # Must match the worker (workers/app/benchmark/prompts.py).
 PromptDataset = Literal["general", "coding", "summarization"]
+
+
+class SpeculativeMethod(str, enum.Enum):
+    """How the draft tokens of speculative decoding are made. Whether an engine
+    can run one is decided in services/speculative_support.py."""
+
+    EAGLE3 = "eagle3"
+    EAGLE = "eagle"
+    MEDUSA = "medusa"
+    DRAFT_MODEL = "draft_model"
+
+
+class CompatibilityStatus(str, enum.Enum):
+    SUPPORTED = "supported"
+    # It depends on something that is not known, such as the engine's version.
+    # The worker finds out before it measures anything.
+    UNVERIFIED = "unverified"
+    UNSUPPORTED = "unsupported"

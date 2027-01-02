@@ -1,4 +1,5 @@
 import { JobStatus } from "@/components/data-display/job-status";
+import { SpeculativeSummary } from "@/components/benchmark/speculative-summary";
 import { MetricHelp } from "@/components/data-display/metric-help";
 import { ErrorNote } from "@/components/evaluation/shared";
 import { DemoBadge } from "@/components/reports/demo-badge";
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import type { BenchmarkJob, BenchmarkResult } from "@/lib/benchmark-types";
 import type { METRIC_HELP } from "@/lib/metric-help";
+import type { SpeculativeDecoding } from "@/lib/speculative-types";
 
 const NOT_MEASURED = "—";
 
@@ -111,9 +113,12 @@ function tokenNote(result: BenchmarkResult): string {
 export function BenchmarkResultsView({
   result,
   isDemo,
+  speculative,
 }: {
   result: BenchmarkResult;
   isDemo: boolean;
+  /** What the run was started with. Empty for a standard run. */
+  speculative?: SpeculativeDecoding | null;
 }) {
   const hasSuccess = result.successful_requests > 0;
   const measured = (value: number, digits: number, unit: string) =>
@@ -126,6 +131,12 @@ export function BenchmarkResultsView({
         {isDemo && <DemoBadge />}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {speculative && (
+          <SpeculativeSummary
+            settings={speculative}
+            metadata={result.hardware_metadata}
+          />
+        )}
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Metric label="Output throughput" help="throughput">
             {measured(result.throughput_tokens_per_sec, 1, "tok/s")}

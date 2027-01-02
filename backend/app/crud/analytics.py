@@ -20,7 +20,14 @@ from app.models.tables import (
     ModelEntry,
     QuantizationResult,
 )
-from app.schemas.analytics import AnalyticsRun, GpuMemorySource, QualityScore, RunSource
+from app.schemas.analytics import (
+    STANDARD_DECODING,
+    AnalyticsRun,
+    GpuMemorySource,
+    QualityScore,
+    RunSource,
+)
+from app.schemas.speculative import CONFIGURATION_KEY
 
 HARDWARE_NOT_RECORDED = "Not recorded"
 QUICK_CHECK_KEY = "quick_check"
@@ -201,6 +208,27 @@ def _time_per_output_token(result: BenchmarkResult) -> float | None:
     return max(0.0, result.latency_avg_ms - result.ttft_avg_ms) / later_tokens
 
 
+def _decoding(job: BenchmarkJob) -> str:
+    speculative = job.speculative_decoding
+    if speculative is None:
+        return STANDARD_DECODING
+    revisions = {
+        "draft revision": speculative.get("draft_revision"),
+        "target revision": speculative.get("target_revision"),
+    }
+    options = {**(speculative.get("engine_options") or {}), **revisions}
+    parts = [
+        speculative.get("method"),
+        speculative.get("draft_model"),
+        f"{speculative.get('num_speculative_tokens')} tokens",
+        *(f"{name} {value}" for name, value in sorted(options.items()) if value is not None),
+    ]
+    if not _metadata(job, CONFIGURATION_KEY):
+        # An outdated worker ignores the setting and measures a standard run.
+        parts.append("not confirmed by the worker")
+    return ", ".join(map(str, parts))
+
+
 def _run_source(job: BenchmarkJob) -> RunSource:
     if job.load_test_id:
         return "load_test"
@@ -267,6 +295,7 @@ def _build_run(
         input_tokens=job.input_tokens,
         max_output_tokens=job.max_output_tokens,
         concurrency=job.concurrency,
+        decoding=_decoding(job),
         total_requests=result.total_requests,
         successful_requests=result.successful_requests,
         failed_requests=result.failed_requests,

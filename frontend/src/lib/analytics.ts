@@ -20,6 +20,8 @@ export type Filters = Partial<Record<FilterKey, string>>;
 
 /** Must match UNSPECIFIED in the backend's performance_comparison.py. */
 export const UNSPECIFIED = "Not specified";
+/** Must match STANDARD_DECODING in the backend's schemas/analytics.py. */
+const STANDARD_DECODING = "Standard";
 export const SERIES_SLOTS = 8;
 
 const PRECISION_ORDER = [
@@ -106,11 +108,18 @@ export function dimensionValue(run: AnalyticsRun, key: FilterKey): string {
   return String(run[key]);
 }
 
+/** Empty for a standard run. */
+function speculativeLabel(run: AnalyticsRun): string[] {
+  return run.decoding && run.decoding !== STANDARD_DECODING ? [run.decoding] : [];
+}
+
 export function configLabel(run: AnalyticsRun): string {
-  const parts = [run.model, run.engine];
-  return [...parts, ...(run.quantization ? [run.quantization.toUpperCase()] : [])].join(
-    " · "
-  );
+  return [
+    run.model,
+    run.engine,
+    ...(run.quantization ? [run.quantization.toUpperCase()] : []),
+    ...speculativeLabel(run),
+  ].join(" · ");
 }
 
 export function applyFilters(runs: AnalyticsRun[], filters: Filters): AnalyticsRun[] {
@@ -160,7 +169,11 @@ function buildSeries(
 ): Series[] {
   const byConfig = Map.groupBy(
     runs.filter((run) => run[metric] != null),
-    (run) => JSON.stringify(matchOn.map((key) => dimensionValue(run, key)))
+    (run) =>
+      JSON.stringify([
+        ...matchOn.map((key) => dimensionValue(run, key)),
+        run.decoding ?? STANDARD_DECODING,
+      ])
   );
   return [...byConfig].map(([id, members]) => ({
     id,
@@ -223,7 +236,8 @@ export function quantizationTable(
   metric: MetricKey
 ): QuantizationTable {
   const measured = runs.filter((run) => run.quantization && run[metric] != null);
-  const baseOf = (run: AnalyticsRun) => `${run.model} · ${run.engine}`;
+  const baseOf = (run: AnalyticsRun) =>
+    [run.model, run.engine, ...speculativeLabel(run)].join(" · ");
   const rank = (name: string) => {
     const index = PRECISION_ORDER.indexOf(name);
     return index < 0 ? PRECISION_ORDER.length : index;
@@ -257,6 +271,8 @@ export function mixtureNote(runs: AnalyticsRun[]): string | null {
           ? `${count} concurrency levels`
           : `${count} hardware setups`
     );
+  const decodings = new Set(runs.map((run) => run.decoding ?? STANDARD_DECODING));
+  if (decodings.size > 1) mixed.push("standard and speculative decoding");
   return mixed.length
     ? `Each value is a median across ${mixed.join(", ")}. Filter to one of each for a like-for-like comparison.`
     : null;

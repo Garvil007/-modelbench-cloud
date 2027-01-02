@@ -290,7 +290,11 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
 
     model: Mapped["ModelEntry"] = relationship(back_populates="jobs")
     inference_engine: Mapped["InferenceEngine"] = relationship(back_populates="jobs")
-    configuration: Mapped["BenchmarkConfiguration | None"] = relationship(back_populates="jobs")
+    # Loaded with the job, which an async session cannot do later. Costs a query
+    # only for jobs that have one.
+    configuration: Mapped["BenchmarkConfiguration | None"] = relationship(
+        back_populates="jobs", lazy="selectin"
+    )
     gpu_device: Mapped["GpuDevice | None"] = relationship(back_populates="jobs")
     load_test: Mapped["LoadTest | None"] = relationship(back_populates="jobs")
     quantization_comparison: Mapped["QuantizationComparison | None"] = relationship(
@@ -309,6 +313,12 @@ class BenchmarkJob(UUIDPKMixin, TimestampMixin, Base):
         back_populates="job", uselist=False, cascade="all, delete-orphan"
     )
     gpu_samples: Mapped[list["GpuMonitoringSample"]] = relationship(back_populates="benchmark_job")
+
+    @property
+    def speculative_decoding(self) -> dict | None:
+        """Null for a standard run."""
+        params = self.configuration.extra_params if self.configuration else None
+        return (params or {}).get("speculative_decoding")
 
 
 class BenchmarkResult(UUIDPKMixin, Base):

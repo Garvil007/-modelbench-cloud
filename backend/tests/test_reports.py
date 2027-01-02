@@ -16,6 +16,7 @@ from app.db.session import AsyncSessionLocal
 from app.main import app
 from app.models.enums import EngineType, JobStatus
 from app.models.tables import (
+    BenchmarkConfiguration,
     BenchmarkJob,
     BenchmarkResult,
     InferenceEngine,
@@ -488,3 +489,38 @@ async def test_short_run_explains_its_high_percentiles(client: AsyncClient, seed
 
     expected = "Only 3 requests succeeded, so P90, P95 and P99 are simply the slowest request."
     assert expected in notes
+
+
+@pytest.mark.parametrize(
+    ("proof", "expected"),
+    [
+        (
+            {"verified": ["num_speculative_tokens"], "unconfirmed": ["draft_model"]},
+            "Only stated by the user: draft model.",
+        ),
+        (None, "may have been a standard run"),
+    ],
+)
+async def test_a_report_says_what_is_known_about_speculative_decoding(
+    client: AsyncClient, seed: Seed, proof: dict | None, expected: str
+) -> None:
+    settings = {"method": "eagle3", "draft_model": "org/draft", "num_speculative_tokens": 3}
+    settings |= {"engine_options": {"eagle_topk": 4}, "draft_revision": "v2"}
+    job = seed.job(
+        configuration=BenchmarkConfiguration(
+            name="speculative",
+            batch_size=1,
+            concurrency=1,
+            input_tokens=8,
+            output_tokens=8,
+            extra_params={"speculative_decoding": settings},
+        )
+    )
+    metadata = {"speculative_decoding": proof} if proof else {}
+    await save(job, result(job, hardware_metadata=metadata))
+
+    content = await download_json(client, await create(client, job))
+    note = next(note for note in content["notes"] if "speculative decoding" in note)
+    assert expected in note
+    assert "eagle3, org/draft, 3 tokens, draft revision v2, eagle_topk 4" in note
+    assert ("not confirmed by the worker" in note) is (proof is None)

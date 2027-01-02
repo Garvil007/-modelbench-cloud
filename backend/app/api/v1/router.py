@@ -16,6 +16,7 @@ from app.api.v1 import (
     models,
     quantization,
     reports,
+    speculative,
 )
 
 # Signing in is required by default. Only the routers named at the end are public.
@@ -29,6 +30,7 @@ protected_router.include_router(engines.router)
 protected_router.include_router(inference.router)
 protected_router.include_router(load_tests.router)
 protected_router.include_router(quantization.router)
+protected_router.include_router(speculative.router)
 protected_router.include_router(evaluation_datasets.router)
 protected_router.include_router(evaluations.router)
 protected_router.include_router(reports.router)

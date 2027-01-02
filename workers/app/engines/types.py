@@ -4,6 +4,10 @@ import enum
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.engines.speculative import SpeculativeConfig
 
 
 class EngineType(str, enum.Enum):
@@ -37,6 +41,8 @@ class EngineConfig:
     # remote vLLM/SGLang adapters it is informational only (whatever the
     # already-running server was started with).
     quantization: str | None = None
+    # Set if the server has to run speculative decoding. None for a standard run.
+    speculative: SpeculativeConfig | None = None
     extra: dict = field(default_factory=dict)
 
 

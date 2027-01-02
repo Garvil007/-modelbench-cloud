@@ -173,6 +173,14 @@ class RemoteEngine(InferenceEngine):
             "The engine ended the stream early" if has_events else "The engine sent no answer"
         )
 
+    async def _find_version(self, path: str) -> str | None:
+        """Only informs, so a server without this address is fine."""
+        try:
+            version = (await self._request_object("GET", path, max_retries=0)).get("version")
+        except EngineError:
+            return None
+        return version if isinstance(version, str) else None
+
     def _shape_error(self) -> EngineGenerationError:
         return EngineGenerationError(f"Unexpected {self.label} response shape")
 

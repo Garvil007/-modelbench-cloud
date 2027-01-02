@@ -24,6 +24,8 @@ export interface AnalyticsRun {
   input_tokens: number;
   max_output_tokens: number;
   concurrency: number;
+  /** "Standard", or the speculative decoding that the run used. */
+  decoding?: string;
   total_requests: number;
   successful_requests: number;
   failed_requests: number;

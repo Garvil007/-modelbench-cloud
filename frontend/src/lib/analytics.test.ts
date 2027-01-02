@@ -3,6 +3,7 @@ import {
   applyFilters,
   assignSlots,
   bestRun,
+  configLabel,
   distinctValues,
   mixtureNote,
   quantizationTable,
@@ -30,6 +31,30 @@ function makeRun(overrides: Partial<AnalyticsRun> = {}): AnalyticsRun {
     ...overrides,
   } as AnalyticsRun;
 }
+
+describe("speculative decoding", () => {
+  const runs = [
+    makeRun({ quantization: "awq", decoding: "Standard", concurrency: 1 }),
+    makeRun({ quantization: "awq", decoding: "EAGLE-3, 3 tokens", concurrency: 2 }),
+  ];
+
+  it("is never joined with standard runs", () => {
+    expect(trendSeries(runs, "model", "latency_p95_ms")).toHaveLength(2);
+    expect(scalingSeries(runs, "model", "latency_p95_ms")).toHaveLength(0);
+    expect(quantizationTable(runs, "latency_p95_ms").bases).toEqual([
+      "tiny · local",
+      "tiny · local · EAGLE-3, 3 tokens",
+    ]);
+    expect(mixtureNote(runs)).toContain("standard and speculative decoding");
+  });
+
+  it("is named in the label, which stays the same for standard runs", () => {
+    expect(runs.map(configLabel)).toEqual([
+      "tiny · local · AWQ",
+      "tiny · local · AWQ · EAGLE-3, 3 tokens",
+    ]);
+  });
+});
 
 describe("applyFilters", () => {
   it("combines filters and can match runs without a quantization", () => {

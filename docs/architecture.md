@@ -158,6 +158,12 @@ Such a server has one format, so comparing AWQ with FP16 takes two servers and t
 compare their runs on the Performance page. If the name of the served model contradicts the
 chosen method, the run is refused.
 
+### Speculative decoding
+
+Fixed when a vLLM or SGLang server starts, like its quantization. `detect_speculative` asks
+the server what it runs, and the worker refuses the run unless that matches. See
+[speculative decoding](advanced-features/speculative-decoding.md).
+
 ## Frontend structure
 
 See [frontend/README.md](../frontend/README.md).

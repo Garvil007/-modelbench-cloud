@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 from app.models.enums import LOCALLY_MEASURABLE_LOAD_METRICS
 from app.models.tables import BenchmarkJob, BenchmarkResult
-from app.schemas.analytics import AnalyticsRun
+from app.schemas.analytics import STANDARD_DECODING, AnalyticsRun
 from app.schemas.reports import (
     ComparisonRow,
     ReportBaseline,
@@ -21,6 +21,7 @@ from app.schemas.reports import (
     RequestMeasurement,
     Verdict,
 )
+from app.schemas.speculative import CONFIGURATION_KEY
 from app.services.performance_comparison import DIMENSION_LABELS, dimension_value
 from app.services.performance_insights import config_label, generate_insights
 
@@ -328,6 +329,18 @@ def _token_note(data: BenchmarkData) -> str:
     return "Token counts are estimated from the text length, so throughput is an estimate too."
 
 
+def _speculative_note(data: BenchmarkData) -> str:
+    note = f"The run was started for a server with speculative decoding ({data.run.decoding})."
+    proof = (data.result.hardware_metadata or {}).get(CONFIGURATION_KEY)
+    if not proof:
+        return f"{note} The worker saved no proof, so this may have been a standard run."
+    confirmed = ", ".join(proof.get("verified") or []).replace("_", " ")
+    note += f" The server confirmed that it was on, and: {confirmed or 'nothing else'}."
+    if unconfirmed := ", ".join(proof.get("unconfirmed") or []).replace("_", " "):
+        note += f" Only stated by the user: {unconfirmed}."
+    return note
+
+
 def _notes(data: BenchmarkData) -> list[str]:
     job, run = data.job, data.run
     notes = [
@@ -342,6 +355,8 @@ def _notes(data: BenchmarkData) -> list[str]:
             "The quantization method is the label entered for this run. The benchmark did not "
             "apply or check it."
         )
+    if run.decoding != STANDARD_DECODING:
+        notes.append(_speculative_note(data))
     path = job.inference_engine.model_path
     if path and path not in (job.model.hf_model_id, job.model.name):
         notes.append(

@@ -21,6 +21,7 @@ A metric that was not measured is null, shown as "—", and never counted as zer
 | Value | Source |
 |---|---|
 | Hardware | The run's GPU or hardware label, otherwise what the worker recorded. For a server without a label it is "Not recorded" |
+| Decoding | "Standard", or the speculative settings the run was started with, marked if the worker saved no proof. Compared runs that differ get a warning, and charts never join them |
 | GPU memory | Peak of the GPU monitoring samples taken while requests were measured (whole device). Without samples, the model process's own reading. Empty for CPU runs |
 | GPU utilization | Average of the same samples |
 | Process RAM | The worker process, for engines that run inside it |

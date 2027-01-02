@@ -4,6 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import JobStatus, PromptDataset
+from app.schemas.speculative import SpeculativeDecodingConfig, SpeculativeDecodingRead
 
 
 class BenchmarkJobCreate(BaseModel):
@@ -23,6 +24,8 @@ class BenchmarkJobCreate(BaseModel):
     prompt_dataset: PromptDataset = "general"
     # Set for made-up or mock-server runs. Reports label them as demo data.
     is_demo: bool = False
+    # Left out or disabled for a standard run.
+    speculative_decoding: SpeculativeDecodingConfig | None = None
 
     @model_validator(mode="after")
     def _default_max_output_tokens(self) -> "BenchmarkJobCreate":
@@ -59,6 +62,7 @@ class BenchmarkJobRead(BaseModel):
     created_at: datetime
     started_at: datetime | None
     completed_at: datetime | None
+    speculative_decoding: SpeculativeDecodingRead | None = None
 
 
 class BenchmarkMetricRead(BaseModel):

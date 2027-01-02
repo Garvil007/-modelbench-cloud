@@ -50,6 +50,8 @@ curl -s $API/benchmarks -H "Authorization: Bearer $TOKEN" -H 'Content-Type: appl
 | `POST /inference/generate` | One request, for the Playground |
 | `GET, POST /benchmarks`, `GET /benchmarks/{id}` | Benchmark runs. `?status=` filters |
 | `GET /benchmarks/{id}/results`, `POST /benchmarks/{id}/cancel` | Results; cancel |
+| `GET /speculative-decoding/capabilities`, `POST /speculative-decoding/validate` | What an engine can do; checks settings without starting anything |
+| `POST /speculative-decoding/engines/{id}/detect` | What a running server reports |
 | `GET, POST /load-tests`, `GET /load-tests/{id}` | Load tests. Also `/results` and `/cancel` |
 | `GET /load-tests/concurrency-options` | Suggested concurrency levels |
 | `GET, POST /quantization-comparisons`, `GET /quantization-comparisons/{id}` | Quantization comparisons. Also `/results` and `/cancel` |
@@ -60,6 +62,16 @@ curl -s $API/benchmarks -H "Authorization: Bearer $TOKEN" -H 'Content-Type: appl
 | `GET /analytics/runs`, `POST /analytics/compare` | [Performance analytics](performance-analytics.md) |
 | `GET, POST /reports`, `GET /reports/{id}`, `GET /reports/{id}/download` | [Reports](benchmark-reports.md) |
 | `GET /gpu/status`, `GET /gpu/devices` | GPU monitoring. Also `/devices/{id}/snapshot`, `/cpu/snapshot` and `/jobs/{id}/usage` |
+
+## Speculative decoding
+
+Add this to `POST /benchmarks`. The server has to run it already;
+[the guide](advanced-features/speculative-decoding.md) explains the fields.
+
+```json
+{ "speculative_decoding": { "enabled": true, "method": "eagle3",
+  "draft_model": "yuhuili/EAGLE3-LLaMA3.1-Instruct-8B", "num_speculative_tokens": 3 } }
+```
 
 ## Adding an engine
 

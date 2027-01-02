@@ -2,9 +2,48 @@ from __future__ import annotations
 
 import time
 from collections.abc import AsyncIterator
+from dataclasses import replace
 
 from app.engines.remote import RemoteEngine, report_usage
+from app.engines.speculative import SpeculativeState
 from app.engines.types import EngineNotFoundError, GenerationRequest, GenerationResult
+
+# The API's names for SGLang's algorithms. Others are passed on as they are.
+# NEXTN is an older name of EAGLE, which the server replaces itself.
+_METHODS = {"EAGLE3": "eagle3", "EAGLE": "eagle", "STANDALONE": "draft_model"}
+_OPTIONS = {"num_steps": "speculative_num_steps", "eagle_topk": "speculative_eagle_topk"}
+
+
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+def _read_server_info(body: dict) -> SpeculativeState:
+    """Every server argument is listed, so a missing name means another format."""
+    version = _text(body.get("version"))
+    if "speculative_algorithm" not in body:
+        return SpeculativeState(
+            is_active=None, engine_version=version, detail="its /server_info has an unknown format"
+        )
+    algorithm = _text(body["speculative_algorithm"])
+    if algorithm is None:
+        return SpeculativeState(is_active=False, engine_version=version)
+    draft_tokens = body.get("speculative_num_draft_tokens")
+    return SpeculativeState(
+        is_active=True,
+        engine_version=version,
+        method=_METHODS.get(algorithm.upper(), algorithm),
+        target_names=(path,) if (path := _text(body.get("model_path"))) else (),
+        target_revision=_text(body.get("revision")),
+        draft_model=_text(body.get("speculative_draft_model_path")),
+        draft_revision=_text(body.get("speculative_draft_model_revision")),
+        # SGLang also counts the token that the target model adds itself.
+        num_speculative_tokens=draft_tokens - 1 if type(draft_tokens) is int else None,
+        engine_options={
+            name: body[field] for name, field in _OPTIONS.items() if type(body.get(field)) is int
+        },
+        has_acceptance_metrics=True,
+    )
 
 
 def _finish_reason(raw: object) -> str | None:
@@ -32,6 +71,16 @@ class SGLangEngine(RemoteEngine):
         if not name or not isinstance(name, str):
             raise self._shape_error()
         return [name]
+
+    async def detect_speculative(self) -> SpeculativeState:
+        path = "/server_info"
+        try:
+            body = await self._request_object("GET", path, max_retries=self.config.max_retries)
+        except EngineNotFoundError:
+            # The name in older versions, up to at least 0.5.5.
+            path = "/get_server_info"
+            body = await self._request_object("GET", path, max_retries=self.config.max_retries)
+        return replace(_read_server_info(body), source=path)
 
     def _payload(self, request: GenerationRequest) -> dict:
         return {

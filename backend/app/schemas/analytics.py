@@ -8,6 +8,7 @@ from app.models.enums import EngineType
 
 MAX_ANALYTICS_RUNS = 1000
 
+STANDARD_DECODING = "Standard"
 GroupBy = Literal["model", "engine", "quantization", "hardware", "workload"]
 RunSource = Literal["benchmark", "load_test", "quantization"]
 # How a GPU memory number was obtained. The three are not interchangeable.
@@ -44,6 +45,8 @@ class AnalyticsRun(BaseModel):
     input_tokens: int
     max_output_tokens: int
     concurrency: int
+    # Names the speculative decoding of the run, if it used any.
+    decoding: str = STANDARD_DECODING
 
     total_requests: int
     successful_requests: int

@@ -9,6 +9,7 @@ from app.core.exceptions import ConflictError, NotFoundError
 from app.models.enums import TERMINAL_STATUSES, JobStatus, ModelSource
 from app.models.evaluation_tables import EvaluationRun
 from app.models.tables import (
+    BenchmarkConfiguration,
     BenchmarkJob,
     GpuDevice,
     GpuMonitoringSample,
@@ -138,6 +139,13 @@ async def get_inference_engine(db: AsyncSession, engine_id: uuid.UUID) -> Infere
     if engine is None:
         raise NotFoundError(f"Inference engine {engine_id} not found")
     return engine
+
+
+async def set_engine_version(db: AsyncSession, engine_id: uuid.UUID, version: str) -> None:
+    await db.execute(
+        update(InferenceEngine).where(InferenceEngine.id == engine_id).values(version=version)
+    )
+    await db.commit()
 
 
 # Workers sample every few seconds. A GPU that has been silent this long is
@@ -303,10 +311,19 @@ async def list_benchmark_jobs(
     return list(result.scalars().all())
 
 
-async def create_benchmark_job(db: AsyncSession, payload: BenchmarkJobCreate) -> BenchmarkJob:
+async def create_benchmark_job(
+    db: AsyncSession,
+    payload: BenchmarkJobCreate,
+    configuration: BenchmarkConfiguration | None = None,
+) -> BenchmarkJob:
+    """A `configuration` is saved together with the job."""
     await get_model(db, payload.model_id)
 
-    job = BenchmarkJob(**payload.model_dump(), status=JobStatus.QUEUED)
+    job = BenchmarkJob(
+        **payload.model_dump(exclude={"speculative_decoding"}), status=JobStatus.QUEUED
+    )
+    if configuration is not None:
+        job.configuration = configuration
     db.add(job)
     await db.commit()
     await db.refresh(job)

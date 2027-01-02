@@ -12,7 +12,13 @@ from dataclasses import dataclass
 from statistics import median
 
 from app.models.enums import LOCALLY_MEASURABLE_LOAD_METRICS
-from app.schemas.analytics import AnalyticsRun, Insight, InsightCheck, InsightEvidence
+from app.schemas.analytics import (
+    STANDARD_DECODING,
+    AnalyticsRun,
+    Insight,
+    InsightCheck,
+    InsightEvidence,
+)
 
 MEMORY_WARNING_PERCENT = 85.0
 MEMORY_CRITICAL_PERCENT = 95.0
@@ -67,13 +73,16 @@ def config_label(run: AnalyticsRun) -> str:
     parts = [run.model, run.engine]
     if run.quantization:
         parts.append(run.quantization.upper())
+    if run.decoding != STANDARD_DECODING:
+        parts.append(run.decoding)
     return " · ".join(parts)
 
 
 def _by_config(runs: Runs) -> list[Runs]:
     grouped: dict[tuple, Runs] = defaultdict(list)
     for run in runs:
-        grouped[(run.model_id, run.engine_id, run.quantization, run.hardware)].append(run)
+        key = (run.model_id, run.engine_id, run.quantization, run.hardware, run.decoding)
+        grouped[key].append(run)
     return list(grouped.values())
 
 

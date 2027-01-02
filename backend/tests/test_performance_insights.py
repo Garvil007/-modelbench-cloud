@@ -5,7 +5,12 @@ import pytest
 
 from app.schemas.analytics import AnalyticsRun, Insight
 from app.services.performance_comparison import comparability_warnings, group_runs
-from app.services.performance_insights import RULES, generate_insights
+from app.services.performance_insights import (
+    RULES,
+    concurrency_sweeps,
+    config_label,
+    generate_insights,
+)
 
 MODEL_ID, ENGINE_ID = uuid.uuid4(), uuid.uuid4()
 
@@ -264,3 +269,11 @@ def test_warning_names_other_differences_between_groups() -> None:
 def test_warning_for_mixed_memory_instruments() -> None:
     runs = [make_run(), make_run(gpu_memory_source="process_peak")]
     assert any("measured in different ways" in w for w in comparability_warnings(runs, "model"))
+
+
+def test_speculative_runs_are_never_part_of_a_standard_sweep() -> None:
+    first, second = scaling([(1, 100, 500), (8, 101, 2000)])
+    assert len(concurrency_sweeps([first, second])) == 1
+    speculative = second.model_copy(update={"decoding": "eagle3, org/draft, 3 tokens"})
+    assert concurrency_sweeps([first, speculative]) == []
+    assert config_label(speculative) == f"{config_label(first)} · eagle3, org/draft, 3 tokens"

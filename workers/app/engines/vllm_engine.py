@@ -2,9 +2,18 @@ from __future__ import annotations
 
 import time
 from collections.abc import AsyncIterator
+from dataclasses import replace
 
 from app.engines.remote import SHAPE_ERRORS, RemoteEngine, report_usage
-from app.engines.types import GenerationRequest, GenerationResult
+from app.engines.speculative import SpeculativeState
+from app.engines.types import (
+    EngineConnectionError,
+    EngineGenerationError,
+    EngineTimeoutError,
+    GenerationRequest,
+    GenerationResult,
+)
+from app.engines.vllm_speculative import read_metrics, read_server_info
 
 
 def _new_text(event: dict) -> str | None:
@@ -39,6 +48,39 @@ class VLLMEngine(RemoteEngine):
         root = models.get(self.config.model_path or next(iter(models), ""))
         self._weights_path = root if isinstance(root, str) else None
         return list(models)
+
+    async def detect_speculative(self) -> SpeculativeState:
+        # These addresses are next to the OpenAI API, not below it.
+        root = self._endpoint_url.removesuffix("/v1")
+        state = await self._read_server_info(root) or await self._read_metrics(root)
+        names = [name for name in (self._model_name, self._weights_path) if name]
+        return replace(
+            state,
+            target_names=tuple(dict.fromkeys((*names, *state.target_names))),
+            engine_version=await self._find_version(f"{root}/version"),
+        )
+
+    async def _read_server_info(self, root: str) -> SpeculativeState | None:
+        """None unless the server runs in development mode."""
+        try:
+            body = await self._request_object(
+                "GET", f"{root}/server_info?config_format=json", max_retries=0
+            )
+        except (EngineConnectionError, EngineGenerationError, EngineTimeoutError):
+            return None
+        state = read_server_info(body)
+        if state is None:
+            return None
+        return replace(state, source="/server_info", has_acceptance_metrics=bool(state.is_active))
+
+    async def _read_metrics(self, root: str) -> SpeculativeState:
+        try:
+            response = await self._request(
+                "GET", f"{root}/metrics", max_retries=self.config.max_retries
+            )
+        except EngineConnectionError as exc:
+            return SpeculativeState(is_active=None, detail=f"its metrics are not readable: {exc}")
+        return replace(read_metrics(response.text), source="/metrics")
 
     def _payload(self, request: GenerationRequest) -> dict:
         return {

@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 
+from app.engines.speculative import SpeculativeState
 from app.engines.types import (
     EngineConfig,
     GenerationRequest,
@@ -72,6 +73,15 @@ class InferenceEngine(ABC):
     @abstractmethod
     async def shutdown(self) -> None:
         """Release any held resources (model memory, HTTP connections)."""
+
+    async def detect_speculative(self) -> SpeculativeState:
+        """What the loaded model's engine reports about speculative decoding.
+        Default is "unknown": an adapter without this must never pass as one
+        that checked."""
+        return SpeculativeState(
+            is_active=None,
+            detail=f"the {self.config.engine_type.value} adapter does not support it",
+        )
 
     def get_load_metrics(self) -> LoadMetrics:
         """Measurements taken around load_model(): load time, GPU memory,

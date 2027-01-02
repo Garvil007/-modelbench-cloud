@@ -131,6 +131,7 @@ export default function BenchmarksPage() {
         {job && detail?.result && (
           <BenchmarkResultsView
             result={detail.result}
+            speculative={job.speculative_decoding}
             isDemo={job.is_demo || runNames(workspace, job).isDemoEngine}
           />
         )}

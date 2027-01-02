@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { SpeculativeSection } from "@/components/benchmark/speculative-section";
 import type { BenchmarkJobCreate, GpuDevice } from "@/lib/benchmark-types";
 import { Field, Select } from "@/components/evaluation/shared";
 import { NumberField } from "@/components/forms/number-field";
 import { defaultTarget, RunTarget } from "@/components/forms/run-target";
+import { useSpeculative } from "@/hooks/use-speculative";
 import type { Workspace } from "@/hooks/use-workspace";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DEFAULT_SPECULATIVE_SETTINGS } from "@/lib/speculative-types";
 
 const PROMPT_DATASETS = [
   ["general", "General questions"],
@@ -34,9 +37,17 @@ export function BenchmarkWizard({
   const [promptDataset, setPromptDataset] = useState<string>(PROMPT_DATASETS[0][0]);
   const [workload, setWorkload] = useState<Workload>(DEFAULTS);
   const [temperature, setTemperature] = useState(0.7);
+  const [speculation, setSpeculation] = useState(DEFAULT_SPECULATIVE_SETTINGS);
+  const speculative = useSpeculative(
+    speculation,
+    workspace.models.find((item) => item.id === target.modelId),
+    workspace.engines.find((item) => item.id === target.engineId),
+    gpuDeviceId
+  );
 
   const { requests, concurrency, inputTokens, maxOutputTokens } = workload;
-  const isValid = Object.values(workload).every((value) => value !== null);
+  const isValid =
+    speculative.isReady && Object.values(workload).every((value) => value !== null);
 
   function set(key: keyof Workload) {
     return (value: number | null) =>
@@ -59,6 +70,7 @@ export function BenchmarkWizard({
       max_output_tokens: maxOutputTokens,
       temperature,
       prompt_dataset: promptDataset,
+      ...(speculative.config && { speculative_decoding: speculative.config }),
     });
   }
 
@@ -171,6 +183,13 @@ export function BenchmarkWizard({
           </div>
         </CardContent>
       </Card>
+
+      <SpeculativeSection
+        settings={speculation}
+        onChange={setSpeculation}
+        models={workspace.models}
+        speculative={speculative}
+      />
 
       <div className="lg:col-span-2">
         <Button type="submit" disabled={submitting || !isValid}>

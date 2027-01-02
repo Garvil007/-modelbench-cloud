@@ -31,6 +31,7 @@ every configuration with its result, and is strict about what a number means:
 | **Benchmarks** | Latency and TTFT (average, P50 to P99), throughput, errors, queue wait |
 | **Load testing** | One workload at rising concurrency, up to 12 levels |
 | **Quantization** | FP32, FP16, BF16, INT8 and INT4: speed, load time, memory, quick check |
+| **Speculative decoding** | EAGLE-3, EAGLE, Medusa or a draft model on a vLLM or SGLang server, checked before the run. [What is supported](docs/advanced-features/speculative-compatibility.md) |
 | **Quality evaluation** | Your own JSONL datasets: exact match, JSON schema, ROUGE-L, semantic similarity, optional LLM judge, regression against a baseline |
 | **Performance analytics** | Compare by model, engine, format, hardware or workload, with rule-based insights that show their limits |
 | **Reports** | Frozen results as PDF, JSON or CSV, with a baseline comparison |
@@ -181,6 +182,8 @@ Render. Steps, security notes and checks: [docs/deployment.md](docs/deployment.m
 
 - CI tests vLLM, SGLang and llama.cpp against simulated servers. The checks against real ones run by
   hand, with one small model; see [docs/testing.md](docs/testing.md) for what they covered.
+- Speculative decoding was not tested with a real draft model yet, and the acceptance rate is
+  not collected.
 - The Transformers engine does not batch requests. It shows how a model runs, not what a
   serving engine reaches.
 - One worker runs one job at a time. Another worker continues a load test,
@@ -209,6 +212,7 @@ Render. Steps, security notes and checks: [docs/deployment.md](docs/deployment.m
 [Quality evaluation](docs/quality-evaluation.md) ·
 [Analytics](docs/performance-analytics.md) ·
 [Reports](docs/benchmark-reports.md) ·
+[Speculative decoding](docs/advanced-features/speculative-decoding.md) ·
 [Deployment](docs/deployment.md) ·
 [Environment variables](docs/environment-variables.md) ·
 [Troubleshooting](docs/troubleshooting.md)

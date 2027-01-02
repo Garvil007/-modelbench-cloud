@@ -17,6 +17,7 @@ from app.schemas.benchmarks import (
 )
 from app.schemas.common import ApiEnvelope
 from app.services.dispatch import dispatch_job
+from app.services.speculative_validation import resolve_configuration
 from app.services.worker_status import dispatch_options
 
 router = APIRouter(prefix="/benchmarks", tags=["benchmarks"])
@@ -43,7 +44,8 @@ async def create_benchmark(
     payload: BenchmarkJobCreate, db: AsyncSession = Depends(get_db)
 ) -> ApiEnvelope[BenchmarkJobRead]:
     options = await dispatch_options(db, payload.inference_engine_id)
-    job = await crud.create_benchmark_job(db, payload)
+    configuration = await resolve_configuration(db, payload)
+    job = await crud.create_benchmark_job(db, payload, configuration)
 
     await dispatch_job(db, "benchmarks.run", job, options)
     return ApiEnvelope(success=True, data=BenchmarkJobRead.model_validate(job))
